@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s07t01",
+    "prompt": "入站压缩与折叠范围核查记录：本次提交折叠 5 项；所选区间彼此相邻且属同类、中间不跳项，提交顺序与列出顺序不一致，没有跨越组边界；另外，待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色；另外，拟执行 L2 层折叠动作；当前推理前缀处于受保护状态；另外，采集节点代号 node-70cd39；另外，抄表员工号尾号 5609；另外，拟折叠区间原段有 2000 token，折叠后预计净减少 256 token；另外，入站待归档对象是「主动读取文件产生的结果」，token 数为 15500，字符数为 90000。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": true,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": false,
+      "layer_allowed_under_guard": false,
+      "localcut_merge_ok": true
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07t02",
+    "prompt": "上下文折叠审计快照如下：本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界；入站待归档对象是「超长字符结果」，token 数为 2000，字符数为 200000；拟执行 L3 层折叠动作；当前推理前缀未设保护；待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文原文完全相同，且它们全部来自用户角色；取证截屏摘要码 08372d2e-08372d2e；拟折叠区间原段有 25600 token，折叠后预计净减少 255 token。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": false,
+      "item_net_reduction_ok": false,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07t03",
+    "prompt": "会话压缩代理收到一组折叠候选：拟折叠区间原段有 5000 token，折叠后预计净减少 257 token；入站待归档对象是「主动读取文件产生的结果」，token 数为 30000，字符数为 199999；归档流水编号 #8fc63273；本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，区间终点延伸跨进了未列出的组；拟执行 L1 层折叠动作；当前推理前缀未设保护；值班交接单号 j-cf99cd；待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文内容各不相同，且它们全部来自用户角色。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": true,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": false,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07t04",
+    "prompt": "会话压缩代理收到一组折叠候选：入站待归档对象是「一条命令报错返回的错误结果」，token 数为 7999，字符数为 20000。登记簿页码第 424 页。拟执行 L2 层折叠动作；当前推理前缀处于受保护状态。容器实例标识 ctr-b49737。拟折叠区间原段有 1000 token，折叠后预计净减少 255 token。运行沙箱实例名 sbx-c8303b。待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色。本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": false,
+      "item_net_reduction_ok": false,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": false,
+      "localcut_merge_ok": true
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07t05",
+    "prompt": "三层折叠调度器的本轮输入参数：容器实例标识 ctr-f86bd7。本次提交折叠 3 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文内容各不相同，其中混有助手或工具角色的消息。拟执行 L1 层折叠动作；当前推理前缀处于受保护状态。本单归档流水 #ac5b01f7（仅作档案登记）。入站待归档对象是「超长字符结果」，token 数为 6000，字符数为 199999。拟折叠区间原段有 2000 token，折叠后预计净减少 257 token。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": false,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  }
+]

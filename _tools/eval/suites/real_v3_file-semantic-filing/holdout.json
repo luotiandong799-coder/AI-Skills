@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s03h01",
+    "prompt": "这次记录合并审查的事实清单：成环标记：Y 假（链路里没有环）；另外，类型一致 T 为假（两侧类型不一致）；另外，甲ID（frontmatter 里的 ID 字段值）=「PG-3296」；另外，两条记录的标题文字差别明显；另外，已确认同一实体 C 为假（未确认同一实体）；另外，目标文件完整路径总字符数实测为 260 个；另外，乙ID（frontmatter 里的 ID 字段值）=「PG-3296」；另外，两份文档的文件名一字不差；另外，现场照片哈希前缀 6e1e322169c1；另外，字段冲突 F 为真（两侧已有字段值存在冲突）；另外，跳转链 hops = 2（当前别名跳转链长度 2 跳）；另外，断头标记：D 假（无断头，终点页面真实存在）；另外，精确查询命中条数 n = 0。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h02",
+    "prompt": "归档核查任务读到的数据如下：两条记录的标题文字差别明显；目标文件完整路径总字符数实测为 375 个；成环标记：Y 假（链路里没有环）；跳转链 hops = 2（当前别名跳转链长度 2 跳）；字段冲突 F 为假（两侧已有字段值无冲突）；交接班登记单 j8b8be 留存联；已确认同一实体 C 为真（已确认同一实体）；精确查询命中条数 n = 1；类型一致 T 为真（两侧类型一致）；交接班登记单 j9ce30 留存联；断头标记：D 非假（存在断头，终点指向不存在的页面）；两份文档的文件名一字不差；乙ID（frontmatter 里的 ID 字段值）=「PG-2964」；甲ID（frontmatter 里的 ID 字段值）=「PG-6998」。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h03",
+    "prompt": "知识库记录核查单如下：登记簿页码第 229 页；目标文件完整路径总字符数实测为 260 个；字段冲突 F 为真（两侧已有字段值存在冲突）；跳转链 hops = 9（当前别名跳转链长度 9 跳）；类型一致 T 为真（两侧类型一致）；值班交接单号 j-f6966f；甲ID（frontmatter 里的 ID 字段值）=「PG-9325」；两条记录的文件名不同；运行沙箱实例名 sbx-66af3f；已确认同一实体 C 为真（已确认同一实体）；精确查询命中条数 n = 2；断头标记：D 非假（存在断头，终点指向不存在的页面）；乙ID（frontmatter 里的 ID 字段值）=「PG-9325」；成环标记：Y 假（链路里没有环）；两条记录的标题文字差别明显。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h04",
+    "prompt": "知识库记录核查单如下：跳转链 hops = 7（当前别名跳转链长度 7 跳）；另外，字段冲突 F 为假（两侧已有字段值无冲突）；另外，已确认同一实体 C 为假（未确认同一实体）；另外，目标文件完整路径总字符数实测为 262 个；另外，甲ID（frontmatter 里的 ID 字段值）=「PG-5249」；另外，成环标记：Y 假（链路里没有环）；另外，精确查询命中条数 n = 1；另外，两条记录的标题高度相似、归一化后相同；另外，乙ID（frontmatter 里的 ID 字段值）=「PG-7485」；另外，两条记录的文件名完全相同；另外，断头标记：D 假（无断头，终点页面真实存在）；另外，数据来自编号 node-b08b-404c 的采集器；另外，类型一致 T 为真（两侧类型一致）。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h05",
+    "prompt": "这次记录合并审查的事实清单：两条记录的标题高度相似、归一化后相同；经办登记席号 desk-15；成环标记：Y 非假（链路上存在环）；断头标记：D 假（无断头，终点页面真实存在）；台账归档卷宗编号 z-a82e57；乙ID（frontmatter 里的 ID 字段值）=「PG-2121」；类型一致 T 为真（两侧类型一致）；字段冲突 F 为真（两侧已有字段值存在冲突）；目标文件完整路径总字符数实测为 210 个；已确认同一实体 C 为真（已确认同一实体）；甲ID（frontmatter 里的 ID 字段值）=「PG-2121」；两条记录的文件名完全相同；精确查询命中条数 n = 6；跳转链 hops = 12（当前别名跳转链长度 12 跳）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h06",
+    "prompt": "两页合并评估拿到的现场参数：目标文件完整路径总字符数实测为 261 个；精确查询命中条数 n = 1；登记簿页码第 326 页；成环标记：Y 假（链路里没有环）；类型一致 T 为真（两侧类型一致）；跳转链 hops = 0（当前别名跳转链长度 0 跳）；断头标记：D 非假（存在断头，终点指向不存在的页面）；甲ID（frontmatter 里的 ID 字段值）=「PG-4920」；乙ID（frontmatter 里的 ID 字段值）=「PG-6190」；已确认同一实体 C 为真（已确认同一实体）；两份文档的文件名一字不差；两条记录的标题文字差别明显；字段冲突 F 为假（两侧已有字段值无冲突）。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h07",
+    "prompt": "别名与实体核对单内容如下：已确认同一实体 C 为假（未确认同一实体）；甲ID（frontmatter 里的 ID 字段值）=「PG-6444」；交接班登记单 j5193f 留存联；登记簿页码第 132 页；断头标记：D 假（无断头，终点页面真实存在）；精确查询命中条数 n = 1；跳转链 hops = 7（当前别名跳转链长度 7 跳）；目标文件完整路径总字符数实测为 260 个；类型一致 T 为假（两侧类型不一致）；数据来自编号 node-a4b7-47be 的采集器；成环标记：Y 假（链路里没有环）；两条记录的标题文字差别明显；字段冲突 F 为真（两侧已有字段值存在冲突）；两条记录的文件名完全相同；乙ID（frontmatter 里的 ID 字段值）=「PG-1121」。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h08",
+    "prompt": "归档核查任务读到的数据如下：数据来自编号 node-de77-612a 的采集器。字段冲突 F 为真（两侧已有字段值存在冲突）。抄表员工号尾号 2028。成环标记：Y 非假（链路上存在环）。跳转链 hops = 12（当前别名跳转链长度 12 跳）。类型一致 T 为真（两侧类型一致）。乙ID（frontmatter 里的 ID 字段值）=「PG-2134」。两条记录的标题高度相似、归一化后相同。两条记录的文件名不同。已确认同一实体 C 为真（已确认同一实体）。目标文件完整路径总字符数实测为 375 个。精确查询命中条数 n = 3。甲ID（frontmatter 里的 ID 字段值）=「PG-2134」。断头标记：D 假（无断头，终点页面真实存在）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h09",
+    "prompt": "这次记录合并审查的事实清单：登记簿页码第 224 页。两份文档的文件名一字不差。乙ID（frontmatter 里的 ID 字段值）=「PG-1988」。跳转链 hops = 2（当前别名跳转链长度 2 跳）。断头标记：D 假（无断头，终点页面真实存在）。交接班登记单 j46dad 留存联。字段冲突 F 为假（两侧已有字段值无冲突）。精确查询命中条数 n = 6。运行沙箱实例名 sbx-a1c38d。甲ID（frontmatter 里的 ID 字段值）=「PG-1988」。已确认同一实体 C 为真（已确认同一实体）。目标文件完整路径总字符数实测为 375 个。类型一致 T 为真（两侧类型一致）。两条记录的标题文字差别明显。成环标记：Y 假（链路里没有环）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h10",
+    "prompt": "这次记录合并审查的事实清单：跳转链 hops = 0（当前别名跳转链长度 0 跳）；两份文档的文件名一字不差；已确认同一实体 C 为假（未确认同一实体）；登记簿页码第 261 页；精确查询命中条数 n = 1；采集节点代号 node-3d5e29；断头标记：D 假（无断头，终点页面真实存在）；两条记录的标题高度相似、归一化后相同；乙ID（frontmatter 里的 ID 字段值）=「PG-6466」；字段冲突 F 为真（两侧已有字段值存在冲突）；甲ID（frontmatter 里的 ID 字段值）=「PG-2000」；成环标记：Y 假（链路里没有环）；目标文件完整路径总字符数实测为 259 个；类型一致 T 为真（两侧类型一致）。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h11",
+    "prompt": "两页合并评估拿到的现场参数：两份文档的文件名一字不差；跳转链 hops = 4（当前别名跳转链长度 4 跳）；类型一致 T 为真（两侧类型一致）；交接班登记单 j2b181 留存联；甲ID（frontmatter 里的 ID 字段值）=「PG-7089」；断头标记：D 假（无断头，终点页面真实存在）；已确认同一实体 C 为真（已确认同一实体）；乙ID（frontmatter 里的 ID 字段值）=「PG-7089」；目标文件完整路径总字符数实测为 289 个；两条记录的标题高度相似、归一化后相同；精确查询命中条数 n = 6；机房机柜标签 cab-e23dc75e；成环标记：Y 非假（链路上存在环）；字段冲突 F 为假（两侧已有字段值无冲突）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": false,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h12",
+    "prompt": "知识库记录核查单如下：两份文档用了不一样的文件名。甲ID（frontmatter 里的 ID 字段值）=「PG-6423」。字段冲突 F 为假（两侧已有字段值无冲突）。断头标记：D 假（无断头，终点页面真实存在）。乙ID（frontmatter 里的 ID 字段值）=「PG-6149」。类型一致 T 为真（两侧类型一致）。两条记录的标题文字差别明显。现场照片哈希前缀 c487400ac2dc。精确查询命中条数 n = 1。已确认同一实体 C 为真（已确认同一实体）。目标文件完整路径总字符数实测为 259 个。成环标记：Y 假（链路里没有环）。跳转链 hops = 0（当前别名跳转链长度 0 跳）。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": true,
+      "merge_action": "merge_keep_alias",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h13",
+    "prompt": "这次记录合并审查的事实清单：字段冲突 F 为真（两侧已有字段值存在冲突）。采集节点代号 node-2fbe0b。甲ID（frontmatter 里的 ID 字段值）=「PG-1658」。成环标记：Y 假（链路里没有环）。两条记录的标题文字差别明显。跳转链 hops = 7（当前别名跳转链长度 7 跳）。乙ID（frontmatter 里的 ID 字段值）=「PG-1658」。两条记录的文件名完全相同。断头标记：D 假（无断头，终点页面真实存在）。取证截屏摘要码 7620e598-7620e598。精确查询命中条数 n = 1。类型一致 T 为真（两侧类型一致）。目标文件完整路径总字符数实测为 289 个。已确认同一实体 C 为真（已确认同一实体）。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": true,
+      "exact_lookup_hit": true,
+      "merge_action": "report_conflict_keep_target",
+      "alias_chain_valid": true,
+      "needs_unc_prefix": true
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  },
+  {
+    "id": "r3s03h14",
+    "prompt": "两页合并评估拿到的现场参数：已确认同一实体 C 为假（未确认同一实体）；精确查询命中条数 n = 3；跳转链 hops = 8（当前别名跳转链长度 8 跳）；归档流水编号 #87e3f5d8；字段冲突 F 为假（两侧已有字段值无冲突）；类型一致 T 为真（两侧类型一致）；容器实例标识 ctr-0d0d3d；目标文件完整路径总字符数实测为 145 个；甲ID（frontmatter 里的 ID 字段值）=「PG-1839」；两份文档用了不一样的文件名；成环标记：Y 假（链路里没有环）；断头标记：D 非假（存在断头，终点指向不存在的页面）；乙ID（frontmatter 里的 ID 字段值）=「PG-6176」；两条记录的标题文字差别明显。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "same_identity",
+      "exact_lookup_hit",
+      "merge_action",
+      "alias_chain_valid",
+      "needs_unc_prefix"
+    ],
+    "expected": {
+      "same_identity": false,
+      "exact_lookup_hit": false,
+      "merge_action": "do_not_merge",
+      "alias_chain_valid": false,
+      "needs_unc_prefix": false
+    },
+    "field_types": {
+      "same_identity": "boolean",
+      "exact_lookup_hit": "boolean",
+      "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+      "alias_chain_valid": "boolean",
+      "needs_unc_prefix": "boolean"
+    }
+  }
+]

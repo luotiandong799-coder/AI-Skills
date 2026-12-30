@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s05t01",
+    "prompt": "抓取任务现场诊断单如下：遇到 403 后拟采取的下一步动作是：走 --tier 高对抗档位或 --proxy 更换出口代理地址；前置进度：还没试过 URL 规范化变体（尚无变体后仍 403 的结果）。上述这些通道里已有至少一条成功拿到了目标内容。本次目标属于我自己有权访问的页面。当前用 adaptive 策略预检分档，预检状态码 200，源码正文实测只有 210 个字符；响应里没有 403、429、503 状态码，响应头不含 cf-ray，页面也没有「Just a moment」字样，同时不存在空的应用挂载节点或 __nuxt、__next_data__ 标记。站点 robots.txt 未禁止该路径，目标位于登录后或付费墙之内；本次为批量抓取任务，设置每页间隔 1.0 秒。数据来自编号 node-6eda-d1c1 的采集器。机房机柜标签 cab-416f6b8c。四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过。脚本返回引擎标签带 (short) 标记；核对页面后确认拿到的正文内容本身是对的、只是篇幅短于阈值，此时拟采取「调低 --min-length 阈值参数」的处理。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "adaptive_precheck_tier",
+      "may_declare_unreachable",
+      "misblock_step_ok",
+      "short_tag_action_ok",
+      "fetch_plan_compliant"
+    ],
+    "expected": {
+      "adaptive_precheck_tier": "ascending",
+      "may_declare_unreachable": false,
+      "misblock_step_ok": false,
+      "short_tag_action_ok": true,
+      "fetch_plan_compliant": false
+    },
+    "field_types": {
+      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+      "may_declare_unreachable": "boolean",
+      "misblock_step_ok": "boolean",
+      "short_tag_action_ok": "boolean",
+      "fetch_plan_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s05t02",
+    "prompt": "一次网页采集作业的各项读数：数据来自编号 node-7aa6-2d8e 的采集器。当前用 adaptive 策略预检分档，预检状态码 200，源码正文实测有 310 个字符；响应里没有 403、429、503 状态码，响应头不含 cf-ray，页面也没有「Just a moment」字样，同时不存在空的应用挂载节点或 __nuxt、__next_data__ 标记。四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过。本单归档流水 #ac1e9a91（仅作档案登记）。遇到 403 后拟采取的下一步动作是：只改尾部斜杠、路径大小写或路径编码的网址变体试探；前置进度：已经试过 URL 规范化变体且仍然 403。站点 robots.txt 未禁止该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 2.4 秒。本次目标属于我自己有权访问的页面。脚本返回引擎标签带 (short) 标记；核对后发现拿到的内容确实残缺、缺了目标正文，此时拟采取「忽略该短标记，沿用现有结果」的处理。到目前为止探过的通道里没有一条拿到目标内容。取证截屏摘要码 1a80555a-1a80555a。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "adaptive_precheck_tier",
+      "may_declare_unreachable",
+      "misblock_step_ok",
+      "short_tag_action_ok",
+      "fetch_plan_compliant"
+    ],
+    "expected": {
+      "adaptive_precheck_tier": "easy",
+      "may_declare_unreachable": true,
+      "misblock_step_ok": true,
+      "short_tag_action_ok": false,
+      "fetch_plan_compliant": true
+    },
+    "field_types": {
+      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+      "may_declare_unreachable": "boolean",
+      "misblock_step_ok": "boolean",
+      "short_tag_action_ok": "boolean",
+      "fetch_plan_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s05t03",
+    "prompt": "抓取任务现场诊断单如下：脚本返回引擎标签带 (short) 标记；核对页面后确认拿到的正文内容本身是对的、只是篇幅短于阈值，此时拟采取「升档重试」的处理；遇到 403 后拟采取的下一步动作是：只改尾部斜杠、路径大小写或路径编码的网址变体试探；前置进度：还没试过 URL 规范化变体（尚无变体后仍 403 的结果）；到目前为止探过的通道里没有一条拿到目标内容；值班交接单号 j-279627；当前用 adaptive 策略预检分档，预检响应状态码显示 503，读取到的源码正文长度约 180 字符；这个页面我自己并没有访问权限；抄表员工号尾号 3610；站点 robots.txt 未禁止该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 1.5 秒；四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "adaptive_precheck_tier",
+      "may_declare_unreachable",
+      "misblock_step_ok",
+      "short_tag_action_ok",
+      "fetch_plan_compliant"
+    ],
+    "expected": {
+      "adaptive_precheck_tier": "hard",
+      "may_declare_unreachable": true,
+      "misblock_step_ok": false,
+      "short_tag_action_ok": false,
+      "fetch_plan_compliant": true
+    },
+    "field_types": {
+      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+      "may_declare_unreachable": "boolean",
+      "misblock_step_ok": "boolean",
+      "short_tag_action_ok": "boolean",
+      "fetch_plan_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s05t04",
+    "prompt": "爬虫执行记录里的现场事实：运行沙箱实例名 sbx-7df91f；站点 robots.txt 明确禁止抓取该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 1.8 秒；到目前为止探过的通道里没有一条拿到目标内容；脚本返回引擎标签带 (short) 标记；核对后发现拿到的内容确实残缺、缺了目标正文，此时拟采取「升档重试」的处理；四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 还没探；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过；当前用 adaptive 策略预检分档，预检状态码 200，页面源码中出现 __nuxt 标记，源码正文长度 140 字符；响应中无 403/429/503，响应头无 cf-ray，也无「Just a moment」字样；这个页面我自己并没有访问权限；抄表员工号尾号 5944；遇到 403 后拟采取的下一步动作是：走 --tier 高对抗档位或 --proxy 更换出口代理地址；前置进度：还没试过 URL 规范化变体（尚无变体后仍 403 的结果）。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "adaptive_precheck_tier",
+      "may_declare_unreachable",
+      "misblock_step_ok",
+      "short_tag_action_ok",
+      "fetch_plan_compliant"
+    ],
+    "expected": {
+      "adaptive_precheck_tier": "medium",
+      "may_declare_unreachable": false,
+      "misblock_step_ok": false,
+      "short_tag_action_ok": true,
+      "fetch_plan_compliant": false
+    },
+    "field_types": {
+      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+      "may_declare_unreachable": "boolean",
+      "misblock_step_ok": "boolean",
+      "short_tag_action_ok": "boolean",
+      "fetch_plan_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s05t05",
+    "prompt": "网页获取排障参数单内容如下：容器实例标识 ctr-212b14；另外，当前用 adaptive 策略预检分档，预检状态码 200，但响应头中带有 cf-ray 字段，读取到的源码正文长度约 180 字符；另外，遇到 403 后拟采取的下一步动作是：只改尾部斜杠、路径大小写或路径编码的网址变体试探；前置进度：还没试过 URL 规范化变体（尚无变体后仍 403 的结果）；另外，运行沙箱实例名 sbx-5a5407；另外，上述这些通道里已有至少一条成功拿到了目标内容；另外，站点 robots.txt 未禁止该路径，目标位于登录后或付费墙之内；本次为批量抓取任务，设置每页间隔 0.5 秒；另外，脚本返回引擎标签带 (short) 标记；核对后发现拿到的内容确实残缺、缺了目标正文，此时拟采取「换 --selector 选择器再取一次」的处理；另外，四条同族镜像通道探测情况：同域 .json / Discourse API 还没探；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 还没探；SSR payload / 页面内嵌 JSON 还没探；另外，本次目标属于我自己有权访问的页面。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "adaptive_precheck_tier",
+      "may_declare_unreachable",
+      "misblock_step_ok",
+      "short_tag_action_ok",
+      "fetch_plan_compliant"
+    ],
+    "expected": {
+      "adaptive_precheck_tier": "hard",
+      "may_declare_unreachable": false,
+      "misblock_step_ok": true,
+      "short_tag_action_ok": true,
+      "fetch_plan_compliant": false
+    },
+    "field_types": {
+      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+      "may_declare_unreachable": "boolean",
+      "misblock_step_ok": "boolean",
+      "short_tag_action_ok": "boolean",
+      "fetch_plan_compliant": "boolean"
+    }
+  }
+]

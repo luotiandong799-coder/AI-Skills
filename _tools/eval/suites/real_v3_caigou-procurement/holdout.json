@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s02h01",
+    "prompt": "评审单上记录的原始字段如下：现场照片哈希前缀 34c3b3c796dd；费用标记：已含声明=有、重复计入=有；条款档=bonus；抄表员工号尾号 9885；容器实例标识 ctr-0a3895；支出同比栏写的是「支出增加」；回签栏原词为「回签单=有」；三色灯=red。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h02",
+    "prompt": "采购流程单现场读数如下：流程灯色=green；回签栏原词为「未签」；机房机柜标签 cab-eebdecb4；费用标记：已含声明=无、重复计入=有；支出同比栏写的是「比去年低」；要求类别=mandatory。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h03",
+    "prompt": "单据快照里的各项标记如下：条款类型=mandatory；另外，现场照片哈希前缀 a005fec916fe；另外，流程灯色=red；另外，回签栏原词为「未签」；另外，支出同比栏写的是「比去年高」；另外，费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「无」；另外，审计封包批次标识 pk-e3d124f9。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h04",
+    "prompt": "采购流程单现场读数如下：支出同比栏写的是「开支缩水」。审批灯号=green。交接班登记单 j36638 留存联。要求类别=bonus。本单归档流水 #ac5edff2（仅作档案登记）。回签栏原词为「回签凭证:有」。费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「有」。经办登记席号 desk-12。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h05",
+    "prompt": "采购流程单现场读数如下：台账归档卷宗编号 z-acb10f。支出同比栏写的是「开支缩水」。费用标记里 included（已含声明）取「无」，duplicated（重复计入）取「有」。记录归档架位号 R-64-4。流程灯色=yellow。外部审计批次标记 batch-c9eb2581。回签栏原词为「回签凭证:有」。要求类别=bonus。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h06",
+    "prompt": "单据快照里的各项标记如下：条款类型=mandatory；费用标记：已含声明=有、重复计入=有；三色灯=green；记录归档架位号 R-21-3；回签栏原词为「未签」；支出同比栏写的是「比去年高」。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h07",
+    "prompt": "采购流程单现场读数如下：回签栏原词为「未签」；另外，条款档=bonus；另外，交接班登记单 j9e06e 留存联；另外，费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「有」；另外，支出同比栏写的是「比去年低」；另外，三色灯=red；另外，取证截屏摘要码 c2691ca9-c2691ca9。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h08",
+    "prompt": "采购流程单现场读数如下：经办登记席号 desk-53；另外，费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「无」；另外，要求类别=mandatory；另外，审批灯号=green；另外，支出同比栏写的是「支出增加」；另外，回签栏原词为「回签凭证:有」。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h09",
+    "prompt": "本次采购核查拿到的表单项如下：审计封包批次标识 pk-02f8178e；included=有，duplicated=无（已含声明与重复计入栏原值）；回签栏原词为「回签文件状态:OK」；条款类型=bonus；支出同比栏写的是「比去年高」；交接班登记单 j3d9e6 留存联；三色灯=red。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h10",
+    "prompt": "一张采购判定卡片的栏位内容如下：回签栏原词为「未签」；条款档=mandatory；费用标记里 included（已含声明）取「无」，duplicated（重复计入）取「无」；台账归档卷宗编号 z-d63fba；审计封包批次标识 pk-6fbc6066；支出同比栏写的是「开支缩水」；流程灯色=green。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h11",
+    "prompt": "采购流程单现场读数如下：支出同比栏写的是「支出增加」。三色灯=green。抄表员工号尾号 8958。要求类别=bonus。容器实例标识 ctr-4ec6eb。回签栏原词为「已签」。本单归档流水 #ac2b548e（仅作档案登记）。included=有，duplicated=有（已含声明与重复计入栏原值）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h12",
+    "prompt": "评审单上记录的原始字段如下：回签栏原词为「未签」。交接班登记单 ja9a12 留存联。三色灯=yellow。included=有，duplicated=有（已含声明与重复计入栏原值）。支出同比栏写的是「同比减少」。要求类别=mandatory。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h13",
+    "prompt": "评审单上记录的原始字段如下：included=无，duplicated=有（已含声明与重复计入栏原值）；值班交接单号 j-0b484e；值班交接单号 j-d37b44；支出同比栏写的是「比去年高」；审批灯号=red；回签栏原词为「回签凭证:有」；条款档=mandatory。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02h14",
+    "prompt": "一张采购判定卡片的栏位内容如下：机房机柜标签 cab-199514d3；另外，容器实例标识 ctr-2a437b；另外，要求类别=bonus；另外，费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「有」；另外，回签栏原词为「无」；另外，审批灯号=green；另外，支出同比栏写的是「比去年低」。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  }
+]

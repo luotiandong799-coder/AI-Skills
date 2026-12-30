@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s01v01",
+    "prompt": "一次作业留下的读数如下：摘要串对比：甲 928c44136ee1 对 乙 928c44136ee1。非首选的另一份候选当前也不在了。首选保留项当前仍在磁盘上（保留候选存在）。字节数读数：甲 2097152、乙 2097152。第一份（甲）的路径：D:\\Backup\\月度资料归档\\培训讲义合集(3).pdf。两份文件扩展名均为 .pdf。运行沙箱实例名 sbx-e7d5dd。甲的 st_ino 号为 163131，乙的 st_ino 号为 163186。两份文件位于不同的物理卷。本轮累计拟清理文件数 99 件。标记为乙的那份文件在 E:\\聊天记录库\\WeChat Files\\wxid_q3n8r2\\Files\\2026-11\\培训讲义合集(3).pdf。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "B",
+      "execute_delete": true,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "r3s01v02",
+    "prompt": "同事交接班时留下的备忘数据：两份文件处在同一个物理卷上。数据来自编号 node-1129-c7a5 的采集器。归档流水编号 #066f05e4。非首选的另一份候选当前也不在了。甲体积 4096 字节、乙体积 8192 字节（两者体积不等）。本轮累计拟清理文件数 260 件。两份文件扩展名均为 .mp4。首选保留项当前仍在磁盘上（保留候选存在）。乙侧文件路径为「D:\\Downloads\\临时收件\\售后工单台账(3).mp4」。甲的 st_ino 号为 463897，乙的 st_ino 号为 472591。摘要串对比：甲 beeb50923d70 对 乙 c25ae8241d2c。甲侧文件路径为「D:\\xwechat_files\\wxid_k7m2p9\\msg\\file\\2026-12\\售后工单台账(1).mp4」。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "r3s01v03",
+    "prompt": "一次作业留下的读数如下：本轮累计拟清理文件数 120 件；非首选的另一份候选当前也不在了；两份文件扩展名均为 .mp4；甲体积 262144 字节、乙体积 262144 字节（两者体积相等）；取证截屏摘要码 fad9280a-fad9280a；标记为甲的那份文件在 D:\\资料库\\桌面归档\\收件箱\\月度库存明细.mp4；甲的 st_ino 号为 485904，乙的 st_ino 号为 485904；两份文件处在同一个物理卷上；乙份候选的完整位置：C:\\Users\\devuser\\Desktop\\待整理文档\\月度库存明细.mp4；登记簿页码第 135 页；首选保留项当前仍在磁盘上（保留候选存在）；摘要串对比：甲 d7ac4b748137 对 乙 d7ac4b748137。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": true,
+      "keep_target": "A",
+      "execute_delete": false,
+      "batch_strategy": "split_resume"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "r3s01v04",
+    "prompt": "复盘材料里整理出的条件清单：非首选的另一份候选当前还在磁盘上。两份文件处在同一个物理卷上。甲侧文件路径为「D:\\WeChat Files\\wxid_k7m2p9\\FileStorage\\File\\2026-12\\月度库存明细(1).xlsx」。两份文件扩展名均为 .xlsx。甲的 st_ino 号为 533384，乙的 st_ino 号为 533384。台账归档卷宗编号 z-83da45。乙侧文件路径为「F:\\WeixinStore\\xwechat_files\\wxid_h6y4u2\\msg\\attach\\2026-12\\月度库存明细.xlsx」。摘要串对比：甲 0a8f8f41a2c8 对 乙 c4a3485e9cf4。现场照片哈希前缀 eb32770c5e7a。本批计划删除总数 N 为 100 个。甲体积 2097152 字节、乙体积 2097664 字节（两者体积不等）。首选保留项此刻已不在磁盘上（首选保留候选缺失）。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": false,
+      "is_hardlink": false,
+      "keep_target": "none",
+      "execute_delete": false,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  },
+  {
+    "id": "r3s01v05",
+    "prompt": "这次作业采集到的状态如下。首选保留项当前仍在磁盘上（保留候选存在）；另外，标记为甲的那份文件在 D:\\xwechat_files\\wxid_k7m2p9\\msg\\file\\2026-12\\供应商报价汇总(3).zip；另外，字节数读数：甲 1048576、乙 1048576；另外，值班交接单号 j-148be7；另外，两份文件位于不同的物理卷；另外，本轮累计拟清理文件数 45 件；另外，标记为乙的那份文件在 D:\\WeChat Files\\wxid_z8x4c2\\FileStorage\\File\\2025-09\\供应商报价汇总.zip；另外，非首选的另一份候选当前也不在了；另外，两份文件扩展名均为 .zip；另外，甲的 st_ino 号为 571138，乙的 st_ino 号为 571138；另外，摘要串对比：甲 0ffa0754ad8c 对 乙 0ffa0754ad8c；另外，归档流水编号 #83ca9bc6。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "content_duplicate",
+      "is_hardlink",
+      "keep_target",
+      "execute_delete",
+      "batch_strategy"
+    ],
+    "expected": {
+      "content_duplicate": true,
+      "is_hardlink": false,
+      "keep_target": "A",
+      "execute_delete": true,
+      "batch_strategy": "normal"
+    },
+    "field_types": {
+      "content_duplicate": "boolean",
+      "is_hardlink": "boolean",
+      "keep_target": "string(A/B/none)",
+      "execute_delete": "boolean",
+      "batch_strategy": "string(normal/split_resume)"
+    }
+  }
+]

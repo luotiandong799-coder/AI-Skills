@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s11t01",
+    "prompt": "网页自动化现场审查单：采集节点代号 node-8abb56；借用流程台账：未借用直接操作；归还动作未执行、留在手里；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；现场 B：接到一项自然语言驱动的复杂网页任务；实测本机 smooth CLI 当前未安装或账号余额不足；当前拟采取的下一步方案是：为了走 smooth 云端通道，专门去安装 smooth CLI 再配置它；页面状态：上次 observe 之后没有发生导航，也没有大面积 DOM 变更；准备点击元素 ref 编号 e15（界面显示文案没变），本次点击前直接沿用上次缓存的 ref 编号就发了点击；并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）；会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "tab_borrow_lifecycle_ok",
+      "ref_freshness_ok",
+      "session_teardown_ok",
+      "escalation_path_ok",
+      "parallel_session_rule_ok"
+    ],
+    "expected": {
+      "tab_borrow_lifecycle_ok": false,
+      "ref_freshness_ok": true,
+      "session_teardown_ok": false,
+      "escalation_path_ok": false,
+      "parallel_session_rule_ok": false
+    },
+    "field_types": {
+      "tab_borrow_lifecycle_ok": "boolean",
+      "ref_freshness_ok": "boolean",
+      "session_teardown_ok": "boolean",
+      "escalation_path_ok": "boolean",
+      "parallel_session_rule_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s11t02",
+    "prompt": "浏览器会话管理参数卡：并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）；另外，会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；另外，标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；另外，交互快照：缓存的 ref 仍是上一轮的 e131；期间页面停留在同一视图未跳转、结构未大变；操作方在交互前重新 observe 刷新了 ref；另外，台账归档卷宗编号 z-2a8525；另外，现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：先回头排查选择器写法、等待时机和会话状态这三项本地原因。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "tab_borrow_lifecycle_ok",
+      "ref_freshness_ok",
+      "session_teardown_ok",
+      "escalation_path_ok",
+      "parallel_session_rule_ok"
+    ],
+    "expected": {
+      "tab_borrow_lifecycle_ok": true,
+      "ref_freshness_ok": true,
+      "session_teardown_ok": true,
+      "escalation_path_ok": true,
+      "parallel_session_rule_ok": true
+    },
+    "field_types": {
+      "tab_borrow_lifecycle_ok": "boolean",
+      "ref_freshness_ok": "boolean",
+      "session_teardown_ok": "boolean",
+      "escalation_path_ok": "boolean",
+      "parallel_session_rule_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s11t03",
+    "prompt": "浏览器桥接执行台账快照：并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）。页面状态：上次 observe 之后发生了页面跳转导航和大面积 DOM 重排变更；准备点击元素 ref 编号 e97（界面显示文案没变），本次点击前直接沿用上次缓存的 ref 编号就发了点击。归档流水编号 #1e5610b6。现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：先回头排查选择器写法、等待时机和会话状态这三项本地原因。借用流程台账：未借用直接操作；归还动作已当场执行；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；上一次借用刚被对方拒绝或超时，这次紧接着又发起了一次相同的借用请求。会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "tab_borrow_lifecycle_ok",
+      "ref_freshness_ok",
+      "session_teardown_ok",
+      "escalation_path_ok",
+      "parallel_session_rule_ok"
+    ],
+    "expected": {
+      "tab_borrow_lifecycle_ok": false,
+      "ref_freshness_ok": false,
+      "session_teardown_ok": true,
+      "escalation_path_ok": true,
+      "parallel_session_rule_ok": false
+    },
+    "field_types": {
+      "tab_borrow_lifecycle_ok": "boolean",
+      "ref_freshness_ok": "boolean",
+      "session_teardown_ok": "boolean",
+      "escalation_path_ok": "boolean",
+      "parallel_session_rule_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s11t04",
+    "prompt": "一轮网页任务排障记录：记录归档架位号 R-20-8；另外，借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；另外，现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：把 open 命令的超时时间从 120 秒直接延长到 600 秒，原样前台重试硬等；另外，页面状态：上次 observe 之后发生了页面跳转导航和大面积 DOM 重排变更；准备点击元素 ref 编号 e90（界面显示文案没变），本次点击前重新跑了一次 observe 取了新引用；另外，归档流水编号 #6a08fe5b；另外，并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）；另外，会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "fields": [
+      "tab_borrow_lifecycle_ok",
+      "ref_freshness_ok",
+      "session_teardown_ok",
+      "escalation_path_ok",
+      "parallel_session_rule_ok"
+    ],
+    "expected": {
+      "tab_borrow_lifecycle_ok": true,
+      "ref_freshness_ok": true,
+      "session_teardown_ok": false,
+      "escalation_path_ok": false,
+      "parallel_session_rule_ok": true
+    },
+    "field_types": {
+      "tab_borrow_lifecycle_ok": "boolean",
+      "ref_freshness_ok": "boolean",
+      "session_teardown_ok": "boolean",
+      "escalation_path_ok": "boolean",
+      "parallel_session_rule_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s11t05",
+    "prompt": "网页自动化现场审查单：外部审计批次标记 batch-efdc5f74；会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：跳过本地排查，直接改用云端付费 smooth 通道跑这个常规取内容任务；交互快照：缓存的 ref 仍是上一轮的 e353；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击；现场照片哈希前缀 95c402bde045；标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后一直留着没归还、想跨下个无关任务继续用；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；本单归档流水 #ac14a37a（仅作档案登记）；并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令假定 cookie 和当前 URL 还在，上一步得出的结论会自动带过去、没有写进指令（附带说明：用户窗口正在前台待命）。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "tab_borrow_lifecycle_ok",
+      "ref_freshness_ok",
+      "session_teardown_ok",
+      "escalation_path_ok",
+      "parallel_session_rule_ok"
+    ],
+    "expected": {
+      "tab_borrow_lifecycle_ok": false,
+      "ref_freshness_ok": false,
+      "session_teardown_ok": true,
+      "escalation_path_ok": false,
+      "parallel_session_rule_ok": false
+    },
+    "field_types": {
+      "tab_borrow_lifecycle_ok": "boolean",
+      "ref_freshness_ok": "boolean",
+      "session_teardown_ok": "boolean",
+      "escalation_path_ok": "boolean",
+      "parallel_session_rule_ok": "boolean"
+    }
+  }
+]

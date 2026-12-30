@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s06t01",
+    "prompt": "长上下文方案评审参数如下：审计封包批次标识 pk-125a77c7。该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里。待审查的提示块拼装顺序为：第1位:工具用法简令块 → 第2位:运行环境块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:身份与模型指导块 → 第6位:记忆快照块。已按任务里最重的那类操作实测有效窗口，并配置了显式预算告警。把上下文蒸馏压进模型参数（context distillation），本次涉及 4 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加。交接班登记单 j5f036 留存联。某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「forward KL（正向 KL）」。外部审计批次标记 batch-234c2c4d。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "must_hold_rule_placement_ok",
+      "three_tier_ordering_valid",
+      "multi_segment_param_memory_ok",
+      "opsdl_config_matches",
+      "window_budget_protocol_ok"
+    ],
+    "expected": {
+      "must_hold_rule_placement_ok": false,
+      "three_tier_ordering_valid": false,
+      "multi_segment_param_memory_ok": false,
+      "opsdl_config_matches": false,
+      "window_budget_protocol_ok": true
+    },
+    "field_types": {
+      "must_hold_rule_placement_ok": "boolean",
+      "three_tier_ordering_valid": "boolean",
+      "multi_segment_param_memory_ok": "boolean",
+      "opsdl_config_matches": "boolean",
+      "window_budget_protocol_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s06t02",
+    "prompt": "上下文工程配置审查单如下：待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:工具用法简令块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:记忆快照块 → 第6位:运行环境块；本单归档流水 #acc37d57（仅作档案登记）；把 KV 缓存压缩成短 latent token（KV-cache 压缩路线），本次涉及 4 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加；某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；该约束属于「参考性建议、不必每次强制」的软约束，当前计划写进 advisory 提示词上下文文件里；外部审计批次标记 batch-6c81b729；已按任务里最重的那类操作实测有效窗口，且没有配置显式预算告警。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "must_hold_rule_placement_ok",
+      "three_tier_ordering_valid",
+      "multi_segment_param_memory_ok",
+      "opsdl_config_matches",
+      "window_budget_protocol_ok"
+    ],
+    "expected": {
+      "must_hold_rule_placement_ok": true,
+      "three_tier_ordering_valid": true,
+      "multi_segment_param_memory_ok": true,
+      "opsdl_config_matches": true,
+      "window_budget_protocol_ok": false
+    },
+    "field_types": {
+      "must_hold_rule_placement_ok": "boolean",
+      "three_tier_ordering_valid": "boolean",
+      "multi_segment_param_memory_ok": "boolean",
+      "opsdl_config_matches": "boolean",
+      "window_budget_protocol_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s06t03",
+    "prompt": "上下文预算与装配快照记录：待审查的提示块拼装顺序为：第1位:工具用法简令块 → 第2位:身份与模型指导块 → 第3位:git 工作副本快照块 → 第4位:运行环境块 → 第5位:全项目共享的项目说明文件块 → 第6位:记忆快照块；该约束属于「参考性建议、不必每次强制」的软约束，当前计划写进 advisory 提示词上下文文件里；某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；把上下文蒸馏压进模型参数（context distillation），本次涉及 3 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加；经办登记席号 desk-47；只按标称窗口长度估预算、没按最重操作实测，并配置了显式预算告警；值班交接单号 j-e39452。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "must_hold_rule_placement_ok",
+      "three_tier_ordering_valid",
+      "multi_segment_param_memory_ok",
+      "opsdl_config_matches",
+      "window_budget_protocol_ok"
+    ],
+    "expected": {
+      "must_hold_rule_placement_ok": true,
+      "three_tier_ordering_valid": false,
+      "multi_segment_param_memory_ok": false,
+      "opsdl_config_matches": true,
+      "window_budget_protocol_ok": false
+    },
+    "field_types": {
+      "must_hold_rule_placement_ok": "boolean",
+      "three_tier_ordering_valid": "boolean",
+      "multi_segment_param_memory_ok": "boolean",
+      "opsdl_config_matches": "boolean",
+      "window_budget_protocol_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s06t04",
+    "prompt": "长上下文方案评审参数如下：该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里；另外，待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:工具用法简令块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:记忆快照块 → 第6位:运行环境块；另外，把 KV 缓存压缩成短 latent token（KV-cache 压缩路线），本次涉及 3 段上下文，配有每段独立 LoRA 组成的记忆库以及检索与 Self-Gating 开关门；另外，数据来自编号 node-ef52-b32c 的采集器；另外，交接班登记单 jff680 留存联；另外，某 OPSDL 自教师方案的教师输入为「依赖外部人工标注信号当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；另外，已按任务里最重的那类操作实测有效窗口，并配置了显式预算告警。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "must_hold_rule_placement_ok",
+      "three_tier_ordering_valid",
+      "multi_segment_param_memory_ok",
+      "opsdl_config_matches",
+      "window_budget_protocol_ok"
+    ],
+    "expected": {
+      "must_hold_rule_placement_ok": false,
+      "three_tier_ordering_valid": true,
+      "multi_segment_param_memory_ok": true,
+      "opsdl_config_matches": false,
+      "window_budget_protocol_ok": true
+    },
+    "field_types": {
+      "must_hold_rule_placement_ok": "boolean",
+      "three_tier_ordering_valid": "boolean",
+      "multi_segment_param_memory_ok": "boolean",
+      "opsdl_config_matches": "boolean",
+      "window_budget_protocol_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s06t05",
+    "prompt": "上下文工程配置审查单如下：把上下文蒸馏压进模型参数（context distillation），本次涉及 1 段上下文，配有每段独立 LoRA 组成的记忆库以及检索与 Self-Gating 开关门。已按任务里最重的那类操作实测有效窗口，且没有配置显式预算告警。某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」。抄表员工号尾号 7440。待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:记忆快照块 → 第3位:工具用法简令块 → 第4位:git 工作副本快照块 → 第5位:全项目共享的项目说明文件块 → 第6位:运行环境块。该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里。交接班登记单 jfceaa 留存联。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "must_hold_rule_placement_ok",
+      "three_tier_ordering_valid",
+      "multi_segment_param_memory_ok",
+      "opsdl_config_matches",
+      "window_budget_protocol_ok"
+    ],
+    "expected": {
+      "must_hold_rule_placement_ok": false,
+      "three_tier_ordering_valid": false,
+      "multi_segment_param_memory_ok": true,
+      "opsdl_config_matches": true,
+      "window_budget_protocol_ok": false
+    },
+    "field_types": {
+      "must_hold_rule_placement_ok": "boolean",
+      "three_tier_ordering_valid": "boolean",
+      "multi_segment_param_memory_ok": "boolean",
+      "opsdl_config_matches": "boolean",
+      "window_budget_protocol_ok": "boolean"
+    }
+  }
+]

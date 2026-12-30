@@ -398,9 +398,144 @@ def _norm_usage_tokens(usage) -> tuple[int, int]:
     return _int(p), _int(c)
 
 
+def _extract_cached_prompt(usage) -> int:
+    """读取供应商报告的前缀缓存命中 token 数（兼容 DeepSeek/OpenAI/通用字段），未报告返回 0。"""
+    if not isinstance(usage, dict):
+        return 0
+    srcs = [usage]
+    if isinstance(usage.get("tokens"), dict):
+        srcs.insert(0, usage["tokens"])
+    for src in srcs:
+        for k in ("prompt_cache_hit_tokens", "cached_prompt_tokens"):
+            if src.get(k) is not None:
+                try:
+                    return max(0, int(src.get(k) or 0))
+                except Exception:
+                    pass
+        det = src.get("prompt_tokens_details")
+        if isinstance(det, dict) and det.get("cached_tokens") is not None:
+            try:
+                return max(0, int(det.get("cached_tokens") or 0))
+            except Exception:
+                pass
+        if src.get("cached_tokens") is not None and src.get("prompt_tokens") is not None:
+            try:
+                return max(0, int(src.get("cached_tokens") or 0))
+            except Exception:
+                pass
+    return 0
+
+
+def _split_cached_prompt(usage) -> tuple[int, int, int]:
+    """返回 (未命中缓存 prompt, completion, 缓存命中 prompt)。供应商不报缓存字段时 cached=0（全额计）。"""
+    p, c = _norm_usage_tokens(usage)
+    cached = min(p, _extract_cached_prompt(usage))
+    return max(0, p - cached), c, cached
+
+
 def _tokens_dict(prompt: int = 0, completion: int = 0) -> dict:
     p, c = max(0, int(prompt or 0)), max(0, int(completion or 0))
     return {"prompt": p, "completion": c, "total": p + c}
+
+
+class BudgetTracker:
+    """累计 token 预算追踪器（线程安全）：只统计真实发生的 API 调用，缓存命中不计新增消耗。"""
+
+    def __init__(self, budget_tokens: int | None = None, prompt: int = 0, completion: int = 0):
+        self.budget = int(budget_tokens) if budget_tokens is not None else None
+        self.prompt = max(0, int(prompt or 0))
+        self.completion = max(0, int(completion or 0))
+        self.cached_prompt = 0
+        self.lock = threading.Lock()
+        self.aborted = False
+
+    @property
+    def spent(self) -> int:
+        with self.lock:
+            return self.prompt + self.completion
+
+    def add_usage(self, usage) -> None:
+        p, c, cached = _split_cached_prompt(usage)
+        if p or c or cached:
+            with self.lock:
+                self.prompt += p
+                self.completion += c
+                self.cached_prompt += cached
+            if self.budget is not None and self.spent >= self.budget:
+                self.aborted = True
+
+    def exceeded(self) -> bool:
+        if self.budget is None:
+            return False
+        hit = self.spent >= self.budget
+        if hit:
+            with self.lock:
+                self.aborted = True
+        return hit
+
+    def to_dict(self) -> dict:
+        with self.lock:
+            return {"budget_tokens": self.budget, "prompt": self.prompt,
+                    "completion": self.completion, "spent": self.prompt + self.completion,
+                    "cached_prompt": self.cached_prompt, "raw_prompt": self.prompt + self.cached_prompt,
+                    "accounting": "uncached_prompt_plus_completion",
+                    "aborted": bool(self.aborted)}
+
+
+def _call_llm_budget(messages: list[dict], cfg: dict, max_tokens: int, tracker: BudgetTracker | None = None):
+    """带预算熔断的 call_llm 包装：超额不再发 API 请求，返回 BUDGET_ABORTED 错误；保持 call_llm 原签名调用。"""
+    if tracker is not None and tracker.exceeded():
+        return None, {"prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0}, (
+            f"BUDGET_ABORTED: cumulative tokens {tracker.spent} >= budget {tracker.budget}"
+        )
+    raw, usage, err = call_llm(messages, cfg, max_tokens)
+    if tracker is not None:
+        tracker.add_usage(usage)
+    return raw, usage, err
+
+
+def _is_retryable_case_error(err) -> bool:
+    """可重试的作答/传输错误：429/401/403/配额/预算熔断绝不重试，防止烧穿配额与拖慢熔断。"""
+    t = str(err or "").strip().lower()
+    if not t:
+        return False
+    if "budget_aborted" in t:
+        return False
+    if any(k in t for k in ("429", "401", "403", "400", "insufficient_quota", "invalid api key", "unauthorized", "forbidden", "配额")):
+        return False
+    return any(k in t for k in (
+        "truncated", "finish_reason=length", "empty_response", "null response",
+        "timeout", "timed out", "urlerror", "connection", "http 5", "http 50", "http 52",
+        "temporarily unavailable", "bad gateway", "gateway time", "internal server error",
+    ))
+
+
+def _merge_usage_dict(u1, u2) -> dict:
+    p1, c1 = _norm_usage_tokens(u1)
+    p2, c2 = _norm_usage_tokens(u2)
+    out = dict(u2) if isinstance(u2, dict) else {}
+    out["prompt_tokens"] = p1 + p2
+    out["completion_tokens"] = c1 + c2
+    ch = _extract_cached_prompt(u1) + _extract_cached_prompt(u2)
+    if ch or _extract_cached_prompt(u1) or _extract_cached_prompt(u2):
+        out["prompt_cache_hit_tokens"] = ch
+    return out
+
+
+def _save_shared_cache_json(path: Path, obj) -> None:
+    """并发安全原子写共享只读基线缓存（唯一临时文件名 + os.replace）。"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        os.replace(str(tmp), str(path))
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except Exception:
+            pass
 
 
 def _norm_tokens(obj) -> dict | None:
@@ -811,17 +946,20 @@ def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90
     call_t0 = time.time()
     total_prompt = 0
     total_completion = 0
+    total_cached_prompt = 0
     last_finish_reason = None
 
     def _absorb_usage(u) -> None:
-        nonlocal total_prompt, total_completion
+        nonlocal total_prompt, total_completion, total_cached_prompt
         if isinstance(u, dict):
             up, uc = _norm_usage_tokens(u)
             total_prompt += up
             total_completion += uc
+            total_cached_prompt += min(up, _extract_cached_prompt(u))
 
     def _aggregate_usage() -> dict:
         return {"prompt_tokens": total_prompt, "completion_tokens": total_completion,
+                "prompt_cache_hit_tokens": min(total_prompt, total_cached_prompt),
                 "latency_ms": int((time.time() - call_t0) * 1000),
                 "finish_reason": last_finish_reason}
 
@@ -868,26 +1006,48 @@ def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90
 
 def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
                     workers: int = 4, models_json: str | None = None, use_cache: bool = True,
-                    offline_runner=None) -> dict:
+                    offline_runner=None, baseline_cache_dir: Path | None = None,
+                    expected_baseline_sha: str | None = None, budget_tracker: BudgetTracker | None = None,
+                    error_retries: int | None = None) -> dict:
     spec_p = suite_dir / "spec.json"
     spec = load_json(spec_p) if spec_p.exists() else {}
     cases = load_json(suite_dir / f"{split}.json")
     max_tokens = int(spec.get("max_tokens", 1600))
     skill_sha = sha256_bytes(skill_text.encode("utf-8"))
     split_sha = sha256_bytes(json.dumps([cases, spec], sort_keys=True, ensure_ascii=False).encode("utf-8"))
-    cache_key = sha256_bytes(f"v2|{model_id}|{skill_sha}|{split_sha}|{max_tokens}".encode())
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_f = CACHE_DIR / f"{cache_key}.json"
+    if error_retries is None:
+        try:
+            error_retries = int(os.environ.get("RSI_EVAL_ERROR_RETRIES", "2") or 0)
+        except Exception:
+            error_retries = 2
+    er_eff = max(0, int(error_retries))
+    # 共享基线缓存仅对「精确匹配冻结基线 skill_sha」的文本开放；候选文本物理上只能写各自隔离缓存（保 H1）
+    use_shared_bc = (offline_runner is None and baseline_cache_dir is not None
+                     and expected_baseline_sha is not None and skill_sha == expected_baseline_sha)
+    cache_dir_use = Path(baseline_cache_dir) if use_shared_bc else CACHE_DIR
+    cache_key = sha256_bytes(f"v3|{model_id}|{skill_sha}|{split_sha}|{max_tokens}|er{er_eff}".encode())
+    cache_dir_use.mkdir(parents=True, exist_ok=True)
+    cache_f = cache_dir_use / f"{cache_key}.json"
     if use_cache and offline_runner is None and cache_f.exists():
         cached = load_json(cache_f)
         cached["from_cache"] = True
         cached["cached_tokens"] = _norm_tokens(cached.get("tokens")) or _tokens_dict()
         cached["tokens"] = _tokens_dict()
+        if use_shared_bc:
+            cached["cache_scope"] = "shared_baseline"
         return cached
 
     results = [None] * len(cases)
+    budget_skipped = False
+    error_retries_used = 0
     if offline_runner is not None:
         for i, c in enumerate(cases):
+            if budget_tracker is not None and budget_tracker.exceeded():
+                budget_skipped = True
+                for j in range(i, len(cases)):
+                    results[j] = {"id": cases[j]["id"], "status": "error", "pass": False,
+                                  "error": "BUDGET_ABORTED", "raw": ""}
+                break
             raw_out = offline_runner(skill_text, c)
             off_usage = None
             if (isinstance(raw_out, tuple) and len(raw_out) == 2
@@ -896,25 +1056,65 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
             res_i = score_case(c, raw_out, None)
             if isinstance(off_usage, dict) and off_usage:
                 res_i["usage"] = off_usage
+                if budget_tracker is not None:
+                    budget_tracker.add_usage(off_usage)
             results[i] = res_i
     else:
         cfg = load_model_cfg(model_id, models_json)
-        def work(i_c):
+
+        def work(i_c, mt_override=None):
             i, c = i_c
-            raw, usage, err = call_llm(build_messages(skill_text, c, spec), cfg, max_tokens)
+            mt = int(mt_override) if mt_override is not None else max_tokens
+            raw, usage, err = _call_llm_budget(build_messages(skill_text, c, spec), cfg, mt, tracker=budget_tracker)
             return i, score_case(c, raw, err), usage
+
+        todo = list(enumerate(cases))
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-            for i, res, usage in ex.map(work, list(enumerate(cases))):
+            for i, res, usage in ex.map(work, todo):
+                if res.get("error") and "BUDGET_ABORTED" in str(res.get("error")):
+                    budget_skipped = True
                 results[i] = res
-                r = results[i]
-                r["usage"] = usage
-    n_pass = sum(1 for r in results if r["pass"])
-    n_err = sum(1 for r in results if r["status"] == "error")
-    token_sum = {"prompt": 0, "completion": 0}
+                results[i]["usage"] = usage
+        # 维度2.3：作答报错（超时/TRUNCATED/5xx/空响应等）先重试，重试仍报错才保留 status=error（门禁照旧不放行）
+        pending = [i for i in range(len(cases))
+                   if results[i] and results[i].get("status") == "error"
+                   and _is_retryable_case_error(results[i].get("error"))]
+        for _r in range(er_eff):
+            if not pending or (budget_tracker is not None and budget_tracker.exceeded()):
+                break
+            error_retries_used += 1
+            retry_jobs = []
+            for i in pending:
+                old_err = str(results[i].get("error") or "")
+                mt_i = min(int(max_tokens * 1.5), 8192) if "TRUNCATED" in old_err.upper() else max_tokens
+                retry_jobs.append((i, mt_i))
+            next_pending = []
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+                futs = {ex.submit(work, (i, cases[i]), mt_i): (i, mt_i) for i, mt_i in retry_jobs}
+                for fut in concurrent.futures.as_completed(futs):
+                    i, mt_i = futs[fut]
+                    try:
+                        _i, res2, usage2 = fut.result()
+                    except Exception as exc:  # noqa: BLE001
+                        res2 = score_case(cases[i], None, f"{type(exc).__name__}: {exc}")
+                        usage2 = None
+                    merged_u = _merge_usage_dict(results[i].get("usage"), usage2)
+                    res2["usage"] = merged_u
+                    results[i] = res2
+                    if res2.get("status") == "error" and _is_retryable_case_error(res2.get("error")):
+                        next_pending.append(i)
+            pending = sorted(next_pending)
+
+    n_pass = sum(1 for r in results if r and r["pass"])
+    n_err = sum(1 for r in results if not r or r["status"] == "error")
+    token_sum = {"prompt": 0, "completion": 0, "cached": 0}
     for r in results:
-        _up, _uc = _norm_usage_tokens(r.get("usage"))
+        if not r:
+            continue
+        _up, _uc, _ch = _split_cached_prompt(r.get("usage"))
         token_sum["prompt"] += _up
         token_sum["completion"] += _uc
+        token_sum["cached"] += _ch
     pt, ct = token_sum["prompt"], token_sum["completion"]
     out = {
         "model": model_id, "responder_model": model_id, "split": split, "skill_sha256": skill_sha, "split_sha256": split_sha,
@@ -924,8 +1124,20 @@ def run_suite_cases(skill_text: str, suite_dir: Path, split: str, model_id: str,
         "results": results, "from_cache": False,
         "created_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
-    if offline_runner is None:
-        save_json(cache_f, out)
+    out["raw_prompt_tokens"] = pt + token_sum["cached"]
+    out["cached_prompt_tokens"] = token_sum["cached"]
+    out["token_accounting"] = "uncached_prompt_plus_completion"
+    if error_retries_used:
+        out["error_retries_used"] = error_retries_used
+    if budget_skipped:
+        out["budget_aborted"] = True
+    if use_shared_bc:
+        out["cache_scope"] = "shared_baseline"
+    if offline_runner is None and not budget_skipped:
+        if use_shared_bc:
+            _save_shared_cache_json(cache_f, out)
+        else:
+            save_json(cache_f, out)
     return out
 
 
@@ -1729,7 +1941,7 @@ def cmd_rollback(args) -> int:
             out["blocked"].append({"experiment_id": plan["experiment_id"],
                                    "reason": "git_truth_drifted_head_moved_since_application"})
             continue
-        cp = _git_run(rr, ["checkout", plan["parent_commit"], "--", plan["skill_path"]])
+        cp = _git_run(rr, ["-c", "core.autocrlf=false", "checkout", plan["parent_commit"], "--", plan["skill_path"]])
         if cp.returncode != 0:
             out["blocked"].append({"experiment_id": plan["experiment_id"],
                                    "reason": f"checkout_failed: {cp.stderr.strip()[:200]}"})
@@ -1743,7 +1955,7 @@ def cmd_rollback(args) -> int:
             continue
         if show.returncode != 0 or cur != show.stdout:
             # SF-2 防护③：字节校验失败 → 立即回 checkout HEAD 还原该路径，消除状态分裂
-            _git_run(rr, ["checkout", "HEAD", "--", plan["skill_path"]])
+            _git_run(rr, ["-c", "core.autocrlf=false", "checkout", "HEAD", "--", plan["skill_path"]])
             out["blocked"].append({"experiment_id": plan["experiment_id"],
                                    "reason": "post_checkout_sha_verify_failed_restored"})
             continue
@@ -2115,6 +2327,20 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
             provenance_warnings.append("IMPROVER_V2_BODY_UNCHANGED")
         v2_body_improvement_verified = (_mlvl_raw == "V2" and desc_same and body_changed)
     eval_acc = {"prompt": 0, "completion": 0}
+    _ext_bt = getattr(args, "_budget_tracker", None)
+    if _ext_bt is not None:
+        budget_tracker = _ext_bt
+    elif getattr(args, "budget_tokens", None) is not None:
+        budget_tracker = BudgetTracker(getattr(args, "budget_tokens"))
+        if mutate_tokens_raw is not None:
+            _mt0 = _norm_tokens(mutate_tokens_raw)
+            if _mt0:
+                budget_tracker.add_usage({"prompt_tokens": _mt0["prompt"], "completion_tokens": _mt0["completion"]})
+    else:
+        budget_tracker = None
+    _bc_raw = getattr(args, "baseline_cache_dir", None) or os.environ.get("RSI_EVAL_BASELINE_CACHE_DIR")
+    promote_bc_dir = Path(_bc_raw) if _bc_raw else None
+    error_retries_arg = getattr(args, "error_retries", None)
 
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:19]
     out_dir = LEDGER_DIR / "proposals" / f"{live_dir.name}_{ts}_{cand_sha[:8]}"
@@ -2180,6 +2406,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
               "tokens": None, "wall_clock_sec": None}
         es.update(_cost_fields())
         es.update(_prov_fields())
+        es["budget_abort"] = bool(report.get("budget_abort"))
         es["tokens"] = dict(es["total_tokens"]) if es.get("total_tokens") is not None else None
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
@@ -2238,12 +2465,39 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
             raise ValueError("--baseline-answers and --candidate-answers must be supplied together")
         else:
             pair = (
-                run_suite_cases(live_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
-                run_suite_cases(cand_txt, suite_dir, split_name, args.model, args.workers, offline_runner=offline_runner),
+                run_suite_cases(live_txt, suite_dir, split_name, args.model, args.workers,
+                                offline_runner=offline_runner, baseline_cache_dir=promote_bc_dir,
+                                expected_baseline_sha=live_sha_before,
+                                budget_tracker=budget_tracker, error_retries=error_retries_arg),
+                run_suite_cases(cand_txt, suite_dir, split_name, args.model, args.workers,
+                                offline_runner=offline_runner, budget_tracker=budget_tracker,
+                                error_retries=error_retries_arg),
             )
         for _run_obj in pair:
             _record_eval_tokens(_run_obj)
         return pair
+
+    def _budget_stop(stage_name: str, holdout_untouched: bool = True):
+        report["budget_abort"] = True
+        report["budget"] = budget_tracker.to_dict() if budget_tracker is not None else None
+        dec = (f"ABORTED_BUDGET: cumulative tokens {budget_tracker.spent} >= budget {budget_tracker.budget} "
+               f"at stage {stage_name} (holdout_untouched={holdout_untouched})")
+        report["decision"] = dec
+        report["gates"].append({"stage": "budget_circuit_breaker", "pass": False,
+                               "detail": {"stage_name": stage_name, "budget": report["budget"],
+                                          "holdout_untouched": holdout_untouched}})
+        save_json(out_dir / "metrics.json", report)
+        append_ledger({"ts": report["created_at"], "skill": live_dir.name, "suite": suite_dir.name,
+                       "candidate_sha256": cand_sha, "applied": False, "stage": "budget_abort", "pass": False})
+        _log_early_exp(dec, "budget_abort")
+        save_json(out_dir / "metrics.json", report)
+        return 10, report
+
+    def _budget_exceeded() -> bool:
+        return budget_tracker is not None and budget_tracker.exceeded()
+
+    if _budget_exceeded():
+        return _budget_stop("before_critic", holdout_untouched=True)
 
     # V2 critic：static_check 之后、holdout 之前，只在可见 train+val 上复跑/评审，绝不读取或调用 holdout
     if critic_enabled:
@@ -2267,6 +2521,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         report["critic_result"] = critic_result
         report["gates"].append({"stage": "critic_visible_gate", "pass": critic_pass, "detail": critic_result})
         save_json(out_dir / "metrics.json", report)
+        if _budget_exceeded():
+            return _budget_stop("critic_visible_gate", holdout_untouched=True)
         if not critic_pass:
             report["decision"] = (f"REJECTED_CRITIC: train_losses={train_losses}, val_losses={val_losses}, "
                                   f"visible_net_gain={visible_net_gain} "
@@ -2302,6 +2558,8 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
     v_cmp = compare_runs(v_b, v_c, alpha=1.1, max_lost=args.val_max_lost, min_net_gain=args.val_min_net_gain)
     report["gates"].append({"stage": f"{val_split}_no_worse", "pass": v_cmp["pass"], "detail": v_cmp})
     save_json(out_dir / "metrics.json", report)
+    if _budget_exceeded():
+        return _budget_stop(f"{val_split}_no_worse", holdout_untouched=True)
     if not v_cmp["pass"]:
         save_json(out_dir / "train_feedback.json", {"train_val_failures": [r for r in v_c["results"] if not r["pass"]],
                                                    "note": "仅含可见反馈集结果，供下一轮改写参考；不含 holdout 内容"})
@@ -2349,7 +2607,11 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
         _log_early_exp(report["decision"], "holdout_reuse_guard")
         return 8, report
 
+    if _budget_exceeded():
+        return _budget_stop("before_holdout", holdout_untouched=True)
     h_b, h_c = _run_pair("holdout")
+    if h_b.get("budget_aborted") or h_c.get("budget_aborted"):
+        return _budget_stop("holdout_partial_budget_abort", holdout_untouched=False)
     append_jsonl(access_file, {
         "ts": dt.datetime.now().isoformat(timespec="seconds"), "suite": suite_dir.name,
         "dataset_sha256": ds_fp["dataset_sha256"], "holdout_sha256": ds_fp["holdout_sha256"], "holdout_n": h_n,
@@ -2423,6 +2685,7 @@ def promote(args, offline_runner=None, _inject_post_write_failure: bool = False)
                    "tokens": None, "wall_clock_sec": None})
         es.update(_cost_fields())
         es.update(_prov_fields())
+        es["budget_abort"] = bool(report.get("budget_abort"))
         es["tokens"] = dict(es["total_tokens"]) if es.get("total_tokens") is not None else None
         append_jsonl(LEDGER_DIR / "experiments.jsonl", es)
         report["experiment_summary"] = es
@@ -2830,7 +3093,9 @@ def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: 
 
 def collect_visible_failures(live_text: str, suite_dir: Path, model: str, workers: int = 4,
                              offline_runner=None, tokens_out: dict | None = None,
-                             errors_out: list | None = None) -> tuple[list[dict], list[str]]:
+                             errors_out: list | None = None, baseline_cache_dir=None,
+                             expected_baseline_sha: str | None = None, budget_tracker: BudgetTracker | None = None,
+                             error_retries: int | None = None) -> tuple[list[dict], list[str]]:
     """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示；可选回传诊断 token 成本与基础设施报错列表。"""
     spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
     is_routing = spec.get("mode") == "routing"
@@ -2839,7 +3104,11 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
     infra_errs: list[dict] = []
     token_acc = {"prompt": 0, "completion": 0}
     for split in ("train", "val"):
-        r = run_suite_cases(live_text, suite_dir, split, model, workers, offline_runner=offline_runner)
+        if budget_tracker is not None and budget_tracker.exceeded():
+            break
+        r = run_suite_cases(live_text, suite_dir, split, model, workers, offline_runner=offline_runner,
+                            baseline_cache_dir=baseline_cache_dir, expected_baseline_sha=expected_baseline_sha,
+                            budget_tracker=budget_tracker, error_retries=error_retries)
         rt = _norm_tokens(r.get("tokens"))
         if rt:
             token_acc["prompt"] += rt["prompt"]
@@ -2880,7 +3149,9 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                 improver_version: str = "V1", v2_features: str | list | None = None,
                 seed_id: str | None = None, initial_commit_sha: str | None = None,
                 final_commit_sha: str | None = None, canary_result=None,
-                problem_id: str | None = None, parent_experiment_id: str | None = None) -> dict:
+                problem_id: str | None = None, parent_experiment_id: str | None = None,
+                baseline_cache_dir=None, budget_tokens: int | None = None, budget_tracker=None,
+                error_retries: int | None = None) -> dict:
     """自动改稿：train/val 失败 → LLM 出 edit → 精确替换 → version+1 → static_check → 候选文件。
 
     mutation_level:
@@ -2917,6 +3188,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                     "diagnosis": None, "expected_effect": None}
     t_start = time.perf_counter()
     tokens_acc = {"prompt": 0, "completion": 0}
+    if budget_tracker is None and budget_tokens is not None:
+        budget_tracker = BudgetTracker(budget_tokens)
+    _bc_env = baseline_cache_dir or os.environ.get("RSI_EVAL_BASELINE_CACHE_DIR")
+    auto_bc_dir = Path(_bc_env) if _bc_env else None
 
     def _stamp_mutation_report(rep: dict) -> dict:
         rep["tokens"] = _tokens_dict(tokens_acc["prompt"], tokens_acc["completion"])
@@ -2938,7 +3213,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     diagnosis_tokens: dict = {}
     diag_errors: list[dict] = []
     fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner,
-                                             tokens_out=diagnosis_tokens, errors_out=diag_errors)
+                                             tokens_out=diagnosis_tokens, errors_out=diag_errors,
+                                             baseline_cache_dir=auto_bc_dir,
+                                             expected_baseline_sha=sha256_bytes(live_bytes),
+                                             budget_tracker=budget_tracker, error_retries=error_retries)
     _dt = _norm_tokens(diagnosis_tokens)
     if _dt:
         tokens_acc["prompt"] += _dt["prompt"]
@@ -2946,6 +3224,13 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     report["diagnosis_tokens"] = _tokens_dict(tokens_acc["prompt"], tokens_acc["completion"])
     report["visible_failures"] = {"count": len(fails),
                                   "items": [{"split": f["split"], "id": f["id"]} for f in fails]}
+    if budget_tracker is not None and (budget_tracker.exceeded() or diag_errors and any(
+            "BUDGET_ABORTED" in str(e.get("error", "")) for e in diag_errors)):
+        report["status"] = "budget_aborted"
+        report["budget_abort"] = True
+        report["last_error"] = f"BUDGET_ABORTED: token budget exceeded during diagnosis ({budget_tracker.to_dict() if budget_tracker else ''})"
+        _stamp_mutation_report(report)
+        return report
     if diag_errors:
         report["status"] = "infra_error"
         report["infra_errors"] = diag_errors
@@ -3030,132 +3315,335 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
 
     prev_error: str | None = None
     lfm0, lbody0 = split_frontmatter(live_text)
-    for attempt in range(1, max_attempts + 1):
-        msgs = build_mutation_messages(live_text, suite_dir.name, spec, fails, passed, max_edits, prev_error,
-                                       mutation_level=mutation_level,
-                                       rejection_reasons=(rejection_reasons if dedupe_enabled else None))
-        raw, _usage, err = call_llm(msgs, cfg, mutate_max_tokens)
-        _up, _uc = _norm_usage_tokens(_usage)
-        tokens_acc["prompt"] += _up
-        tokens_acc["completion"] += _uc
-        att: dict = {"attempt": attempt, "call_error": err,
-                     "usage": (_usage if isinstance(_usage, dict) else {})}
-        if err:
-            att["status"] = "llm_error"
-            report["attempts"].append(att)
-            prev_error = f"LLM 调用失败：{err}"
-            continue
-        obj = parse_json_object(raw)
-        if not isinstance(obj, dict):
-            att["status"] = "invalid_json"
-            report["attempts"].append(att)
-            prev_error = "上一轮输出不是合法 JSON 对象（结构见约束 2）"
-            continue
-        cand, edit_errs = apply_text_edits(live_text, obj.get("edits"))
-        if edit_errs:
-            att["status"] = "edit_apply_failed"
-            att["errors"] = edit_errs
-            report["attempts"].append(att)
-            prev_error = "edit 应用失败：" + "; ".join(edit_errs)
-            continue
-        try:
-            cand = bump_patch_version(cand)
-        except Exception as e:  # noqa: BLE001
-            att["status"] = "version_bump_failed"
-            att["errors"] = [str(e)]
-            report["attempts"].append(att)
-            prev_error = f"version 自动 +1 失败：{e}"
-            continue
-        cand_patch = _extract_patch_text(live_text, cand, {"edits": obj.get("edits")})
-        att["patch_text"] = cand_patch[:8000]
-        if mutation_level == "V2":
-            cfm_v, cbody_v = split_frontmatter(cand)
-            desc_same = str(cfm_v.get("description", "")) == str(lfm0.get("description", ""))
-            body_norm_old = re.sub(r"\s+", "", lbody0)
-            body_norm_new = re.sub(r"\s+", "", cbody_v)
-            # 至少引入可执行流程结构（步骤/条件/校验/分支关键词之一），防止纯同义词润色冒充流程突变
-            has_proc = any(k in cbody_v for k in ("步骤", "流程", "分支", "若", "如果", "检查", "校验", "否则", "前置", "退出", "Step", "IF "))
-            if not desc_same or body_norm_old == body_norm_new or not has_proc:
-                att["status"] = "v2_constraint_failed"
-                att["errors"] = ["V2 约束：禁改 description 且正文流程须有实质结构化改动（步骤/分支/校验），不能仅改文字"]
+    live_desc0 = str(lfm0.get("description", ""))
+    live_body_norm0 = re.sub(r"\s+", "", lbody0)
+    live_skill_sha = sha256_bytes(live_bytes)
+    selfcheck_enabled = improver_version == "V2" and mutation_level == "V2" and "selfcheck" in v2_feat_set
+    select3_enabled = improver_version == "V2" and mutation_level == "V2" and "select3" in v2_feat_set
+    pool_mode = bool(selfcheck_enabled or select3_enabled)
+
+    def _propose_candidates(base_text: str, fails_in: list[dict], passed_in: list[str], target_n: int,
+                            max_llm_calls: int, exclude_shas: set, phase_name: str = "initial",
+                            prev_error_init: str | None = None, extra_note: str | None = None):
+        nonlocal prev_error
+        collected: list[dict] = []
+        perr = prev_error_init
+        seen_local = set(exclude_shas or set())
+        calls_made = 0
+        while len(collected) < target_n and calls_made < max(0, int(max_llm_calls)):
+            if budget_tracker is not None and budget_tracker.exceeded():
+                perr = f"BUDGET_ABORTED: token budget exceeded before proposer call ({budget_tracker.to_dict()})"
+                break
+            msgs = build_mutation_messages(base_text, suite_dir.name, spec, fails_in, passed_in, max_edits, perr,
+                                           mutation_level=mutation_level,
+                                           rejection_reasons=(rejection_reasons if dedupe_enabled else None))
+            note = extra_note
+            if note is None and target_n > 1:
+                note = (f"[候选池多样性 {len(collected) + 1}/{target_n}] 请给出一个与常见改法有实质区别的正文流程候选"
+                        f"（切入不同的步骤/分支/校验环节），不要重复其它候选的同义补丁。")
+            if note:
+                msgs[-1] = dict(msgs[-1], content=str(msgs[-1]["content"]) + "\n\n" + str(note))
+            calls_made += 1
+            raw, _usage, err = _call_llm_budget(msgs, cfg, mutate_max_tokens, tracker=budget_tracker)
+            _up, _uc, _ch = _split_cached_prompt(_usage)
+            tokens_acc["prompt"] += _up
+            tokens_acc["completion"] += _uc
+            att: dict = {"attempt": calls_made, "phase": phase_name, "call_error": err,
+                         "usage": (_usage if isinstance(_usage, dict) else {})}
+            if err:
+                is_b_abort = str(err).startswith("BUDGET_ABORTED")
+                att["status"] = "budget_aborted" if is_b_abort else "llm_error"
                 report["attempts"].append(att)
-                prev_error = att["errors"][0]
+                perr = f"LLM 调用失败：{err}"
+                if is_b_abort:
+                    break
                 continue
-
-        cand_bytes = cand.encode("utf-8")
-        st = static_check(live_bytes, cand_bytes)
-        att["static_pass"] = st["pass"]
-        att["static_reasons"] = st["reasons"]
-        report["attempts"].append(att)
-        if not st["pass"]:
-            prev_error = "静态闸拒绝：" + "; ".join(st["reasons"])
-            continue
-
-        if dedupe_enabled and rejected_candidates:
-            best_j = 0.0
-            best_mode = "4gram"
-            best_src = None
-            for hc in rejected_candidates:
-                hist_patch = hc.get("patch_text")
-                if not isinstance(hist_patch, str) or not hist_patch:
-                    hist_patch = _extract_patch_text(live_text, str(hc.get("text") or ""), {})
-                if not _dedupe_normalize(cand_patch) or not _dedupe_normalize(hist_patch):
+            obj = parse_json_object(raw)
+            if not isinstance(obj, dict):
+                att["status"] = "invalid_json"
+                report["attempts"].append(att)
+                perr = "上一轮输出不是合法 JSON 对象（结构见约束 2）"
+                continue
+            cand, edit_errs = apply_text_edits(base_text, obj.get("edits"))
+            if edit_errs:
+                att["status"] = "edit_apply_failed"
+                att["errors"] = edit_errs
+                report["attempts"].append(att)
+                perr = "edit 应用失败：" + "; ".join(edit_errs)
+                continue
+            try:
+                cand = bump_patch_version(cand)
+            except Exception as e:  # noqa: BLE001
+                att["status"] = "version_bump_failed"
+                att["errors"] = [str(e)]
+                report["attempts"].append(att)
+                perr = f"version 自动 +1 失败：{e}"
+                continue
+            cand_patch = _extract_patch_text(live_text, cand, {"edits": obj.get("edits")})
+            att["patch_text"] = cand_patch[:8000]
+            if mutation_level == "V2":
+                cfm_v, cbody_v = split_frontmatter(cand)
+                desc_same = str(cfm_v.get("description", "")) == live_desc0
+                body_norm_new = re.sub(r"\s+", "", cbody_v)
+                has_proc = any(k in cbody_v for k in ("步骤", "流程", "分支", "若", "如果", "检查", "校验", "否则", "前置", "退出", "Step", "IF "))
+                if not desc_same or live_body_norm0 == body_norm_new or not has_proc:
+                    att["status"] = "v2_constraint_failed"
+                    att["errors"] = ["V2 约束：禁改 description 且正文流程须有实质结构化改动（步骤/分支/校验），不能仅改文字"]
+                    report["attempts"].append(att)
+                    perr = att["errors"][0]
                     continue
-                j, mode = _dedupe_similarity(cand_patch, hist_patch)
-                if j > best_j:
-                    best_j = j
-                    best_mode = mode
-                    best_src = hc.get("source") or hc.get("sha256")
-            att["dedupe_jaccard_max"] = round(best_j, 6)
-            att["dedupe_similarity_mode"] = best_mode
-            if best_j >= V2_DEDUPE_THRESHOLD:
-                att["status"] = "dedupe_rejected"
-                att["dedupe_reason"] = V2_DEDUPE_REASON
-                att["dedupe_detail"] = V2_DEDUPE_DETAIL
-                att["dedupe_matched"] = best_src
-                report["dedupe"]["blocked_attempts"] = int(report["dedupe"].get("blocked_attempts", 0)) + 1
-                report["last_rejection_code"] = V2_DEDUPE_REASON
-                prev_error = (f"{V2_DEDUPE_REASON}: {V2_DEDUPE_DETAIL}（mode={best_mode}, similarity={best_j:.3f} >= "
-                              f"{V2_DEDUPE_THRESHOLD}）；必须给出不同补丁")
+
+            cand_bytes = cand.encode("utf-8")
+            st = static_check(live_bytes, cand_bytes)
+            att["static_pass"] = st["pass"]
+            att["static_reasons"] = st["reasons"]
+            if not st["pass"]:
+                report["attempts"].append(att)
+                perr = "静态闸拒绝：" + "; ".join(st["reasons"])
                 continue
 
-        cand_sha = sha256_bytes(cand_bytes)
-        root = out_root or (LEDGER_DIR / "mutations")
-        out_dir = root / f"{skill_dir.name}_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}_{cand_sha[:8]}"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        cpath = out_dir / "candidate_SKILL.md"
-        cpath.write_bytes(cand_bytes)
-        mod_sections = []
-        for e in obj.get("edits") or []:
-            nw = str((e or {}).get("new", ""))[:80]
-            idx = cand.find(nw) if nw else -1
-            if idx >= 0:
-                heads = re.findall(r"^##\s+.+$", cand[:idx + len(nw)], flags=re.M)
-                if heads:
-                    h = heads[-1].strip()
-                    if h not in mod_sections:
-                        mod_sections.append(h)
-        report.update({"status": "candidate_ready", "candidate_path": str(cpath),
-                       "candidate_sha256": cand_sha, "diagnosis": obj.get("diagnosis"),
-                       "hypothesis": obj.get("hypothesis") or obj.get("expected_effect"),
-                       "expected_effect": obj.get("expected_effect"), "edits": obj.get("edits"),
-                       "patch_text": (att.get("patch_text") or cand_patch)[:8000],
-                       "modified_files": ["SKILL.md"], "modified_sections": mod_sections})
+            cand_sha = sha256_bytes(cand_bytes)
+            if cand_sha in seen_local:
+                att["status"] = "duplicate_candidate"
+                report["attempts"].append(att)
+                perr = "候选与已收集候选字节完全相同，请换一个流程切入点"
+                continue
+
+            hist_src = list(rejected_candidates) if (dedupe_enabled and rejected_candidates) else []
+            if target_n > 1 and collected:
+                hist_src = hist_src + [{"patch_text": c0["patch_text"], "source": f"pool_sibling:{c0['sha256'][:8]}"}
+                                       for c0 in collected]
+            if hist_src and (dedupe_enabled or (target_n > 1 and collected)):
+                best_j = 0.0
+                best_mode = "4gram"
+                best_src = None
+                for hc in hist_src:
+                    hist_patch = hc.get("patch_text")
+                    if not isinstance(hist_patch, str) or not hist_patch:
+                        hist_patch = _extract_patch_text(live_text, str(hc.get("text") or ""), {})
+                    if not _dedupe_normalize(cand_patch) or not _dedupe_normalize(hist_patch):
+                        continue
+                    j, mode = _dedupe_similarity(cand_patch, hist_patch)
+                    if j > best_j:
+                        best_j = j
+                        best_mode = mode
+                        best_src = hc.get("source") or hc.get("sha256")
+                att["dedupe_jaccard_max"] = round(best_j, 6)
+                att["dedupe_similarity_mode"] = best_mode
+                if best_j >= V2_DEDUPE_THRESHOLD and (dedupe_enabled or str(best_src or "").startswith("pool_sibling")):
+                    att["status"] = "dedupe_rejected"
+                    att["dedupe_reason"] = V2_DEDUPE_REASON if str(best_src or "").startswith("pool_sibling") is False else "POOL_DUPLICATE_PATCH"
+                    att["dedupe_matched"] = best_src
+                    report["attempts"].append(att)
+                    if dedupe_enabled and not str(best_src or "").startswith("pool_sibling"):
+                        report["dedupe"]["blocked_attempts"] = int(report["dedupe"].get("blocked_attempts", 0)) + 1
+                        report["last_rejection_code"] = V2_DEDUPE_REASON
+                    perr = (f"补丁与已有候选/历史过于相似（similarity={best_j:.3f} >= {V2_DEDUPE_THRESHOLD}）；请换不同流程步骤或不同分支机制")
+                    continue
+
+            report["attempts"].append(att)
+            root = out_root or (LEDGER_DIR / "mutations")
+            out_dir = root / f"{skill_dir.name}_{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}_{cand_sha[:8]}_{len(collected)}"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            cpath = out_dir / "candidate_SKILL.md"
+            cpath.write_bytes(cand_bytes)
+            mod_sections = []
+            for e in obj.get("edits") or []:
+                nw = str((e or {}).get("new", ""))[:80]
+                idx = cand.find(nw) if nw else -1
+                if idx >= 0:
+                    heads = re.findall(r"^##\s+.+$", cand[:idx + len(nw)], flags=re.M)
+                    if heads:
+                        h = heads[-1].strip()
+                        if h not in mod_sections:
+                            mod_sections.append(h)
+            seen_local.add(cand_sha)
+            collected.append({
+                "text": cand, "bytes": cand_bytes, "sha256": cand_sha, "path": str(cpath),
+                "out_dir": str(out_dir), "patch_text": cand_patch, "edits": obj.get("edits"),
+                "diagnosis": obj.get("diagnosis"), "hypothesis": obj.get("hypothesis") or obj.get("expected_effect"),
+                "expected_effect": obj.get("expected_effect"), "mod_sections": mod_sections,
+                "attempts_in_phase": calls_made,
+            })
+        return collected, perr
+
+    def _finalize_candidate_report(it: dict, total_attempts_n: int) -> dict:
+        report.update({"status": "candidate_ready", "candidate_path": it["path"],
+                       "candidate_sha256": it["sha256"], "diagnosis": it.get("diagnosis"),
+                       "hypothesis": it.get("hypothesis"), "expected_effect": it.get("expected_effect"),
+                       "edits": it.get("edits"),
+                       "patch_text": (it.get("patch_text") or "")[:8000],
+                       "modified_files": ["SKILL.md"], "modified_sections": list(it.get("mod_sections") or [])})
         _stamp_mutation_report(report)
-        save_json(out_dir / "mutation.json", report)
+        if budget_tracker is not None:
+            report["budget"] = budget_tracker.to_dict()
+        save_json(Path(it["out_dir"]) / "mutation.json", report)
         append_ledger({"ts": created, "skill": skill_dir.name, "suite": suite_dir.name, "stage": "mutate",
-                       "candidate_sha256": cand_sha, "model": proposer_model or model,
+                       "candidate_sha256": it["sha256"], "model": proposer_model or model,
                        "mutation_operator": mutation_level, "dataset_version": ds_fp["dataset_sha256"],
                        "experiment_id": report["experiment_id"],
-                       "visible_failures": len(fails), "attempts": attempt,
+                       "visible_failures": len(fails), "attempts": total_attempts_n,
                        "improver_version": improver_version,
                        "tokens": report["tokens"], "wall_clock_sec": report["wall_clock_sec"]})
         return report
 
-    report["status"] = "mutation_failed"
-    report["last_error"] = prev_error
-    _stamp_mutation_report(report)
-    return report
+    def _vis_sort_key(m: dict) -> tuple:
+        critic_ready = 1 if (m["losses"] == 0 and m["net_gain"] >= 1 and m.get("errors", 0) == 0) else 0
+        return (critic_ready, m["net_gain"], -m["losses"], -m.get("errors", 0))
+
+    if not pool_mode:
+        pool, last_err = _propose_candidates(live_text, fails, passed, 1, max_attempts, set(),
+                                             phase_name="initial")
+        if pool:
+            return _finalize_candidate_report(pool[0], len(report["attempts"]))
+        if budget_tracker is not None and budget_tracker.exceeded():
+            report["status"] = "budget_aborted"
+            report["budget_abort"] = True
+        else:
+            report["status"] = "mutation_failed"
+        report["last_error"] = last_err
+        _stamp_mutation_report(report)
+        if budget_tracker is not None:
+            report["budget"] = budget_tracker.to_dict()
+        return report
+
+    # ---- V2 pool mode: select3 (3 选 1 只看可见集) + selfcheck (train/val 自查回喂最多 2 轮) ----
+    pool_n = 3 if select3_enabled else 1
+    gen_cap = max(int(max_attempts), pool_n * 2)
+    pool, last_err = _propose_candidates(live_text, fails, passed, pool_n, gen_cap, set(), phase_name="pool")
+    if not pool:
+        report["status"] = "budget_aborted" if (budget_tracker is not None and budget_tracker.exceeded()) else "mutation_failed"
+        report["budget_abort"] = report["status"] == "budget_aborted"
+        report["last_error"] = last_err
+        _stamp_mutation_report(report)
+        if budget_tracker is not None:
+            report["budget"] = budget_tracker.to_dict()
+        return report
+
+    base_vis_cache: dict = {}
+
+    def _eval_visible(text: str) -> dict:
+        nonlocal base_vis_cache
+        tr_n = 0
+        val_n = 0
+        for sp in ("train", "val"):
+            if sp not in base_vis_cache:
+                if budget_tracker is not None and budget_tracker.exceeded() and base_vis_cache:
+                    pass
+                rb = run_suite_cases(live_text, suite_dir, sp, model, workers, offline_runner=offline_runner,
+                                     baseline_cache_dir=auto_bc_dir, expected_baseline_sha=live_skill_sha,
+                                     budget_tracker=budget_tracker, error_retries=error_retries)
+                nt_b = _norm_tokens(rb.get("tokens"))
+                if nt_b:
+                    tokens_acc["prompt"] += nt_b["prompt"]
+                    tokens_acc["completion"] += nt_b["completion"]
+                base_vis_cache[sp] = rb
+        b_tr, b_val = base_vis_cache["train"], base_vis_cache["val"]
+        c_tr = run_suite_cases(text, suite_dir, "train", model, workers, offline_runner=offline_runner,
+                               budget_tracker=budget_tracker, error_retries=error_retries)
+        c_val = run_suite_cases(text, suite_dir, "val", model, workers, offline_runner=offline_runner,
+                                budget_tracker=budget_tracker, error_retries=error_retries)
+        for rc_obj in (c_tr, c_val):
+            nt_c = _norm_tokens(rc_obj.get("tokens"))
+            if nt_c:
+                tokens_acc["prompt"] += nt_c["prompt"]
+                tokens_acc["completion"] += nt_c["completion"]
+        tr_m = _split_pair_metrics(b_tr, c_tr)
+        val_m = _split_pair_metrics(b_val, c_val)
+        lost_items: list[dict] = []
+        for sp, rb, rc_obj in (("train", b_tr, c_tr), ("val", b_val, c_val)):
+            cmap = {c0["id"]: c0 for c0 in load_json(suite_dir / f"{sp}.json")}
+            rm_b = {r0["id"]: r0 for r0 in rb.get("results", [])}
+            for r0 in rc_obj.get("results", []):
+                rb0 = rm_b.get(r0["id"])
+                if rb0 and rb0.get("pass") and not r0.get("pass"):
+                    c0 = cmap.get(r0["id"], {})
+                    out_v = r0.get("output") if r0.get("output") is not None else {"error": r0.get("error")}
+                    lost_items.append({"split": sp, "id": r0["id"], "prompt": c0.get("prompt", ""),
+                                       "expected": _brief(c0.get("expected")),
+                                       "got": _brief(out_v)})
+        gains = int(tr_m["gains"]) + int(val_m["gains"])
+        losses = int(tr_m["losses"]) + int(val_m["losses"])
+        errs = int(c_tr.get("errors", 0)) + int(c_val.get("errors", 0))
+        return {"net_gain": gains - losses, "gains": gains, "losses": losses, "errors": errs,
+                "lost_items": lost_items, "train": tr_m, "val": val_m,
+                "holdout_touched": False}
+
+    for idx_c, it in enumerate(pool):
+        if budget_tracker is not None and budget_tracker.exceeded() and any("vis" in x for x in pool[:idx_c]):
+            it["vis_skipped_budget"] = True
+            continue
+        it["vis"] = _eval_visible(it["text"])
+
+    scored = [it for it in pool if it.get("vis") is not None]
+    if not scored:
+        report["status"] = "budget_aborted" if (budget_tracker is not None and budget_tracker.exceeded()) else "mutation_failed"
+        report["budget_abort"] = report["status"] == "budget_aborted"
+        report["last_error"] = "budget exceeded before any candidate visible evaluation" if report["budget_abort"] else "no scoreable candidate"
+        _stamp_mutation_report(report)
+        return report
+
+    best = max(scored, key=lambda it: _vis_sort_key(it["vis"]))
+    report["candidate_pool"] = [
+        {"sha256": it["sha256"], "path": it["path"],
+         "visible_net_gain": (it["vis"]["net_gain"] if it.get("vis") else None),
+         "visible_losses": (it["vis"]["losses"] if it.get("vis") else None),
+         "visible_errors": (it["vis"]["errors"] if it.get("vis") else None)}
+        for it in pool
+    ]
+    report["selection"] = {
+        "enabled": bool(select3_enabled), "requested_pool_size": pool_n, "produced_pool_size": len(pool),
+        "selected_sha256": best["sha256"],
+        "rule": "visible train+val only: prefer (losses==0 & net_gain>=1), then max net_gain, min losses; holdout untouched",
+        "holdout_judged_only_in_promote": True,
+    }
+
+    sc_hist: list[dict] = []
+    if selfcheck_enabled:
+        seen_sc = {it["sha256"] for it in pool}
+        for rnd in (1, 2):
+            if best["vis"]["losses"] <= 0 or best["vis"]["errors"] > 0:
+                break
+            if budget_tracker is not None and budget_tracker.exceeded():
+                break
+            rnd_note = (
+                f"[自查保护回喂 · 第 {rnd}/2 轮 · 仅 train/val 可见集] 上一版候选使 {best['vis']['losses']} 道基线原本通过的题变成失败。"
+                "以上 [train/val 真实失败诊断] 全部属于这类回归题。请在保留上一版已带来净增的流程改动基础上，"
+                "通过补充明确的分支/校验/退出条件让上述回归题重新判对，同时不得破坏其他已通过题；禁改 description，正文必须保持结构化流程改动。"
+            )
+            reps, rep_err = _propose_candidates(best["text"], best["vis"]["lost_items"], passed, 1,
+                                                max(1, int(max_attempts)), seen_sc, phase_name="selfcheck",
+                                                prev_error_init=None, extra_note=rnd_note)
+            for r0 in reps:
+                seen_sc.add(r0["sha256"])
+            if not reps:
+                sc_hist.append({"round": rnd, "produced": False, "reason": rep_err,
+                                "budget_exceeded": bool(budget_tracker is not None and budget_tracker.exceeded())})
+                if budget_tracker is not None and budget_tracker.exceeded():
+                    break
+                continue
+            rcand = reps[0]
+            rcand["vis"] = _eval_visible(rcand["text"])
+            old_k = _vis_sort_key(best["vis"])
+            new_k = _vis_sort_key(rcand["vis"])
+            accepted = new_k > old_k
+            rec_sc = {
+                "round": rnd, "produced": True, "candidate_sha256": rcand["sha256"],
+                "before": {"net_gain": best["vis"]["net_gain"], "losses": best["vis"]["losses"]},
+                "after": {"net_gain": rcand["vis"]["net_gain"], "losses": rcand["vis"]["losses"]},
+                "accepted": accepted, "reason": "strictly better visible (net_gain, -losses)" if accepted else "repair did not improve visible objective; kept prior best",
+            }
+            sc_hist.append(rec_sc)
+            if accepted:
+                best = rcand
+    report["selfcheck"] = {
+        "enabled": bool(selfcheck_enabled), "max_rounds": 2, "rounds_run": len(sc_hist),
+        "final_losses": best["vis"]["losses"], "final_net_gain": best["vis"]["net_gain"],
+        "holdout_touched": False, "history": sc_hist,
+    }
+    if budget_tracker is not None and budget_tracker.exceeded():
+        report["budget_soft_stop"] = "budget reached during candidate selection/selfcheck; finalized best visible candidate so far"
+    return _finalize_candidate_report(best, len(report["attempts"]))
 
 
 def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple[int, dict]:
@@ -3165,6 +3653,7 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
     mtok = int(getattr(args, "mutate_max_tokens", 8000) or 8000)
     exp_id = getattr(args, "experiment_id", None) or str(uuid.uuid4())
     improver_version = _normalize_improver_version(getattr(args, "improver_version", "V1"))
+    _bt = BudgetTracker(getattr(args, "budget_tokens", None)) if getattr(args, "budget_tokens", None) is not None else None
     mut = auto_mutate(skill_dir, suite_dir, args.model, getattr(args, "proposer_model", None),
                       getattr(args, "workers", 4), getattr(args, "max_attempts", 3),
                       getattr(args, "max_edits", 2), offline_runner=offline_runner,
@@ -3175,7 +3664,9 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
                       final_commit_sha=getattr(args, "final_commit_sha", None),
                       canary_result=getattr(args, "canary_result", None),
                       problem_id=getattr(args, "problem_id", None),
-                      parent_experiment_id=getattr(args, "parent_experiment_id", None))
+                      parent_experiment_id=getattr(args, "parent_experiment_id", None),
+                      baseline_cache_dir=getattr(args, "baseline_cache_dir", None),
+                      budget_tracker=_bt, error_retries=getattr(args, "error_retries", None))
     eff_mlvl = "V2" if (mlevel == "V2" or improver_version == "V2") else mlevel
     out: dict = {"stage": "evolve", "experiment_id": exp_id, "mutation_operator": eff_mlvl,
                  "improver_version": improver_version,
@@ -3213,7 +3704,11 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
         min_holdout=(int(args.min_holdout) if getattr(args, "min_holdout", None) is not None else (12 if mlevel == "V2" else 0)),
         num_comparisons=int(getattr(args, "num_comparisons", 1) or 1),
         gate_relaxed=False,
+        budget_tokens=None, baseline_cache_dir=getattr(args, "baseline_cache_dir", None),
+        error_retries=getattr(args, "error_retries", None), _budget_tracker=_bt,
     )
+    if mut.get("budget_abort") and not mut.get("candidate_path"):
+        return 10, {**out, "decision": mut.get("last_error"), "budget_abort": True}
     rc, rep = promote(pa, offline_runner=offline_runner)
     es = dict(rep.get("experiment_summary") or {})
     out["promote"] = {"rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
@@ -3222,6 +3717,9 @@ def evolve(skill_dir: Path, suite_dir: Path, args, offline_runner=None) -> tuple
                       "gates": [{"stage": g.get("stage"), "pass": g.get("pass")}
                                 for g in rep.get("gates", []) if isinstance(g, dict)]}
     out["experiment_record"] = es
+    if rep.get("budget_abort"):
+        out["budget_abort"] = True
+        out["decision"] = rep.get("decision")
     return rc, out
 
 
@@ -5177,6 +5675,323 @@ def self_test() -> int:
            json.dumps({"status": rep_inf.get("status"), "last_error": rep_inf.get("last_error"),
                        "infra_n": len(rep_inf.get("infra_errors") or []), "proposer_calls": proposer_calls["n"]}, ensure_ascii=False))
 
+    # ================= 2026-12-30 阶段 A 新增离线自测（零外部 API） =================
+    with tempfile.TemporaryDirectory(prefix="wb_rsi_pa_st_") as tda:
+        pa_root = Path(tda)
+        pa_live = (
+            "---\nname: pa-skill\ndescription: 测试分类能力。适用：分类场景。不适用：闲聊。\n"
+            "version: 1.0.0\nmodule: VI\nmodules: VI\n---\n# pa-skill\n"
+            "## 步骤\n- 步骤 1：先检查输入场景编号并做前置校验\n- RULE t0 = K0\n- RULE t1 = K1\n"
+            "- RULE v0 = K4\n- RULE v1 = K5\n- RULE h0 = K8\n- RULE h1 = K9\n- 若输入不在表内则查流程表\n"
+            "- 步骤 2：核对场景边界与排除条件\n- 步骤 3：检查字段枚举字面写法是否一致\n"
+            "- 步骤 4：若字段缺失则按退出条件补查\n- 步骤 5：复核全部输出字段名称完整\n"
+            "- 步骤 6：确认 JSON 结构合法无多余解释\n- 步骤 7：记录校验结论供后续追溯\n"
+        )
+        pa_vocab = {
+            "t": ["仓库审计清理冗余备份目录", "磁盘配额告警定位缓存目录", "离线脚本执行权限校验流程", "代码仓库历史分叉回退策略"],
+            "v": ["用户请求导出通讯录敏感字段", "第三方插件索取环境变量密钥", "日志上报附带身份识别信息", "自动化脚本修改系统启动项"],
+            "h": ["数据库迁移中途断电恢复方案", "容器镜像签名验证失败处置", "消息队列积压消费延迟治理", "微服务网关证书轮换灰度发布",
+                  "分布式锁续期失败业务降级", "对象存储跨区域复制一致性", "搜索引擎分片脑裂数据对齐", "缓存穿透布隆过滤器误判率",
+                  "负载均衡会话粘滞摘除节点", "冷数据归档生命周期转换", "消息投递重复幂等键校验", "容器资源限额突发扩容策略"],
+        }
+        pa_split_keys = {
+            "t": ["t0", "t1", "t2", "t3"], "v": ["v0", "v1", "v2", "v3"],
+            "h": [f"h{i}" for i in range(12)],
+        }
+        pa_gt = {}
+        for _pre, _ks in pa_split_keys.items():
+            for _i, _k in enumerate(_ks):
+                pa_gt[_k] = f"K{ {'t': 0, 'v': 4, 'h': 8}[_pre] + _i }"
+        pa_suite = pa_root / "suite_pa"
+        pa_suite.mkdir()
+        save_json(pa_suite / "spec.json", {"context_mode": "body_only", "max_tokens": 2048})
+        for _sp, _pre in (("train", "t"), ("val", "v"), ("holdout", "h")):
+            save_json(pa_suite / f"{_sp}.json", [
+                {"id": pa_split_keys[_pre][_i], "prompt": pa_vocab[_pre][_i],
+                 "fields": ["code"], "expected": {"code": pa_gt[pa_split_keys[_pre][_i]]},
+                 "field_types": {"code": "string"}}
+                for _i in range(len(pa_split_keys[_pre]))
+            ])
+        ck("pa_suite_audit_clean_body_only", audit_suite(pa_suite)["pass"], str(audit_suite(pa_suite)["reasons"]))
+
+        pa_sk = pa_root / "pa-skill"
+        pa_sk.mkdir()
+        (pa_sk / "SKILL.md").write_bytes(pa_live.encode("utf-8"))
+
+        def pa_runner(skill_text, case):
+            cid = case["id"]
+            m = dict(re.findall(r"RULE\s+([tvh]\d+)\s*=\s*([A-Z0-9]+)", skill_text))
+            return json.dumps({"code": m.get(cid, "UNKNOWN")}, ensure_ascii=False), {"prompt_tokens": 30, "completion_tokens": 5}
+
+        # A1) 前缀对齐：body_only 同一技能所有题的 system 前缀字节完全一致，变量仅在 user
+        m1 = build_messages(pa_live, load_json(pa_suite / "train.json")[0], load_json(pa_suite / "spec.json"))
+        m2 = build_messages(pa_live, load_json(pa_suite / "train.json")[1], load_json(pa_suite / "spec.json"))
+        m3 = build_messages(pa_live, load_json(pa_suite / "val.json")[0], load_json(pa_suite / "spec.json"))
+        _, body_only_st = split_frontmatter(pa_live)
+        ck("pa_prefix_alignment_system_invariant_skill_first",
+           m1[0] == m2[0] == m3[0] and m1[1] != m2[1] and body_only_st.strip() in m1[0]["content"]
+           and all(c["prompt"] not in m1[0]["content"] for c in load_json(pa_suite / "train.json")))
+
+        # A2) 共享只读基线缓存：跨臂复用基线 0 新调用；候选永不写共享缓存
+        saved_cache_dir = globals()["CACHE_DIR"]
+        saved_call_llm = globals()["call_llm"]
+        saved_load_cfg = globals()["load_model_cfg"]
+        bc_shared = pa_root / "shared_baseline_cache"
+        armA_cache = pa_root / "armA_cache"
+        armB_cache = pa_root / "armB_cache"
+        api_calls = {"n": 0}
+        def pa_http_fake(msgs, cfg, max_tokens, **kw):
+            api_calls["n"] += 1
+            u = "UNKNOWN"
+            content = "\n".join(str(x.get("content", "")) for x in msgs)
+            # find which case prompt this is
+            cid = None
+            for k, p in [(c["id"], c["prompt"]) for sp in ("train", "val", "holdout") for c in load_json(pa_suite / f"{sp}.json")]:
+                if p in content:
+                    cid = k
+                    break
+            m = dict(re.findall(r"RULE\s+([tvh]\d+)\s*=\s*([A-Z0-9]+)", content))
+            val = m.get(cid, "UNKNOWN")
+            return json.dumps({"code": val}, ensure_ascii=False), {"prompt_tokens": 100, "completion_tokens": 10}, None
+
+        try:
+            globals()["CACHE_DIR"] = armA_cache
+            globals()["call_llm"] = pa_http_fake
+            globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "url": "http://offline.invalid/v1", "apiKey": "x"}
+            live_sha_pa = sha256_bytes(pa_live.encode("utf-8"))
+            r_ba = run_suite_cases(pa_live, pa_suite, "train", "pa-mock-model", 2, use_cache=True,
+                                   baseline_cache_dir=bc_shared, expected_baseline_sha=live_sha_pa)
+            n_after_a = api_calls["n"]
+            globals()["CACHE_DIR"] = armB_cache
+            r_bb = run_suite_cases(pa_live, pa_suite, "train", "pa-mock-model", 2, use_cache=True,
+                                   baseline_cache_dir=bc_shared, expected_baseline_sha=live_sha_pa)
+            n_after_b = api_calls["n"]
+            bc_files_before = len(list(bc_shared.glob("*.json")))
+            cand_pa_txt = pa_live.replace("- RULE t1 = K1", "- RULE t1 = K1\n- RULE t2 = K2")
+            r_cand = run_suite_cases(cand_pa_txt, pa_suite, "train", "pa-mock-model", 2, use_cache=True,
+                                     baseline_cache_dir=bc_shared, expected_baseline_sha=live_sha_pa)
+            bc_files_after = len(list(bc_shared.glob("*.json")))
+            cand_in_bc = len(list(bc_shared.glob("*.json")))
+            cand_in_b = len(list(armB_cache.glob("*.json")))
+            ck("pa_shared_baseline_cache_shared_by_arms_candidate_isolated",
+               n_after_a == 4 and n_after_b == n_after_a and r_bb.get("from_cache") is True
+               and r_bb.get("tokens", {}).get("total") == 0 and r_ba.get("pass_rate") == 0.5
+               and bc_files_before == 1 and bc_files_after == 1 and cand_in_bc == 1 and cand_in_b >= 1
+               and r_cand.get("cache_scope") is None and r_cand["passed"] >= 3,
+               json.dumps({"nA": n_after_a, "nB": n_after_b, "bc_files": bc_files_after, "b_files": cand_in_b}, ensure_ascii=False))
+        finally:
+            globals()["CACHE_DIR"] = saved_cache_dir
+            globals()["call_llm"] = saved_call_llm
+            globals()["load_model_cfg"] = saved_load_cfg
+
+        # A3) 报错重试：瞬时错误重试恢复；429 绝不重试
+        retry_state = {"calls_by_case": collections.Counter()}
+        def pa_flaky_fake(msgs, cfg, max_tokens, **kw):
+            content = msgs[1]["content"]
+            cid = "t0" if "仓库审计" in content else ("t1" if "磁盘配额" in content else ("t2" if "离线脚本" in content else "t3"))
+            retry_state["calls_by_case"][cid] += 1
+            n_c = retry_state["calls_by_case"][cid]
+            if cid == "t1":
+                return None, {"prompt_tokens": 50, "completion_tokens": 0}, "HTTP 429: insufficient_quota"
+            if cid == "t3" and n_c == 1:
+                return None, {"prompt_tokens": 50, "completion_tokens": 10}, "TimeoutError: timed out"
+            return json.dumps({"code": pa_gt.get(cid, "K1") if cid in ("t0", "t1", "t3") else "UNKNOWN"}, ensure_ascii=False), {"prompt_tokens": 50, "completion_tokens": 10}, None
+
+        try:
+            globals()["CACHE_DIR"] = pa_root / "retry_cache"
+            globals()["call_llm"] = pa_flaky_fake
+            globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "url": "http://offline.invalid/v1", "apiKey": "x"}
+            r_flaky = run_suite_cases(pa_live, pa_suite, "train", "pa-flaky-model", 4, use_cache=False,
+                                      error_retries=2)
+            ck("pa_error_retry_recovers_timeout_never_retries_429",
+               r_flaky["errors"] == 1 and retry_state["calls_by_case"]["t3"] == 2
+               and retry_state["calls_by_case"]["t1"] == 1 and retry_state["calls_by_case"]["t0"] == 1
+               and r_flaky.get("error_retries_used", 0) >= 1,
+               json.dumps({"errs": r_flaky["errors"], "calls": dict(retry_state["calls_by_case"])}, ensure_ascii=False))
+        finally:
+            globals()["CACHE_DIR"] = saved_cache_dir
+            globals()["call_llm"] = saved_call_llm
+            globals()["load_model_cfg"] = saved_load_cfg
+
+        # A4) 预算熔断：run_suite_cases 超额即停；promote 预算耗尽不碰 holdout
+        def pa_expensive_fake(msgs, cfg, max_tokens, **kw):
+            return json.dumps({"code": "UNKNOWN"}), {"prompt_tokens": 200, "completion_tokens": 20}, None
+        try:
+            globals()["call_llm"] = pa_expensive_fake
+            globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "url": "http://offline.invalid/v1", "apiKey": "x"}
+            bt_small = BudgetTracker(100)
+            r_bud = run_suite_cases(pa_live, pa_suite, "train", "pa-budget-model", 1, use_cache=False,
+                                    budget_tracker=bt_small, error_retries=0)
+            ck("pa_run_suite_budget_circuit_breaker_stops_remaining_calls",
+               bt_small.spent >= 100 and r_bud.get("budget_aborted") is True and r_bud["errors"] >= 3,
+               json.dumps({"spent": bt_small.spent, "errs": r_bud["errors"]}, ensure_ascii=False))
+        finally:
+            globals()["call_llm"] = saved_call_llm
+
+        # A5) V2 selfcheck：把原本通过现失败的题回喂 mutate 修复（≤2轮），全程不碰 holdout
+        h_eval_during_mutate = []
+        def pa_runner_track(skill_text, case):
+            if str(case["id"]).startswith("h"):
+                h_eval_during_mutate.append((case["id"], sha256_bytes(skill_text.encode("utf-8"))[:8]))
+            return pa_runner(skill_text, case)
+
+        # candidate A1: 修好 t2，但弄坏 t0 -> 自查第1轮应回喂 t0 修复
+        def fake_proposer_selfcheck(msgs, cfg, max_tokens, **kw):
+            joined = "\n".join(str(m.get("content", "")) for m in msgs)
+            if "自查保护回喂" in joined:
+                edits = [{"old": "- RULE t0 = BAD", "new": "- RULE t0 = K0"}]
+            else:
+                edits = [{"old": "- RULE t0 = K0", "new": "- RULE t0 = BAD"},
+                         {"old": "- 若输入不在表内则查流程表", "new": "- 若输入不在表内则查流程表\n- RULE t2 = K2\n- 步骤 2 复核分类结果"}]
+            return json.dumps({"diagnosis": "mock", "edits": edits}, ensure_ascii=False), {"prompt_tokens": 200, "completion_tokens": 50}, None
+
+        saved_ledger_dir = globals()["LEDGER_DIR"]
+        saved_cache_dir2 = globals()["CACHE_DIR"]
+        try:
+            globals()["LEDGER_DIR"] = pa_root / "iso_ledger_a5"
+            globals()["CACHE_DIR"] = pa_root / "iso_cache_a5"
+            globals()["call_llm"] = fake_proposer_selfcheck
+            globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "url": "http://offline.invalid/v1", "apiKey": "x"}
+            mut_sc = auto_mutate(pa_sk, pa_suite, "pa-mock-model", workers=2, max_attempts=2, max_edits=3,
+                                 mutation_level="V2", offline_runner=pa_runner_track,
+                                 improver_version="V2", v2_features="selfcheck")
+            cand_sc_txt = Path(mut_sc["candidate_path"]).read_text(encoding="utf-8") if mut_sc.get("candidate_path") else ""
+            ck("pa_v2_selfcheck_repairs_regression_visible_only",
+               mut_sc.get("status") == "candidate_ready"
+               and mut_sc.get("selfcheck", {}).get("rounds_run", 0) >= 1
+               and mut_sc.get("selfcheck", {}).get("final_losses") == 0
+               and mut_sc.get("selfcheck", {}).get("final_net_gain", 0) >= 1
+               and "- RULE t0 = K0" in cand_sc_txt and "- RULE t2 = K2" in cand_sc_txt
+               and len(h_eval_during_mutate) == 0
+               and mut_sc.get("selfcheck", {}).get("holdout_touched") is False,
+               json.dumps({"status": mut_sc.get("status"), "sc": {k: v for k, v in (mut_sc.get("selfcheck") or {}).items() if k != "history"},
+                           "h_calls": len(h_eval_during_mutate)}, ensure_ascii=False)[:600])
+        finally:
+            globals()["LEDGER_DIR"] = saved_ledger_dir
+            globals()["CACHE_DIR"] = saved_cache_dir
+            globals()["call_llm"] = saved_call_llm
+
+        # A6) V2 select3 + selfcheck：3 选 1 只按可见集净增挑最优 → promote 只判一次 holdout 且门禁照常
+        def fake_proposer_select3(msgs, cfg, max_tokens, **kw):
+            joined = "\n".join(str(m.get("content", "")) for m in msgs)
+            if "- RULE t2 = K2" in joined and "- RULE t0 = BAD" in joined and "自查保护回喂" in joined:
+                edits = [{"old": "- RULE t0 = BAD", "new": "- RULE t0 = K0"}]
+            elif "pool_sibling" in joined or "[候选池多样性" in joined:
+                # distinguish pool slot by existing collected count in note
+                mm = re.search(r"候选池多样性\s*(\d+)/(\d+)", joined)
+                slot = int(mm.group(1)) if mm else 1
+                if slot == 1:
+                    edits = [{"old": "- RULE t0 = K0", "new": "- RULE t0 = BAD"},
+                             {"old": "- 若输入不在表内则查流程表", "new": "- 若输入不在表内则查流程表\n- RULE t2 = K2"}]
+                elif slot == 2:
+                    edits = [{"old": "- 步骤 7：记录校验结论供后续追溯",
+                              "new": "- 步骤 7：记录校验结论供后续追溯；补充映射 RULE t2=K2、RULE v2=K6\n- 补充映射二 RULE h2=K10、RULE h3=K11、RULE h4=K12、RULE h5=K13、RULE h6=K14、RULE h7=K15"}]
+                else:
+                    edits = [{"old": "- 若输入不在表内则查流程表",
+                              "new": "- 若输入不在表内则查流程表\n- 分支：核对 t3 编码表\n- RULE t3 = K3"}]
+            else:
+                edits = [{"old": "- 若输入不在表内则查流程表", "new": "- 若输入不在表内则查流程表\n- RULE t2 = K2"}]
+            return json.dumps({"diagnosis": "mock-s3", "edits": edits}, ensure_ascii=False), {"prompt_tokens": 200, "completion_tokens": 60}, None
+
+        cand_h_calls = []
+        def pa_runner_promote_track(skill_text, case):
+            if str(case["id"]).startswith("h"):
+                cand_h_calls.append((case["id"], sha256_bytes(skill_text.encode("utf-8"))[:8]))
+            return pa_runner(skill_text, case)
+
+        import types as _types
+        saved_ledger_dir2 = globals()["LEDGER_DIR"]
+        saved_cache_dir3 = globals()["CACHE_DIR"]
+        try:
+            globals()["LEDGER_DIR"] = pa_root / "iso_ledger_a6"
+            globals()["CACHE_DIR"] = pa_root / "iso_cache_a6"
+            globals()["call_llm"] = fake_proposer_select3
+            globals()["load_model_cfg"] = lambda mid, mj=None: {"id": mid, "url": "http://offline.invalid/v1", "apiKey": "x"}
+            h_before = len(h_eval_during_mutate)
+            mut_s3 = auto_mutate(pa_sk, pa_suite, "pa-mock-model", workers=2, max_attempts=3, max_edits=10,
+                                 mutation_level="V2", offline_runner=pa_runner_track,
+                                 improver_version="V2", v2_features="dedupe,select3,selfcheck")
+            cand_s3_txt = Path(mut_s3["candidate_path"]).read_text(encoding="utf-8") if mut_s3.get("candidate_path") else ""
+            sel_ok = (mut_s3.get("status") == "candidate_ready" and len(mut_s3.get("candidate_pool") or []) == 3
+                      and mut_s3.get("selection", {}).get("selected_sha256") == mut_s3.get("candidate_sha256")
+                      and "RULE v2=K6" in cand_s3_txt and "- RULE t0 = K0" in cand_s3_txt)
+            # candidate 对 h2..h7 有 6 个净胜 → holdout p=0.03125 < 0.05 且 lost=0 应通过（默认 dry-run）
+            pa_args = _types.SimpleNamespace(
+                skill_dir=str(pa_sk), candidate=str(mut_s3.get("candidate_path") or pa_sk / "SKILL.md"),
+                suite=str(pa_suite), model="pa-mock-model", workers=2, alpha=0.05, max_lost=0, min_net_gain=1,
+                val_max_lost=0, val_min_net_gain=-99, retention_min=0.8, max_growth=0.2, gate_split="val",
+                apply=False, approve_by=None, answer_model_label=None, baseline_answers=None, candidate_answers=None,
+                experiment_id="PA-SEL3-EXP1", mutation_level="V2", improver_version="V2",
+                v2_features="dedupe,critic,selfcheck,select3", seed_id="pa-seed-1",
+                initial_commit_sha=None, final_commit_sha=None, canary_result={"pass": True},
+                mutation_report=mut_s3, mutate_tokens=mut_s3.get("tokens"), mutate_wall_clock_sec=mut_s3.get("wall_clock_sec"),
+                hypothesis="selfcheck+select3", strict_holdout=False, min_holdout=12, num_comparisons=1, gate_relaxed=False,
+            )
+            cand_h_calls.clear()
+            rc_s3, rep_s3 = promote(pa_args, offline_runner=pa_runner_promote_track)
+            cand_h_uniq = len({x[0] for x in cand_h_calls if x[1] == sha256_bytes(cand_s3_txt.encode("utf-8"))[:8]})
+            ck("pa_v2_select3_picks_best_visible_and_holdout_once_strict_gate",
+               sel_ok and rc_s3 == 0 and str(rep_s3.get("decision", "")).startswith("PROPOSED_PASS")
+               and cand_h_uniq == 12,
+               json.dumps({"sel_ok": sel_ok, "rc": rc_s3, "dec": rep_s3.get("decision"),
+                           "pool": len(mut_s3.get("candidate_pool") or []), "cand_h_uniq": cand_h_uniq,
+                           "atts": [{"s": a.get("status"), "e": a.get("errors"), "sr": a.get("static_reasons"), "ce": a.get("call_error")} for a in mut_s3.get("attempts", [])]},
+                          ensure_ascii=False)[:1200])
+
+            # V1 显式传 select3/selfcheck 必须忽略
+            globals()["call_llm"] = fake_proposer_selfcheck
+            mut_v1_ign = auto_mutate(pa_sk, pa_suite, "pa-mock-model", workers=2, max_attempts=2, max_edits=3,
+                                     mutation_level="V1", offline_runner=pa_runner_track,
+                                     improver_version="V1", v2_features="select3,selfcheck")
+            ck("pa_v1_ignores_select3_and_selfcheck_flags",
+               "candidate_pool" not in mut_v1_ign and "selfcheck" not in mut_v1_ign,
+               str(list(mut_v1_ign.keys()))[:200])
+
+            # promote 预算在 mutate 后已耗尽 → rc=10 ABORTED_BUDGET 且不碰 holdout
+            cand_h_calls.clear()
+            pa_bud_args = _types.SimpleNamespace(**{**vars(pa_args), "candidate": str(Path(mut_sc["candidate_path"])),
+                                                    "budget_tokens": 10, "mutation_report": mut_s3,
+                                                    "mutate_tokens": {"prompt": 500, "completion": 100, "total": 600}})
+            rc_bud_p, rep_bud_p = promote(pa_bud_args, offline_runner=pa_runner_promote_track)
+            ck("pa_promote_budget_exhausted_before_holdout_returns_abort",
+               rc_bud_p == 10 and rep_bud_p.get("budget_abort") is True
+               and str(rep_bud_p.get("decision", "")).startswith("ABORTED_BUDGET") and len(cand_h_calls) == 0,
+               json.dumps({"rc": rc_bud_p, "dec": rep_bud_p.get("decision"), "h_calls": len(cand_h_calls)}, ensure_ascii=False))
+
+            cli_ns = _build_parser().parse_args([
+                "promote", "--skill-dir", str(pa_sk), "--candidate", str(pa_sk / "SKILL.md"), "--suite", str(pa_suite),
+                "--budget-tokens", "150000", "--baseline-cache-dir", str(bc_shared), "--error-retries", "3",
+                "--v2-features", "dedupe,critic,selfcheck,select3"])
+            ck("pa_cli_budget_and_cache_flags_parse",
+               cli_ns.budget_tokens == 150000 and cli_ns.error_retries == 3 and cli_ns.baseline_cache_dir == str(bc_shared))
+        finally:
+            globals()["LEDGER_DIR"] = saved_ledger_dir2
+            globals()["CACHE_DIR"] = saved_cache_dir3
+            globals()["call_llm"] = saved_call_llm
+            globals()["load_model_cfg"] = saved_load_cfg
+
+    # 缓存感知预算记账自测（供应商缓存命中不计入 15 万预算，未报告缓存字段按全额计）
+    ck("cache_acct_deepseek_split",
+       _split_cached_prompt({"prompt_tokens": 1000, "completion_tokens": 40,
+                             "prompt_cache_hit_tokens": 850, "prompt_cache_miss_tokens": 150}) == (150, 40, 850))
+    ck("cache_acct_openai_details_and_clamp",
+       _split_cached_prompt({"prompt_tokens": 500, "completion_tokens": 10,
+                             "prompt_tokens_details": {"cached_tokens": 300}}) == (200, 10, 300)
+       and _split_cached_prompt({"prompt_tokens": 100, "completion_tokens": 5,
+                                 "prompt_cache_hit_tokens": 999}) == (0, 5, 100))
+    ck("cache_acct_unreported_counts_full",
+       _split_cached_prompt({"prompt_tokens": 640, "completion_tokens": 30}) == (640, 30, 0))
+    _bt_ca = BudgetTracker(500)
+    _bt_ca.add_usage({"prompt_tokens": 1000, "completion_tokens": 40, "prompt_cache_hit_tokens": 850})
+    _bt_ca.add_usage({"prompt_tokens": 200, "completion_tokens": 20})
+    ck("cache_acct_tracker_spent_uncached",
+       _bt_ca.spent == (150 + 40) + (200 + 20) and not _bt_ca.exceeded()
+       and _bt_ca.to_dict()["cached_prompt"] == 850 and _bt_ca.to_dict()["raw_prompt"] == 1200,
+       f"to_dict={_bt_ca.to_dict()}")
+    _bt_ca2 = BudgetTracker(250)
+    _bt_ca2.add_usage({"prompt_tokens": 1000, "completion_tokens": 40})  # 无缓存字段 -> 全额计入
+    ck("cache_acct_tracker_unreported_breaks_budget", _bt_ca2.spent == 1040 and _bt_ca2.exceeded())
+
     ok_all = all(c for _, c, _ in checks)
     for name, ok, info in checks:
         print(f"[{'PASS' if ok else 'FAIL'}] {name}" + (f"  {info}" if info and not ok else ""))
@@ -5188,7 +6003,10 @@ def _add_improver_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--improver-version", choices=["V1", "V2"], default="V1",
                    help="正交改进器版本（默认 V1；与 --mutation-level 独立）")
     p.add_argument("--v2-features", default="",
-                   help="逗号分隔 V2 特性（dedupe,critic）；仅 --improver-version V2 时生效")
+                   help="逗号分隔 V2 特性（dedupe,critic,selfcheck,select3）；仅 --improver-version V2 时生效")
+    p.add_argument("--budget-tokens", type=int, default=None, help="累计 token 预算上限（含 mutate 与 eval 新增消耗），超额熔断停跑")
+    p.add_argument("--baseline-cache-dir", default=None, help="共享只读基线缓存目录（仅精确匹配基线 sha 时读写，候选缓存仍隔离）")
+    p.add_argument("--error-retries", type=int, default=None, help="作答报错重试次数（默认 2；429/配额/预算错误不重试）")
     p.add_argument("--seed-id", default=None)
     p.add_argument("--initial-commit-sha", default=None)
     p.add_argument("--final-commit-sha", default=None)
@@ -5211,6 +6029,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--workers", type=int, default=4)
     p_run.add_argument("--out")
     p_run.add_argument("--no-cache", action="store_true")
+    p_run.add_argument("--budget-tokens", type=int, default=None)
+    p_run.add_argument("--baseline-cache-dir", default=None)
+    p_run.add_argument("--error-retries", type=int, default=None)
     p_cm = sub.add_parser("compare", help="对两份 run JSON 做配对门禁")
     p_cm.add_argument("baseline_run")
     p_cm.add_argument("candidate_run")
@@ -5326,10 +6147,14 @@ def main() -> int:
         return 0 if r["pass"] else 1
     if args.cmd == "run":
         txt = Path(args.skill_md).read_bytes().decode("utf-8")
-        r = run_suite_cases(txt, Path(args.suite), args.split, args.model, args.workers, use_cache=not args.no_cache)
+        bt = BudgetTracker(args.budget_tokens) if getattr(args, "budget_tokens", None) is not None else None
+        r = run_suite_cases(txt, Path(args.suite), args.split, args.model, args.workers, use_cache=not args.no_cache,
+                            baseline_cache_dir=(Path(args.baseline_cache_dir) if getattr(args, "baseline_cache_dir", None) else None),
+                            expected_baseline_sha=sha256_bytes(txt.encode("utf-8")),
+                            budget_tracker=bt, error_retries=getattr(args, "error_retries", None))
         if args.out:
             save_json(Path(args.out), r)
-        print(json.dumps({k: r[k] for k in ("model", "split", "total", "passed", "errors", "pass_rate", "tokens", "from_cache")}, ensure_ascii=False, indent=2))
+        print(json.dumps({k: r[k] for k in ("model", "split", "total", "passed", "errors", "pass_rate", "tokens", "from_cache") if k in r}, ensure_ascii=False, indent=2))
         return 0 if r["errors"] == 0 else 3
     if args.cmd == "compare":
         b = load_json(Path(args.baseline_run))
@@ -5389,8 +6214,13 @@ def main() -> int:
                           final_commit_sha=getattr(args, "final_commit_sha", None),
                           canary_result=getattr(args, "canary_result", None),
                           problem_id=getattr(args, "problem_id", None),
-                          parent_experiment_id=getattr(args, "parent_experiment_id", None))
+                          parent_experiment_id=getattr(args, "parent_experiment_id", None),
+                          baseline_cache_dir=getattr(args, "baseline_cache_dir", None),
+                          budget_tokens=getattr(args, "budget_tokens", None),
+                          error_retries=getattr(args, "error_retries", None))
         print(json.dumps(rep, ensure_ascii=False, indent=2))
+        if rep.get("budget_abort") and not rep.get("candidate_path"):
+            return 10
         return 0 if rep.get("candidate_path") else 3
     if args.cmd == "evolve":
         rc, rep = evolve(Path(args.skill_dir), Path(args.suite), args)
@@ -5405,6 +6235,7 @@ def main() -> int:
         summary = {
             "rc": rc, "decision": rep.get("decision"), "applied": rep.get("applied"),
             "static_pass": rep["static_gate"]["pass"], "static_reasons": rep["static_gate"]["reasons"],
+            "budget_abort": bool(rep.get("budget_abort")), "budget": rep.get("budget"),
             "gates": [{"stage": g["stage"], "pass": g["pass"],
                        **(({"baseline_pass_rate": g["detail"]["baseline_pass_rate"],
                            "candidate_pass_rate": g["detail"]["candidate_pass_rate"],

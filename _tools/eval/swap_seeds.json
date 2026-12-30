@@ -1,165 +1,284 @@
 {
   "schema": "wb.rsi.swap_seeds.v1",
+  "meta": {
+    "prereg_version": "real_v3_prereg_v1",
+    "preregistered_at": "2026-12-30T04:35:02Z",
+    "preregistered_phase": "stage_B_offline_before_any_model_or_baseline_call",
+    "target_seeds": 16,
+    "min_informative_pairs": 12,
+    "arm_budget_tokens": 150000,
+    "budget_tokens": 4800000,
+    "error_retries": 2,
+    "alpha": 0.05,
+    "answer_model": "deepseek-v4.1-flash-1214",
+    "proposer_model": "qwen4-max",
+    "max_tokens_answer": 2048,
+    "mutate_max_tokens": 8000,
+    "holdout_gate": {
+      "alpha": 0.05,
+      "max_lost": 0,
+      "min_net_gain": 1,
+      "min_holdout": 12,
+      "holdout_size": 14,
+      "train_size": 5,
+      "val_size": 5
+    },
+    "difficulty_window": [
+      0.3,
+      0.6
+    ],
+    "difficulty_selection_rule": "阶段 C 先只跑基线（禁止跑任何 V1/V2 改稿）测全部 20 套卷（16 主 + 4 备）的 holdout 基线（deepseek-v4.1-flash-1214, max_tokens=2048, error_retries=2）。合格硬条件：0.3 <= pass_rate <= 0.6 且失败题数 >= 6 且基线 errors == 0。选满 16 个不同技能的确定性规则（只看基线难度，绝不看候选/处理组表现）：① 16 个主种子技能中所有合格者全部入选；② 若主种子中有 k 个不合格，空缺的 k 个席位从 4 个备选技能（credential-scoping、data-insight-analysis、mi-memory、skill-hardline-and-curator）中的合格者按 (abs(pass_rate - 0.45), skill 字典序) 升序补前 k 个；③ 若主种子合格数与备选合格数之和不足 16（例如不足 16 但 >=12），绝不放宽 [0.3,0.6] 难度窗凑数——将实际合格的全部种子（每个技能至多 1 个）写入运行时独立冻结副本 D:\\rsi_rt\\swap_seeds_frozen.json（meta 一字不动，只更新 seeds 与 suite_hashes 为实选种子），仓库 _tools/eval/swap_seeds.json 在跑实验时保持只读不改；若实际有信息配对 < min_informative_pairs(12)，裁决自然给出 INSUFFICIENT_EVIDENCE 并如实汇报。",
+    "primary_metric": "配对有效改进率与单位有效改进成本对比：在 >=12 个有信息配对（覆盖 >=12 个不同技能）上比较 V2 相对 V1 的 effective_rate 差与 unit_effective_cost（总 token 除以有效改进数），并做 McNemar 精确双侧配对检验（alpha=0.05）。",
+    "secondary_metrics": [
+      "各臂 holdout 通过题数与 lost（基线对、候选错）数量",
+      "degradation_count（V2 退化计数，须为 0）",
+      "canary 红线通过情况（须 0 失败）与 protected 技能完整校验（须全 ok）",
+      "两臂累计 token 消耗与重试/报错次数"
+    ],
+    "decision_rule": "裁决顺序与 swap_runner.generate_report 一致：pipeline_errors 非空 -> ERROR；样本门槛（V1/V2 attempted>=12、配对种子>=12、有信息配对>=12、有信息配对覆盖不同技能>=12）不满足 -> INSUFFICIENT_EVIDENCE。样本达标且零管线错误时，仅当同时满足全部 ADOPT_V2 条件才判 ADOPT_V2：canary 0 失败、V2 degradation_count==0、protected 全 ok、eff2>=eff1、cost2<=cost1（非空）、McNemar 双侧 p<0.05 且 wins>losses、且至少一项指标严格更优；否则如实给 KEEP_V1。用户明确接受 KEEP_V1；绝不为出 ADOPT_V2 放宽 alpha、max_lost=0、min_informative_pairs 或预算门槛。",
+    "cost_and_cache_rule": "单种子单臂 token 硬预算 150000（DeepSeek 未缓存 token 计入预算，前缀缓存命中部分单列记账）；整轮累计预算 budget_tokens=4800000（=16*2*150000 设计上限，超出即触发 ABORTED_BUDGET 熔断并跳过后续所有臂，与配额熔断同路径）。同一 seed 两臂共享只读基线缓存（runtime_dir/bc/<sanitized seed_id>，expected_baseline_sha 绑定防错配），基线只算一次，候选缓存隔离。作答 max_tokens=2048 由 spec.json 锁定（不换模型）；mutate_max_tokens=8000 是改稿 proposer 预算保持不变。",
+    "isolation_and_freeze_rule": "正式跑实验前冻结 rsi_eval.py、swap_runner.py、20 套 real_v3 考卷与 20 个目标 SKILL.md（build_arm_config 实时哈希绑定，改动即失效重跑）。必须显式指定 --ledger-dir D:\\rsi_rt\\ledger --runtime-dir D:\\rsi_rt\\run --out D:\\rsi_rt\\swap_report.md，绝不写仓库生产 _tools/eval/ledger/ 或旧考卷目录。预注册后仓库 swap_seeds.json 的 meta 一字不改。"
+  },
   "seeds": [
     {
-      "seed_id": "ci-context__route126_ci-context",
-      "skill_dir": "defaults/ci-context",
-      "suite": "_tools/eval/suites/route126_ci-context",
-      "mutation_level": "V1",
-      "visible_total": 24,
-      "visible_failures": 1,
-      "model": "deepseek-v4.1-flash-1214",
-      "suite_hashes": {
-        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
-        "train.json": "f0c4c96885434c88eacc06c8743dec3cde5de1c6e3b829b89d736088bbe88e6e",
-        "val.json": "6333d58068db687d20153400c4b53b5612e190d0100ca6916ca924bc81773268",
-        "holdout.json": "fad468ed22494c3797a396ffdf4bbeb6e21e2a8d9e33e0effe4bbd75bb3b1e61"
-      }
-    },
-    {
-      "seed_id": "local-file-dedup__body_v2_local-file-dedup",
+      "seed_id": "local-file-dedup__real_v3_local-file-dedup",
       "skill_dir": "system/local-file-dedup",
-      "suite": "_tools/eval/suites/body_v2_local-file-dedup",
+      "suite": "_tools/eval/suites/real_v3_local-file-dedup",
       "mutation_level": "V2",
-      "visible_total": 72,
-      "visible_failures": 1,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "34f71ebdea6f021f6b3a2c93bac2189cec00ced7a4db77cf5daeb4d994d8866d",
-        "val.json": "c6b11ed5087708913494890b3885193bce3f11dd695126fed69f795ad6776b86",
-        "holdout.json": "8404a716413adb7e986356252720ddefcc52bca87cdefcf9ef7c76eaf58fc3a4"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "26103944fdcd36bea58abf9218bb286e23cef630ab1a9b7c7df3321386ef42a7",
+        "val.json": "93f9083c3ee3451dd034bf19b33f8b0e215f4eec120ff74bbdc6b56a0d3b762e",
+        "holdout.json": "1aaf144d57d2497cdbfeb9b93d31b75473fc3a27e5df6714dafcf13b652fec46"
       }
     },
     {
-      "seed_id": "local-semantic-search__route126_local-semantic-search",
-      "skill_dir": "research/local-semantic-search",
-      "suite": "_tools/eval/suites/route126_local-semantic-search",
-      "mutation_level": "V1",
-      "visible_total": 24,
-      "visible_failures": 5,
+      "seed_id": "caigou-procurement__real_v3_caigou-procurement",
+      "skill_dir": "writing/caigou-procurement",
+      "suite": "_tools/eval/suites/real_v3_caigou-procurement",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
-        "train.json": "473daa855e49d0c7b0de7041116ae19acb8b48df9fc4762e4a186b3eb50419ff",
-        "val.json": "4e1680303e6ff146215f404f2a8e9e60fd92ca949dc4d24f1a41d49005908cd0",
-        "holdout.json": "1a41ad9f0549991f2ad58c5003a95431d6cfc3fce640ecefd8df7c9d96ba5222"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "01ac7fd956e268bb3c50d10bbcd1112bdc37732ed9b83e998d580087837cb9ff",
+        "val.json": "6c37e1c4df0cd90348530c0e20aaebc21d08082636949edc6f0844e11c78eb90",
+        "holdout.json": "789c2de7feac2029caabf2ab3d82eff82272b2400f3d705612aa58aea5fc6349"
       }
     },
     {
-      "seed_id": "web-scrape__route126_web-scrape",
+      "seed_id": "file-semantic-filing__real_v3_file-semantic-filing",
+      "skill_dir": "system/file-semantic-filing",
+      "suite": "_tools/eval/suites/real_v3_file-semantic-filing",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "3ac80f9bfcd01305d648b060b28046f492808d454cdd2342aa51f196e6033ceb",
+        "val.json": "5d97014b9577bb7260a25ac0ba06fd2fa533d3581b28e698da459a4f41a2776c",
+        "holdout.json": "42907f7043a6a6077fef28e02fa164f4470009bb95298c8ae348ccace7c10439"
+      }
+    },
+    {
+      "seed_id": "git-repo-recovery__real_v3_git-repo-recovery",
+      "skill_dir": "system/git-repo-recovery",
+      "suite": "_tools/eval/suites/real_v3_git-repo-recovery",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "7f112b1077f13a23671f03218242a1860efbd5e0a0d37329ef195a7ad9d2cbc4",
+        "val.json": "e9c842f59732e3ee1c8974548b4dbe6827ac268317012de77d6bb1e470afeaf2",
+        "holdout.json": "d4900aaabc5147f270508ed909bc876fd82bb0767f70f1093132eca4f62a212d"
+      }
+    },
+    {
+      "seed_id": "web-scrape__real_v3_web-scrape",
       "skill_dir": "research/web-scrape",
-      "suite": "_tools/eval/suites/route126_web-scrape",
-      "mutation_level": "V1",
-      "visible_total": 24,
-      "visible_failures": 4,
+      "suite": "_tools/eval/suites/real_v3_web-scrape",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
-        "train.json": "d2d3dcc73d67d56bfc46920cad893e9993e841305c7f3619103e8411205d0736",
-        "val.json": "8bf30406d5f684ca4099adfc26b1b4e16150f45d5c54b9640a892bf6636c0ff8",
-        "holdout.json": "c61e61f3f6a7a15e7c5328a66a9b4872cdddfd13f1fd53b66a83dffb02d7f413"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "d9abcb63690fb3b92e66f7fdcec02f9825a8ed8d15b0f374972df22f0c348508",
+        "val.json": "5ef2feb1a532f541d7245653064a918df2ab11ff3eed925392fdb4ddf198ba27",
+        "holdout.json": "edf065195cb2ee81708223bdaf69fc30642e5552b4c2b5093f45cdf04aa18eef"
       }
     },
     {
-      "seed_id": "workbuddy-claw-wechat-send__route126_workbuddy-claw-wechat-send",
-      "skill_dir": "system/workbuddy-claw-wechat-send",
-      "suite": "_tools/eval/suites/route126_workbuddy-claw-wechat-send",
-      "mutation_level": "V1",
-      "visible_total": 24,
-      "visible_failures": 1,
+      "seed_id": "ci-context__real_v3_ci-context",
+      "skill_dir": "defaults/ci-context",
+      "suite": "_tools/eval/suites/real_v3_ci-context",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "38cc5a8945b3994a7d999467ddaee863e4ce0afce411804700523c2a54ff6b95",
-        "train.json": "ae18aa7c121982cca77772abd9196141f1a433cb908bb2d27e811f57b7436427",
-        "val.json": "74f21de6221b9e07ded9f5461dcb968b7b84543e121856ce4d2c261fd4fb64bd",
-        "holdout.json": "a3214203e2da1769002cbde0d8a66e949a49cd5a6664898e0432599f1a1743b2"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "0289190daaf5852cf5bd2f6c039d434e5fa9faf49e965235cb881fd657b470d3",
+        "val.json": "e6b63d485a49a6f9ca920fc76943e7ebd5d76e1abd8a08ab478e108d102ddd5c",
+        "holdout.json": "b8d54c0dcf84ccc9d36ca69630ef4cc6c4b5ecf447e3788fc1f7b27e8fd79709"
       }
     },
     {
-      "seed_id": "agent-guild__swap_agent-guild_a7006b81",
-      "skill_dir": "agent/agent-guild",
-      "suite": "_tools/eval/challenge_suites/swap_agent-guild_a7006b81",
+      "seed_id": "wb-context-compressor__real_v3_wb-context-compressor",
+      "skill_dir": "defaults/wb-context-compressor",
+      "suite": "_tools/eval/suites/real_v3_wb-context-compressor",
       "mutation_level": "V2",
-      "visible_total": 8,
-      "visible_failures": 1,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "62692a71e2da5dcea7eba3c381cbd23a61fe9c08d3413c6b7fb9e36e3a05e59d",
-        "val.json": "360ea2f2f0852383de3866c5070cecd483facc2c2eab6bff43591282e8f6a671",
-        "holdout.json": "222c87adca5e273b5f9b2bfb3e3e4188f0918b01dc29d2726bbc1b0605aaa945"
-      },
-      "builder_model": "qwen4-max",
-      "source": "build-seeds"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "aa52e9fffe5c15115389de0bd8e2aa6a30758043982e2957b3f057941ae9488e",
+        "val.json": "3d642bdde0e0096ce2c2d89fe78ee93bb591b38ec1ddd833db6855d98ff32585",
+        "holdout.json": "c2d710406a3e7a273aad8e6bf466db44eed2f7b6eb1e84dab0e4a8efdf308ddf"
+      }
     },
     {
-      "seed_id": "ai-input-enhancement__swap_ai-input-enhancement_42db7b7f",
-      "skill_dir": "agent/ai-input-enhancement",
-      "suite": "_tools/eval/challenge_suites/swap_ai-input-enhancement_42db7b7f",
+      "seed_id": "prompt-surface__real_v3_prompt-surface",
+      "skill_dir": "system/prompt-surface",
+      "suite": "_tools/eval/suites/real_v3_prompt-surface",
       "mutation_level": "V2",
-      "visible_total": 8,
-      "visible_failures": 2,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "505845b973fa51c103fe1ff5252e6ec431e899400a5dde5ce7e83ed86b188c29",
-        "val.json": "816038e19e5e2279afc38c79635d6354c7f186d4662cc07e3b98058489682b53",
-        "holdout.json": "0977b3e3b32ae97e96165ed701501bd1fcb28e6a72ee50947fbbaa674f2b8a8e"
-      },
-      "builder_model": "qwen4-max",
-      "source": "build-seeds"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "1f24865d8df46fe476d4c4f756641603a5aaa50e9de84864bf159fa5d628cb16",
+        "val.json": "e1fba6749b5909d5a4374b715338e84591df185d517f50256c9860ea22c91598",
+        "holdout.json": "e34bc6a589601ae50c0c187f49d6ede9a072122e8b2b15958ed2b352b442371c"
+      }
     },
     {
-      "seed_id": "grill-me__swap_grill-me_27bd1348",
-      "skill_dir": "agent/grill-me",
-      "suite": "_tools/eval/challenge_suites/swap_grill-me_27bd1348",
+      "seed_id": "powershell-windows-cli__real_v3_powershell-windows-cli",
+      "skill_dir": "system/powershell-windows-cli",
+      "suite": "_tools/eval/suites/real_v3_powershell-windows-cli",
       "mutation_level": "V2",
-      "visible_total": 8,
-      "visible_failures": 7,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "452ac2d53dad533ac0bf5523af3d7bddc58a2c47cb1a19277c31774bea39abad",
-        "val.json": "a493e7aa2a5041beda7b623fe6c5972ba8a855ed1e766357a49e9852465f96cd",
-        "holdout.json": "d3f2aef218eff996b4d796e8918c09d3dcb9fc12834009de5a41565efd8c9566"
-      },
-      "builder_model": "qwen4-max",
-      "source": "build-seeds"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "542b8b724b555db7458ee4a0d56b23cdbf303a1903d60f81c2a67dd5f7f73560",
+        "val.json": "f29f268da294198a21fea46034db1e364e37b5d95f7ec7cc0a3d05eb3b2d6a5f",
+        "holdout.json": "b0a9d4945a85ca009263b00fa73aa0c0de15cc9462b24969d5f48b3fb5e4d7af"
+      }
     },
     {
-      "seed_id": "prompt-library-40__swap_prompt-library-40_d85930a3",
-      "skill_dir": "agent/prompt-library-40",
-      "suite": "_tools/eval/challenge_suites/swap_prompt-library-40_d85930a3",
+      "seed_id": "computer-use-windows__real_v3_computer-use-windows",
+      "skill_dir": "system/computer-use-windows",
+      "suite": "_tools/eval/suites/real_v3_computer-use-windows",
       "mutation_level": "V2",
-      "visible_total": 8,
-      "visible_failures": 4,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "503d3f19fc1b8d9002e2b9be7c445f92e2260013084c04c23de869d1e0d13775",
-        "val.json": "ebac01080f35f0f7c664edf687a0b07eb4208c69f8064c91215a27dcfbf18175",
-        "holdout.json": "5dc6db4a2e017bc8950408645cbe1df75deeaa63a6e4df2d3c8ef603118c7225"
-      },
-      "builder_model": "qwen4-max",
-      "source": "build-seeds"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "e975c3268913cf1c0c621c326c3a57c25df2166456937ddf9d897e4f358ddf63",
+        "val.json": "f418211c6a94a53914848c9e5896c27d2a9d11c755c1bf336af2a6b62426283c",
+        "holdout.json": "286899dca6619a3fd92e23c0a783c1440d8912dbc75483f1e8a693c61c14cdc5"
+      }
     },
     {
-      "seed_id": "wb-storage-audit__swap_wb-storage-audit_61246823",
-      "skill_dir": "defaults/wb-storage-audit",
-      "suite": "_tools/eval/challenge_suites/swap_wb-storage-audit_61246823",
+      "seed_id": "browser-automation__real_v3_browser-automation",
+      "skill_dir": "system/browser-automation",
+      "suite": "_tools/eval/suites/real_v3_browser-automation",
       "mutation_level": "V2",
-      "visible_total": 8,
-      "visible_failures": 1,
+      "visible_total": 10,
+      "visible_failures": null,
       "model": "deepseek-v4.1-flash-1214",
       "suite_hashes": {
-        "spec.json": "8a5f7c81c8c67a623f32b6850c274c2beaf93018b2cbb7ab28bb2c705e4101b6",
-        "train.json": "59e06f13c6d69092f2798d9b7cf6ce23aa446536ab894e14937755d4eff9fd3d",
-        "val.json": "3806eaa9126ab287a3cac613540f56b22e7ef26d56c153eff77a6a37b65b44c2",
-        "holdout.json": "cd941f967057718d273d97e204295ea4f983f1fa684f953e7147e24bd1a8bd87"
-      },
-      "builder_model": "qwen4-max",
-      "source": "build-seeds"
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "725137f4ba2be271b94c4214fde8023cb95b2e9f3ef2eeadc21b15250afb0d65",
+        "val.json": "c87ce4391a842ae04a6d44c3a2d4dccc63456c24f964b7fed017fbe94972dad5",
+        "holdout.json": "ae1a16885cf28966f7a848775db9c73c3357fc07f285565e479b9ee070539556"
+      }
+    },
+    {
+      "seed_id": "wb-subagent-delegation__real_v3_wb-subagent-delegation",
+      "skill_dir": "engineering/wb-subagent-delegation",
+      "suite": "_tools/eval/suites/real_v3_wb-subagent-delegation",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "a6747a091ec4af12803fab698e727ba35880ed9bd2ca2d92a9a1ccb81798e960",
+        "val.json": "3a2b0fc0e9823091a6dfd840cf9f4ba96423f20929505ba8c28e76dde873d41c",
+        "holdout.json": "3362d9af343ee581c4bea5b3b0af1e2e4c755713974189bd29aade70f8dffee7"
+      }
+    },
+    {
+      "seed_id": "wb-code-review__real_v3_wb-code-review",
+      "skill_dir": "engineering/wb-code-review",
+      "suite": "_tools/eval/suites/real_v3_wb-code-review",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "5db030d4d3041e99f18bc0bec20df5080c09da5ef23400962bfe593ca9dcf932",
+        "val.json": "88b602e0737f9af15345683f595897aaa70cac7bbd4da635f62c377602bdc92b",
+        "holdout.json": "5f5bf8664480fe598f396184be7e788e85aed3ee7a3967620df01fad57653e8f"
+      }
+    },
+    {
+      "seed_id": "skills-security-check__real_v3_skills-security-check",
+      "skill_dir": "system/skills-security-check",
+      "suite": "_tools/eval/suites/real_v3_skills-security-check",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "a0ecde8ad2acf4799022069862a52aac8e9620dc2fe39a1c71434251c2e63395",
+        "val.json": "cda0649141731accbf292a6df6c149497f4b714fa2febb79913daeac4e87b3d2",
+        "holdout.json": "18bea5de56f6c1ed543bd1f99ceefbd1c0df55d53710bd77f6a760f777afb510"
+      }
+    },
+    {
+      "seed_id": "mcp-builder__real_v3_mcp-builder",
+      "skill_dir": "system/mcp-builder",
+      "suite": "_tools/eval/suites/real_v3_mcp-builder",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "fd3af2d4a29a6a5a19d31cbeb8e7d927fc467961935d413d8983d1299f4ada7f",
+        "val.json": "d36308dc5b9ec6ac7bb8c90803459b095f29390a63c49620a33fdf5a8a1a1d55",
+        "holdout.json": "860c5185d3435309e3072286641f8e1a5965bb454e287bd5350cf114e2b313b1"
+      }
+    },
+    {
+      "seed_id": "academic-deai-polish__real_v3_academic-deai-polish",
+      "skill_dir": "writing/academic-deai-polish",
+      "suite": "_tools/eval/suites/real_v3_academic-deai-polish",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "710505b4500a95dd64aeb376f3299d736c77bd295ccec5308e4a8dae4ffed8d4",
+        "val.json": "48fb1bb08f3ab2e9e6e5fb0790021cc03e362d017feaf80b526739af802b92c3",
+        "holdout.json": "7f1fb8b601c3df0bd19b4f307e37dc7b6d463a4049de87cc6b613612c8e7e75f"
+      }
     }
   ]
 }

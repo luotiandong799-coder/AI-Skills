@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s07v01",
+    "prompt": "Penro 折叠评估现场参数单：本次提交折叠 5 项；所选区间不连续或夹杂其它类型项，提交顺序与列出顺序不一致，没有跨越组边界。拟执行 L3 层折叠动作；当前推理前缀处于受保护状态。外部审计批次标记 batch-a6ab5093。入站待归档对象是「超长字符结果」，token 数为 2000，字符数为 200001。待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文原文完全相同，且它们全部来自用户角色。现场照片哈希前缀 5321181715e1。拟折叠区间原段有 1000 token，折叠后预计净减少 306 token。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": true,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": false,
+      "layer_allowed_under_guard": false,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07v02",
+    "prompt": "会话压缩代理收到一组折叠候选：拟折叠区间原段有 25600 token，折叠后预计净减少 255 token；另外，待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色；另外，入站待归档对象是「一条命令报错返回的错误结果」，token 数为 5000，字符数为 20000；另外，本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界；另外，登记簿页码第 369 页；另外，归档流水编号 #4e52d503；另外，拟执行 L1 层折叠动作；当前推理前缀未设保护。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": false,
+      "item_net_reduction_ok": false,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": true
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07v03",
+    "prompt": "入站压缩与折叠范围核查记录：待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，其中混有助手或工具角色的消息；拟折叠区间原段有 2000 token，折叠后预计净减少 256 token；入站待归档对象是「超长字符结果」，token 数为 10000，字符数为 260000；交接班登记单 jcc8be 留存联；拟执行 L1 层折叠动作；当前推理前缀处于受保护状态；记录归档架位号 R-45-3；记录归档架位号 R-23-4；本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，区间终点延伸跨进了未列出的组。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": true,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": false,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07v04",
+    "prompt": "入站压缩与折叠范围核查记录：入站待归档对象是「主动读取文件产生的结果」，token 数为 12000，字符数为 199999。拟执行 L2 层折叠动作；当前推理前缀处于受保护状态。待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色。容器实例标识 ctr-c2fc67。数据来自编号 node-9492-161e 的采集器。拟折叠区间原段有 2000 token，折叠后预计净减少 257 token。本次提交折叠 3 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": false,
+      "item_net_reduction_ok": true,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": false,
+      "localcut_merge_ok": true
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s07v05",
+    "prompt": "会话压缩代理收到一组折叠候选：本次提交折叠 3 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。拟折叠区间原段有 40000 token，折叠后预计净减少 256 token。采集节点代号 node-3c6685。机房机柜标签 cab-b84c41ee。本单归档流水 #ac6cbf4e（仅作档案登记）。入站待归档对象是「主动读取文件产生的结果」，token 数为 30000，字符数为 90000。待合并的几条小切卡消息位置相邻，几条消息正文内容各不相同，其中混有助手或工具角色的消息。拟执行 L3 层折叠动作；当前推理前缀未设保护。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "l1_archive_allowed",
+      "item_net_reduction_ok",
+      "fold_batch_shape_ok",
+      "layer_allowed_under_guard",
+      "localcut_merge_ok"
+    ],
+    "expected": {
+      "l1_archive_allowed": true,
+      "item_net_reduction_ok": false,
+      "fold_batch_shape_ok": true,
+      "layer_allowed_under_guard": true,
+      "localcut_merge_ok": false
+    },
+    "field_types": {
+      "l1_archive_allowed": "boolean",
+      "item_net_reduction_ok": "boolean",
+      "fold_batch_shape_ok": "boolean",
+      "layer_allowed_under_guard": "boolean",
+      "localcut_merge_ok": "boolean"
+    }
+  }
+]

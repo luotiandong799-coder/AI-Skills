@@ -1,0 +1,105 @@
+{
+  "schema": "wb.rsi.swap_seeds.v1",
+  "note": "4 个备选技能种子（不计入 swap_seeds.json 默认 16 种子）；仅在基线难度窗口筛选触发 difficulty_selection_rule 时补入运行时独立冻结副本。",
+  "meta": {
+    "prereg_version": "real_v3_prereg_v1",
+    "preregistered_at": "2026-12-30T04:35:02Z",
+    "preregistered_phase": "stage_B_offline_before_any_model_or_baseline_call",
+    "target_seeds": 16,
+    "min_informative_pairs": 12,
+    "arm_budget_tokens": 150000,
+    "budget_tokens": 4800000,
+    "error_retries": 2,
+    "alpha": 0.05,
+    "answer_model": "deepseek-v4.1-flash-1214",
+    "proposer_model": "qwen4-max",
+    "max_tokens_answer": 2048,
+    "mutate_max_tokens": 8000,
+    "holdout_gate": {
+      "alpha": 0.05,
+      "max_lost": 0,
+      "min_net_gain": 1,
+      "min_holdout": 12,
+      "holdout_size": 14,
+      "train_size": 5,
+      "val_size": 5
+    },
+    "difficulty_window": [
+      0.3,
+      0.6
+    ],
+    "difficulty_selection_rule": "阶段 C 先只跑基线（禁止跑任何 V1/V2 改稿）测全部 20 套卷（16 主 + 4 备）的 holdout 基线（deepseek-v4.1-flash-1214, max_tokens=2048, error_retries=2）。合格硬条件：0.3 <= pass_rate <= 0.6 且失败题数 >= 6 且基线 errors == 0。选满 16 个不同技能的确定性规则（只看基线难度，绝不看候选/处理组表现）：① 16 个主种子技能中所有合格者全部入选；② 若主种子中有 k 个不合格，空缺的 k 个席位从 4 个备选技能（credential-scoping、data-insight-analysis、mi-memory、skill-hardline-and-curator）中的合格者按 (abs(pass_rate - 0.45), skill 字典序) 升序补前 k 个；③ 若主种子合格数与备选合格数之和不足 16（例如不足 16 但 >=12），绝不放宽 [0.3,0.6] 难度窗凑数——将实际合格的全部种子（每个技能至多 1 个）写入运行时独立冻结副本 D:\\rsi_rt\\swap_seeds_frozen.json（meta 一字不动，只更新 seeds 与 suite_hashes 为实选种子），仓库 _tools/eval/swap_seeds.json 在跑实验时保持只读不改；若实际有信息配对 < min_informative_pairs(12)，裁决自然给出 INSUFFICIENT_EVIDENCE 并如实汇报。",
+    "primary_metric": "配对有效改进率与单位有效改进成本对比：在 >=12 个有信息配对（覆盖 >=12 个不同技能）上比较 V2 相对 V1 的 effective_rate 差与 unit_effective_cost（总 token 除以有效改进数），并做 McNemar 精确双侧配对检验（alpha=0.05）。",
+    "secondary_metrics": [
+      "各臂 holdout 通过题数与 lost（基线对、候选错）数量",
+      "degradation_count（V2 退化计数，须为 0）",
+      "canary 红线通过情况（须 0 失败）与 protected 技能完整校验（须全 ok）",
+      "两臂累计 token 消耗与重试/报错次数"
+    ],
+    "decision_rule": "裁决顺序与 swap_runner.generate_report 一致：pipeline_errors 非空 -> ERROR；样本门槛（V1/V2 attempted>=12、配对种子>=12、有信息配对>=12、有信息配对覆盖不同技能>=12）不满足 -> INSUFFICIENT_EVIDENCE。样本达标且零管线错误时，仅当同时满足全部 ADOPT_V2 条件才判 ADOPT_V2：canary 0 失败、V2 degradation_count==0、protected 全 ok、eff2>=eff1、cost2<=cost1（非空）、McNemar 双侧 p<0.05 且 wins>losses、且至少一项指标严格更优；否则如实给 KEEP_V1。用户明确接受 KEEP_V1；绝不为出 ADOPT_V2 放宽 alpha、max_lost=0、min_informative_pairs 或预算门槛。",
+    "cost_and_cache_rule": "单种子单臂 token 硬预算 150000（DeepSeek 未缓存 token 计入预算，前缀缓存命中部分单列记账）；整轮累计预算 budget_tokens=4800000（=16*2*150000 设计上限，超出即触发 ABORTED_BUDGET 熔断并跳过后续所有臂，与配额熔断同路径）。同一 seed 两臂共享只读基线缓存（runtime_dir/bc/<sanitized seed_id>，expected_baseline_sha 绑定防错配），基线只算一次，候选缓存隔离。作答 max_tokens=2048 由 spec.json 锁定（不换模型）；mutate_max_tokens=8000 是改稿 proposer 预算保持不变。",
+    "isolation_and_freeze_rule": "正式跑实验前冻结 rsi_eval.py、swap_runner.py、20 套 real_v3 考卷与 20 个目标 SKILL.md（build_arm_config 实时哈希绑定，改动即失效重跑）。必须显式指定 --ledger-dir D:\\rsi_rt\\ledger --runtime-dir D:\\rsi_rt\\run --out D:\\rsi_rt\\swap_report.md，绝不写仓库生产 _tools/eval/ledger/ 或旧考卷目录。预注册后仓库 swap_seeds.json 的 meta 一字不改。"
+  },
+  "seeds": [
+    {
+      "seed_id": "credential-scoping__real_v3_credential-scoping",
+      "skill_dir": "system/credential-scoping",
+      "suite": "_tools/eval/suites/real_v3_credential-scoping",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "dcda98028df4769ea6e09917876cb8a6092cf7ab52b00d79351b27cbd1ad9b16",
+        "val.json": "8a55412b41be72030d3f1039ae11c3df758335b9924679322422640bb53658a5",
+        "holdout.json": "a1a65c2e9d8be71bede67c5284c77ce3040c20aaf335b8a7479ed454a16727cd"
+      }
+    },
+    {
+      "seed_id": "data-insight-analysis__real_v3_data-insight-analysis",
+      "skill_dir": "engineering/data-insight-analysis",
+      "suite": "_tools/eval/suites/real_v3_data-insight-analysis",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "f6665e90701af882173d23a57f700d5f74306fafcdfad96a52120c0d67d8eb65",
+        "val.json": "3b377c9d721cb42e9d1785619c6d2ceea305e96a03bbd4a7cba09ff11353b8d4",
+        "holdout.json": "fd6bb248209ce12831258b51d438a74cbae13f8d82151b8e240f3ad618cf60ae"
+      }
+    },
+    {
+      "seed_id": "mi-memory__real_v3_mi-memory",
+      "skill_dir": "meta/mi-memory",
+      "suite": "_tools/eval/suites/real_v3_mi-memory",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "042efd93c97de15e4f4e91a60c6db6bf3d342abf5a313f29fd1e4b2b166619a9",
+        "val.json": "f3e39552e38ac406628d5b26143a0889865d6353b3790d19ce90d51fa476076d",
+        "holdout.json": "aeda224aa9bbc84bf462f100cdb0b248dfbafe3969555904c98132e51a996507"
+      }
+    },
+    {
+      "seed_id": "skill-hardline-and-curator__real_v3_skill-hardline-and-curator",
+      "skill_dir": "meta/skill-hardline-and-curator",
+      "suite": "_tools/eval/suites/real_v3_skill-hardline-and-curator",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "suite_hashes": {
+        "spec.json": "8096132bd204b02264df6dee7201f1dcc187791f1755abb0787acf1d4e06795a",
+        "train.json": "617b0d532854e84782e63c36640542fb0178a122b7d1b7d4fbecc42534e9e28e",
+        "val.json": "efd1d646d0ec173751e44470c0ca07cefa6b2122bdc0c4ae1eb4585d4cfc2cfd",
+        "holdout.json": "0e58e3ef03117613dd2510e2cc5de289b37cc0b297f9b819c82d41f9fa4ab431"
+      }
+    }
+  ]
+}

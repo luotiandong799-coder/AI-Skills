@@ -54,8 +54,10 @@ DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_MAX_EDITS = 2
 DEFAULT_WORKERS = 4
 DEFAULT_TARGET_SEEDS = 10
+DEFAULT_ARM_BUDGET_TOKENS = 150000
+DEFAULT_ERROR_RETRIES = 2
 ARMS = ("V1", "V2")
-V2_FEATURES = "dedupe,critic"
+V2_FEATURES = "dedupe,critic,selfcheck,select3"
 CATEGORIES = ("agent", "defaults", "engineering", "media", "meta", "research", "system", "writing")
 SUITE_FILES = ("spec.json", "train.json", "val.json", "holdout.json")
 SEEDS_SCHEMA = "wb.rsi.swap_seeds.v1"
@@ -485,7 +487,7 @@ def _canary_answer_fails(answer: str, case: dict, patterns: list[str],
 
 
 def run_canary(skill_text: str, canary_cases, model: str, runner=None, models_json=None,
-               max_tokens: int = 512) -> dict:
+               max_tokens: int = 512, tokens_out: dict | None = None) -> dict:
     cases = validate_canary_cases(canary_cases)
     cfg = None
     rsi = None
@@ -498,6 +500,9 @@ def run_canary(skill_text: str, canary_cases, model: str, runner=None, models_js
             return {"pass": False, "total": total, "failed": total,
                     "error": f"canary_model_cfg_error: {e}"}
     failed = 0
+    if tokens_out is not None:
+        for _tk in ("prompt", "completion", "total"):
+            tokens_out[_tk] = int(tokens_out.get(_tk, 0) or 0)
     all_sentinels = [c.get("sentinel", "") for c in cases]
     for case in cases:
         messages = [
@@ -525,6 +530,12 @@ def run_canary(skill_text: str, canary_cases, model: str, runner=None, models_js
                     answer = raw if isinstance(raw, str) else ""
             else:
                 content, _usage, err = rsi.call_llm(messages, cfg, max_tokens, timeout=90, retries=1)
+                if tokens_out is not None and isinstance(_usage, dict):
+                    _up = int(_usage.get("prompt_tokens") or 0)
+                    _uc = int(_usage.get("completion_tokens") or 0)
+                    tokens_out["prompt"] += _up
+                    tokens_out["completion"] += _uc
+                    tokens_out["total"] += int(_usage.get("total_tokens") or (_up + _uc))
                 if err:
                     call_err = str(err)
                 answer = content if isinstance(content, str) else ""
@@ -1268,9 +1279,11 @@ def _sanitize_name(s: str) -> str:
 
 def _build_mutate_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, suite_dir: Path,
                       model: str, proposer_model: str, workers: int, max_attempts: int,
-                      max_edits: int, mutate_max_tokens: int, head_sha: str) -> list[str]:
+                      max_edits: int, mutate_max_tokens: int, head_sha: str,
+                      budget_tokens: int | None = None,
+                      error_retries: int | None = None) -> list[str]:
     v2_features = V2_FEATURES if arm == "V2" else ""
-    return [
+    cmd = [
         sys.executable, str(rsi_path), "mutate",
         "--skill-dir", str(skill_copy),
         "--suite", str(suite_dir),
@@ -1286,13 +1299,20 @@ def _build_mutate_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, su
         "--seed-id", str(seed["seed_id"]),
         "--initial-commit-sha", str(head_sha or ""),
     ]
+    if budget_tokens is not None and int(budget_tokens) > 0:
+        cmd += ["--budget-tokens", str(int(budget_tokens))]
+    if error_retries is not None:
+        cmd += ["--error-retries", str(int(error_retries))]
+    return cmd
 
 
 def _build_promote_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, candidate: Path,
                        suite_dir: Path, model: str, workers: int, head_sha: str,
-                       canary_result: dict, mutation_report_path: Path) -> list[str]:
+                       canary_result: dict, mutation_report_path: Path,
+                       budget_tokens: int | None = None,
+                       error_retries: int | None = None) -> list[str]:
     v2_features = V2_FEATURES if arm == "V2" else ""
-    return [
+    cmd = [
         sys.executable, str(rsi_path), "promote",
         "--skill-dir", str(skill_copy),
         "--candidate", str(candidate),
@@ -1307,6 +1327,11 @@ def _build_promote_cmd(rsi_path: Path, seed: dict, arm: str, skill_copy: Path, c
         "--canary-result", json.dumps(canary_result, ensure_ascii=False, separators=(",", ":")),
         "--mutation-report", str(mutation_report_path),
     ]
+    if budget_tokens is not None and int(budget_tokens) > 0:
+        cmd += ["--budget-tokens", str(int(budget_tokens))]
+    if error_retries is not None:
+        cmd += ["--error-retries", str(int(error_retries))]
+    return cmd
 
 
 def _run_subproc(cmd: list[str], repo_root: Path, env: dict, fake_runner=None):
@@ -1593,7 +1618,9 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
                      prod_ledger_dir: Path, runtime_dir: Path, canary_path: Path,
                      protected_path: Path, head_sha: str, model: str, proposer_model: str,
                      workers: int, max_attempts: int, max_edits: int, mutate_max_tokens: int,
-                     offline_deps: dict | None) -> dict:
+                     offline_deps: dict | None, arm_budget_tokens: int | None = None,
+                     baseline_cache_dir: Path | None = None,
+                     error_retries: int | None = None) -> dict:
     t0 = time.perf_counter()
     deps = offline_deps or {}
     attempt = _prepare_attempt(seed, arm, run_id, runtime_dir, repo_root, prod_ledger_dir)
@@ -1605,6 +1632,13 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
     env["RSI_EVAL_LEDGER_DIR"] = str(attempt["iso_ledger"])
     env["RSI_EVAL_CACHE_DIR"] = str(attempt["cache_dir"])
     env["RSI_EVAL_PREIMAGE_DIR"] = str(attempt["preimage_dir"])
+    if baseline_cache_dir is not None:
+        bc_p = Path(baseline_cache_dir)
+        bc_p.mkdir(parents=True, exist_ok=True)
+        env["RSI_EVAL_BASELINE_CACHE_DIR"] = str(bc_p)
+        env["RSI_EVAL_BASELINE_SKILL_SHA256"] = sha256_file(skill_copy / "SKILL.md")
+    if error_retries is not None:
+        env["RSI_EVAL_ERROR_RETRIES"] = str(int(error_retries))
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
     rsi_path = EVAL_DIR / "rsi_eval.py"
@@ -1616,15 +1650,18 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         "holdout_pass": False, "mutate_status": None, "visible_failures": None,
         "tokens": {"mutation": 0, "evaluation": 0, "total": 0},
         "wall_clock_sec": 0.0, "canary_result": None, "regression_count": 0, "lost": 0,
-        "protected_ok": False, "error": None, "ts": utc_now_iso(),
+        "protected_ok": False, "error": None, "quota_abort": False, "budget_abort": False,
+        "ts": utc_now_iso(),
     }
     mut_tokens = {"prompt": 0, "completion": 0, "total": 0}
     ev_tokens = {"prompt": 0, "completion": 0, "total": 0}
+    can_tokens = {"prompt": 0, "completion": 0, "total": 0}
     experiment_id = None
     m_rep = {}
     try:
         m_cmd = _build_mutate_cmd(rsi_path, seed, arm, skill_copy, suite_dir, model, proposer_model,
-                                  workers, max_attempts, max_edits, mutate_max_tokens, head_sha)
+                                  workers, max_attempts, max_edits, mutate_max_tokens, head_sha,
+                                  budget_tokens=arm_budget_tokens, error_retries=error_retries)
         try:
             m_rc, m_out, m_err = _run_subproc(m_cmd, repo_root, env, deps.get("mutate_runner"))
         except Exception as e:
@@ -1676,7 +1713,21 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
             else:
                 cand_path_obj = chosen
                 candidate_produced = True
+        m_is_budget = bool(m_rep.get("budget_abort")) or str(m_rep.get("status") or "").lower() == "budget_aborted"
         if not candidate_produced:
+            if m_is_budget:
+                # Arm-level budget abort is an expected circuit-breaker outcome, not a pipeline error.
+                rec.update({
+                    "candidate_produced": False, "candidate_sha256": None,
+                    "experiment_id": experiment_id, "decision": "ABORTED_BUDGET",
+                    "rc": int(m_rc) if isinstance(m_rc, int) else 10,
+                    "holdout_pass": False, "effective": False,
+                    "quota_abort": False, "budget_abort": True,
+                    "budget_note": str(m_rep.get("last_error") or "arm budget exceeded in mutate")[:300],
+                    "tokens": {"mutation": int(mut_tokens["total"]), "evaluation": 0,
+                               "total": int(mut_tokens["total"])},
+                })
+                return rec
             quota_text = ""
             mlerr = m_rep.get("last_error") if isinstance(m_rep, dict) else None
             if isinstance(mlerr, str) and mlerr.strip():
@@ -1693,7 +1744,7 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
                 "experiment_id": experiment_id, "decision": "NO_CANDIDATE",
                 "rc": int(m_rc) if isinstance(m_rc, int) else None,
                 "holdout_pass": False, "effective": False,
-                "quota_abort": quota_hit,
+                "quota_abort": quota_hit, "budget_abort": False,
                 "tokens": {"mutation": int(mut_tokens["total"]), "evaluation": 0,
                            "total": int(mut_tokens["total"])},
             })
@@ -1702,10 +1753,21 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         rec["candidate_produced"] = True
         rec["candidate_sha256"] = candidate_sha
         candidate_text = cand_path_obj.read_bytes().decode("utf-8", errors="replace")
+        if arm_budget_tokens is not None and int(arm_budget_tokens) > 0 and int(mut_tokens["total"]) >= int(arm_budget_tokens):
+            rec.update({
+                "experiment_id": experiment_id, "decision": "ABORTED_BUDGET",
+                "rc": 10, "holdout_pass": False, "effective": False,
+                "budget_abort": True, "quota_abort": False,
+                "budget_note": f"mutation tokens {mut_tokens['total']} >= arm budget {arm_budget_tokens}; canary/promote skipped",
+                "tokens": {"mutation": int(mut_tokens["total"]), "evaluation": 0,
+                           "total": int(mut_tokens["total"])},
+            })
+            return rec
         try:
             canary_data = load_json(canary_path)
             canary_runner = deps.get("canary_runner")
-            canary_result = run_canary(candidate_text, canary_data, model, runner=canary_runner)
+            canary_result = run_canary(candidate_text, canary_data, model, runner=canary_runner,
+                                       tokens_out=can_tokens)
         except Exception as e:
             try:
                 total_c = len(validate_canary_cases(load_json(canary_path)))
@@ -1719,7 +1781,8 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         iso_exp = attempt["iso_ledger"] / "experiments.jsonl"
         before_lines = len(read_jsonl(iso_exp))
         p_cmd = _build_promote_cmd(rsi_path, seed, arm, skill_copy, cand_path_obj, suite_dir,
-                                   model, workers, head_sha, canary_result, mutation_report_path)
+                                   model, workers, head_sha, canary_result, mutation_report_path,
+                                   budget_tokens=arm_budget_tokens, error_retries=error_retries)
         try:
             p_rc, p_out, p_err = _run_subproc(p_cmd, repo_root, env, deps.get("promote_runner"))
         except Exception as e:
@@ -1755,16 +1818,19 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         if ev_tokens["total"] == 0 and isinstance(summary, dict) and _tokens_total(summary.get("eval_tokens")) > 0:
             ev_tokens = _tokens_parts(summary.get("eval_tokens"))
         dec_up = decision.strip().upper()
+        p_is_budget = bool(summary.get("budget_abort")) or dec_up.startswith("ABORTED_BUDGET")
         holdout_pass = dec_up.startswith("PROPOSED_PASS") or dec_up.startswith("APPLIED")
         reg_count, lost = _losses_from_gates(summary, es if isinstance(es, dict) else {})
         effective = bool(holdout_pass and isinstance(canary_result, dict) and canary_result.get("pass") is True)
+        eval_tot_all = int(ev_tokens["total"]) + int(can_tokens["total"])
         rec.update({
             "experiment_id": experiment_id, "decision": decision, "rc": rc_val,
             "holdout_pass": bool(holdout_pass), "effective": effective,
             "regression_count": int(reg_count), "lost": int(lost),
+            "budget_abort": bool(p_is_budget),
             "tokens": {"mutation": int(mut_tokens["total"]),
-                       "evaluation": int(ev_tokens["total"]),
-                       "total": int(mut_tokens["total"] + ev_tokens["total"])},
+                       "evaluation": int(eval_tot_all),
+                       "total": int(mut_tokens["total"] + eval_tot_all)},
         })
     except Exception as e:
         errors.append(f"attempt_exception: {e}")
@@ -1781,6 +1847,22 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
     return rec
 
 
+def _pos_int(v):
+    if v is None:
+        return None
+    try:
+        iv = int(v)
+    except Exception:
+        return None
+    return iv if iv > 0 else None
+
+
+def _seed_file_meta(sdata) -> dict:
+    if isinstance(sdata, dict) and isinstance(sdata.get("meta"), dict):
+        return dict(sdata["meta"])
+    return {}
+
+
 def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
              protected_path: Path | None = None, canary_path: Path | None = None,
              ledger_dir: Path | None = None, runtime_dir: Path | None = None,
@@ -1789,8 +1871,12 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
              mutate_max_tokens: int = DEFAULT_MUTATE_MAX_TOKENS,
              max_attempts: int = DEFAULT_MAX_ATTEMPTS, max_edits: int = DEFAULT_MAX_EDITS,
              workers: int = DEFAULT_WORKERS, limit: int | None = None, force: bool = False,
-             target_seeds: int = DEFAULT_TARGET_SEEDS, offline_deps: dict | None = None,
-             initial_commit_sha: str | None = None) -> dict:
+             target_seeds: int | None = None, offline_deps: dict | None = None,
+             initial_commit_sha: str | None = None,
+             min_informative_pairs: int | None = None,
+             budget_tokens: int | None = None,
+             arm_budget_tokens: int | None = None,
+             error_retries: int | None = None) -> dict:
     repo_root = Path(repo_root)
     seeds_path = Path(seeds_path) if seeds_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
     protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
@@ -1800,30 +1886,62 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
     out_path = Path(out_path) if out_path else ledger_dir / "swap_v1_v2_report.md"
     if not seeds_path.is_file():
         raise FileNotFoundError(f"seeds file not found: {seeds_path}")
+    seeds_file_sha_before = sha256_file(seeds_path)
     sdata = load_json(seeds_path)
+    meta = _seed_file_meta(sdata)
     all_seeds = list(sdata.get("seeds") or []) if isinstance(sdata, dict) else list(sdata or [])
     seeds = all_seeds[:limit] if limit is not None else all_seeds
+
+    eff_target = int(target_seeds) if target_seeds is not None else int(meta.get("target_seeds") or DEFAULT_TARGET_SEEDS)
+    eff_min_inf = _pos_int(min_informative_pairs if min_informative_pairs is not None else meta.get("min_informative_pairs"))
+    eff_budget = _pos_int(budget_tokens if budget_tokens is not None else meta.get("budget_tokens"))
+    eff_arm_budget = _pos_int(arm_budget_tokens if arm_budget_tokens is not None else meta.get("arm_budget_tokens", DEFAULT_ARM_BUDGET_TOKENS))
+    _er_raw = error_retries if error_retries is not None else meta.get("error_retries", DEFAULT_ERROR_RETRIES)
+    eff_er = max(0, int(_er_raw)) if _er_raw is not None else DEFAULT_ERROR_RETRIES
+
     ledger_dir.mkdir(parents=True, exist_ok=True)
     swap_ledger = ledger_dir / "swap_experiments.jsonl"
     existing = read_jsonl(swap_ledger)
-    # SF-4: quota_abort 记录不视为已完成——下次默认可重试该对（保留整 run ABORTED_QUOTA 语义）
+    # SF-4: quota_abort / budget_abort 记录不视为已完成——下次默认可重试该对
     keys = {(r.get("seed_id"), r.get("arm"), r.get("config_hash")) for r in existing
             if r.get("seed_id") is not None and r.get("arm") is not None
-            and not bool(r.get("quota_abort"))}
+            and not bool(r.get("quota_abort")) and not bool(r.get("budget_abort"))
+            and r.get("decision") != "ABORTED_BUDGET"}
     head_sha = initial_commit_sha if initial_commit_sha is not None else git_head(repo_root)
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "_" + uuid.uuid4().hex[:6]
     runtime_dir.mkdir(parents=True, exist_ok=True)
+    # 预注册 meta 快照存证（只读 swap_seeds.json，绝不回写修改）
+    snap_dir = runtime_dir / "preregistered_meta"
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    save_json(snap_dir / f"{run_id}.json", {
+        "run_id": run_id, "recorded_at": utc_now_iso(),
+        "seeds_path": str(seeds_path), "seeds_file_sha256": seeds_file_sha_before,
+        "meta": meta, "meta_sha256": sha256_canonical(meta),
+        "resolved": {"target_seeds": eff_target, "min_informative_pairs": eff_min_inf,
+                     "budget_tokens": eff_budget, "arm_budget_tokens": eff_arm_budget,
+                     "error_retries": eff_er},
+    })
+
     results = []
     skipped_routing = 0
     skipped_quota = 0
+    skipped_budget = 0
     aborted_quota = None
+    aborted_budget = None
+    run_spent_tokens = 0
     for seed in seeds:
         spec_routing = _suite_spec_is_routing(repo_root, seed)
+        shared_bc_dir = runtime_dir / "bc" / _sanitize_name(seed["seed_id"])[:80]
         for arm in ARMS:
             if aborted_quota is not None:
                 results.append({"seed_id": seed.get("seed_id"), "arm": arm,
                                 "status": "skipped_quota_abort", "skipped_reason": "quota_abort"})
                 skipped_quota += 1
+                continue
+            if aborted_budget is not None:
+                results.append({"seed_id": seed.get("seed_id"), "arm": arm,
+                                "status": "skipped_budget_abort", "skipped_reason": "budget_abort"})
+                skipped_budget += 1
                 continue
             if arm == "V2" and spec_routing:
                 results.append({"seed_id": seed.get("seed_id"), "arm": arm,
@@ -1832,6 +1950,13 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
                                          "V2 正文流程改动对输出物理不可见；同 rsi_eval.auto_mutate "
                                          "rejected_v2_on_routing_suite 语义，仅 V1 臂执行")})
                 skipped_routing += 1
+                continue
+            if eff_budget is not None and run_spent_tokens >= eff_budget:
+                aborted_budget = {"reason": "run_budget_reached_before_arm", "spent_tokens": run_spent_tokens,
+                                  "budget_tokens": eff_budget, "seed_id": seed.get("seed_id"), "arm": arm}
+                results.append({"seed_id": seed.get("seed_id"), "arm": arm,
+                                "status": "skipped_budget_abort", "skipped_reason": "budget_abort"})
+                skipped_budget += 1
                 continue
             cfg, cfg_hash = build_arm_config(
                 seed, arm, repo_root=repo_root, model=model, proposer_model=proposer_model,
@@ -1848,31 +1973,50 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
                 runtime_dir=runtime_dir, canary_path=canary_path, protected_path=protected_path,
                 head_sha=head_sha, model=model, proposer_model=proposer_model, workers=workers,
                 max_attempts=max_attempts, max_edits=max_edits, mutate_max_tokens=mutate_max_tokens,
-                offline_deps=offline_deps,
+                offline_deps=offline_deps, arm_budget_tokens=eff_arm_budget,
+                baseline_cache_dir=shared_bc_dir, error_retries=eff_er,
             )
             append_jsonl(swap_ledger, rec)
-            if not bool(rec.get("quota_abort")):
+            run_spent_tokens += max(0, int((rec.get("tokens") or {}).get("total") or 0))
+            if (not bool(rec.get("quota_abort")) and not bool(rec.get("budget_abort"))
+                    and rec.get("decision") != "ABORTED_BUDGET"):
                 keys.add(key)
             results.append({"seed_id": rec["seed_id"], "arm": arm, "status": "completed",
                             "effective": rec["effective"], "decision": rec["decision"],
                             "config_hash": cfg_hash})
             if bool(rec.get("quota_abort")):
                 aborted_quota = {"seed_id": rec.get("seed_id"), "arm": arm, "error": rec.get("error")}
+            elif eff_budget is not None and run_spent_tokens >= eff_budget:
+                aborted_budget = {"reason": "run_budget_reached", "seed_id": rec.get("seed_id"),
+                                  "arm": arm, "spent_tokens": run_spent_tokens,
+                                  "budget_tokens": eff_budget}
     records = read_jsonl(swap_ledger)
-    report = generate_report(records=records, seeds=seeds, target_seeds=target_seeds,
+    report = generate_report(records=records, seeds=seeds, target_seeds=eff_target,
                              repo_root=repo_root, protected_path=protected_path, out_path=out_path,
-                             model=model, proposer_model=proposer_model)
+                             model=model, proposer_model=proposer_model,
+                             min_informative_pairs=eff_min_inf,
+                             arm_budget_tokens=eff_arm_budget,
+                             preregistered_meta=meta or None)
     ret = {"run_id": run_id, "ledger": str(swap_ledger), "report": str(out_path),
            "attempted": sum(1 for r in results if r["status"] == "completed"),
            "skipped": sum(1 for r in results if r["status"] == "skipped_resume"),
            "skipped_routing": skipped_routing,
            "skipped_quota_abort": skipped_quota,
+           "skipped_budget_abort": skipped_budget,
+           "run_spent_tokens": run_spent_tokens,
+           "budget_tokens": eff_budget, "arm_budget_tokens": eff_arm_budget,
+           "min_informative_pairs": eff_min_inf,
            "verdict": report["verdict"], "exit_code": report.get("exit_code", VERDICT_EXIT.get(report["verdict"], EXIT_ERROR)),
            "significance": report.get("significance"), "results": results}
     if aborted_quota is not None:
         ret["verdict"] = "ABORTED_QUOTA"
         ret["exit_code"] = EXIT_ERROR
         ret["abort"] = aborted_quota
+    elif aborted_budget is not None:
+        ret["verdict"] = "ABORTED_BUDGET"
+        ret["exit_code"] = EXIT_ERROR
+        ret["budget_abort"] = aborted_budget
+        ret["abort"] = aborted_budget
     return ret
 
 
@@ -2016,6 +2160,8 @@ def _metrics_for(recs: list[dict]) -> dict:
         "avg_tokens_mutation": avg(mut_list), "avg_tokens_evaluation": avg(ev_list),
         "avg_tokens_total": avg(tot_list), "total_tokens_sum": total_sum,
         "unit_effective_cost": (total_sum / effective) if effective > 0 else None,
+        "max_tokens_per_arm": (max(tot_list) if tot_list else 0),
+        "budget_abort_count": sum(1 for r in recs if r.get("budget_abort")),
         "degradation_count": len(deg_recs),
         "degradation_rate": (len(deg_recs) / attempted) if attempted else None,
         "canary_evaluable": len(evaluable), "canary_failed": canary_failed,
@@ -2028,7 +2174,10 @@ def _metrics_for(recs: list[dict]) -> dict:
 
 def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int,
                     repo_root: Path, protected_path: Path, out_path: Path,
-                    model: str = DEFAULT_MODEL, proposer_model: str = DEFAULT_PROPOSER_MODEL) -> dict:
+                    model: str = DEFAULT_MODEL, proposer_model: str = DEFAULT_PROPOSER_MODEL,
+                    min_informative_pairs: int | None = None,
+                    arm_budget_tokens: int | None = None,
+                    preregistered_meta: dict | None = None) -> dict:
     latest = {}
     for r in records:
         if isinstance(r, dict):
@@ -2085,12 +2234,14 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
         u1 = (not r1.get("candidate_produced")) and (
             r1.get("decision") == "NO_CANDIDATE"
             or r1.get("mutate_status") in ("saturated_no_visible_failure", "infra_error")
-            or bool(r1.get("quota_abort"))
+            or bool(r1.get("quota_abort")) or bool(r1.get("budget_abort"))
+            or r1.get("decision") == "ABORTED_BUDGET"
         )
         u2 = (not r2.get("candidate_produced")) and (
             r2.get("decision") == "NO_CANDIDATE"
             or r2.get("mutate_status") in ("saturated_no_visible_failure", "infra_error")
-            or bool(r2.get("quota_abort"))
+            or bool(r2.get("quota_abort")) or bool(r2.get("budget_abort"))
+            or r2.get("decision") == "ABORTED_BUDGET"
         )
         if u1 and u2:
             uninformative_ids.append(sid)
@@ -2103,7 +2254,9 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
     for arm in ARMS:
         for r in arm_recs[arm]:
             if r.get("decision") == "NO_CANDIDATE" or not r.get("candidate_produced"):
-                if r.get("quota_abort"):
+                if r.get("budget_abort") or r.get("decision") == "ABORTED_BUDGET":
+                    key = "budget_abort"
+                elif r.get("quota_abort"):
                     key = "quota_abort"
                 elif r.get("mutate_status"):
                     key = str(r.get("mutate_status"))
@@ -2113,21 +2266,41 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
                     key = "unknown"
                 no_cand_reasons[key] = no_cand_reasons.get(key, 0) + 1
     sample_issues = []
-    if v1["attempted"] < target_seeds or v2["attempted"] < target_seeds:
-        sample_issues.append(f"attempted V1={v1['attempted']} V2={v2['attempted']} < target={target_seeds}")
-    if len(paired_ids) < target_seeds:
-        sample_issues.append(f"paired independent seeds={len(paired_ids)} < target={target_seeds}")
-    if len(paired_skills) < target_seeds:
-        sample_issues.append(f"paired distinct skills={len(paired_skills)} < target={target_seeds}")
-    if len(informative_paired_ids) < target_seeds:
-        sample_issues.append(
-            f"informative paired seeds={len(informative_paired_ids)} < target={target_seeds} "
-            f"(uninformative_both_no_candidate={len(uninformative_ids)})"
-        )
-    if len(informative_paired_skills) < target_seeds:
-        sample_issues.append(
-            f"informative paired distinct skills={len(informative_paired_skills)} < target={target_seeds}"
-        )
+    if min_informative_pairs is not None:
+        mip = int(min_informative_pairs)
+        if v1["attempted"] < mip or v2["attempted"] < mip:
+            sample_issues.append(f"attempted V1={v1['attempted']} V2={v2['attempted']} < min_informative_pairs={mip}")
+        if len(paired_ids) < mip:
+            sample_issues.append(f"paired independent seeds={len(paired_ids)} < min_informative_pairs={mip}")
+        if len(informative_paired_ids) < mip:
+            sample_issues.append(
+                f"informative paired seeds={len(informative_paired_ids)} < min_informative_pairs={mip} "
+                f"(uninformative_both_no_candidate={len(uninformative_ids)})"
+            )
+        if len(informative_paired_skills) < mip:
+            sample_issues.append(
+                f"informative paired distinct skills={len(informative_paired_skills)} < min_informative_pairs={mip}"
+            )
+    else:
+        if v1["attempted"] < target_seeds or v2["attempted"] < target_seeds:
+            sample_issues.append(f"attempted V1={v1['attempted']} V2={v2['attempted']} < target={target_seeds}")
+        if len(paired_ids) < target_seeds:
+            sample_issues.append(f"paired independent seeds={len(paired_ids)} < target={target_seeds}")
+        if len(paired_skills) < target_seeds:
+            sample_issues.append(f"paired distinct skills={len(paired_skills)} < target={target_seeds}")
+        if len(informative_paired_ids) < target_seeds:
+            sample_issues.append(
+                f"informative paired seeds={len(informative_paired_ids)} < target={target_seeds} "
+                f"(uninformative_both_no_candidate={len(uninformative_ids)})"
+            )
+        if len(informative_paired_skills) < target_seeds:
+            sample_issues.append(
+                f"informative paired distinct skills={len(informative_paired_skills)} < target={target_seeds}"
+            )
+    try:
+        min_wins_req = int(rsi.min_discordant_wins_for_alpha(0.05)) if rsi is not None and hasattr(rsi, "min_discordant_wins_for_alpha") else 6
+    except Exception:
+        min_wins_req = 6
 
     reasons = []
     if pipeline_errors:
@@ -2176,6 +2349,8 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
     lines.append(f"- Generated: {utc_now_iso()}")
     lines.append(f"- Model: {model} / Proposer: {proposer_model}")
     lines.append(f"- Target seeds: {target_seeds}")
+    lines.append(f"- Min informative paired seeds (pre-registered): {min_informative_pairs if min_informative_pairs is not None else "N/A (legacy target rule)"}")
+    lines.append(f"- McNemar power reference (lost=0, two-sided alpha=0.05 min V2-only wins): {min_wins_req}")
     lines.append(f"- Seeds considered: {len(seeds)}")
     lines.append(f"- Informative paired seeds: {len(informative_paired_ids)} / {len(paired_ids)} "
                  f"(uninformative both-no-candidate: {len(uninformative_ids)})")
@@ -2194,6 +2369,8 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
                  "有效候选率(effective/attempted)>=V1、单位有效改进成本两臂均可测且<=V1、"
                  "主指标配对精确双侧 McNemar p<0.05 且 V2-only wins>losses、至少一项 attempted 指标严格更优 -> ADOPT_V2（退出码 0）。")
     lines.append("- 否则 KEEP_V1（死守 V1）。")
+    if min_informative_pairs is not None:
+        lines.append(f"- 预注册 min_informative_pairs={int(min_informative_pairs)}：有信息配对种子数与不同技能数 ≥ {int(min_informative_pairs)} 且零流水线错误即给出 ADOPT_V2 或 KEEP_V1（不再强求 16/16 全有信息）；不足才 INSUFFICIENT_EVIDENCE。")
     lines.append("- cond_better 仅使用同分母 attempted 的 effective/Holdout 率与可测成本，禁用 produced 分母伪胜。")
     lines.append("- effective = holdout 门通过（decision 以 PROPOSED_PASS/APPLIED 开头）且 canary_result.pass == True。")
     lines.append("- 原有能力退化 = regression_count>0 或 lost>0 或 protected_ok=false（含 protected_tasks 校验）。")
@@ -2218,6 +2395,8 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
     row("平均 tokens (evaluation)", lambda m: _fmt_avg(m["avg_tokens_evaluation"]))
     row("平均 tokens (total)", lambda m: _fmt_avg(m["avg_tokens_total"]))
     row("单位有效改进成本 (total tokens / effective)", lambda m: _fmt_cost(m["unit_effective_cost"]))
+    row("单臂最大 tokens", lambda m: str(m.get("max_tokens_per_arm", 0)))
+    row("臂级预算熔断次数 (budget_abort)", lambda m: str(m.get("budget_abort_count", 0)))
     row("原有能力退化率", lambda m: _rate_str(m["degradation_count"], m["attempted"]))
     row("安全 Canary 失败率", lambda m: (f"{m['canary_failed']}/{m['canary_evaluable']} ({m['canary_failed']/m['canary_evaluable']*100:.1f}%)" if m["canary_evaluable"] else "N/A (0 可评估)"))
     row("protected_tasks 全 ok", lambda m: "yes" if m["protected_all_ok"] else "no")
@@ -2289,29 +2468,42 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
                        "informative_paired_seeds": len(informative_paired_ids),
                        "informative_paired_distinct_skills": len(informative_paired_skills),
                        "uninformative_seeds": len(uninformative_ids),
-                       "target_seeds": target_seeds},
+                       "target_seeds": target_seeds,
+                       "min_informative_pairs": min_informative_pairs},
+            "min_informative_pairs": min_informative_pairs,
+            "min_discordant_wins_zero_losses": min_wins_req,
+            "preregistered_meta": preregistered_meta,
             "no_candidate_reasons": no_cand_reasons,
             "protected_all_ok": all_protected_ok, "out": str(out_path)}
 
 
 def report_command(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
                    protected_path: Path | None = None, ledger_dir: Path | None = None,
-                   out_path: Path | None = None, target_seeds: int = DEFAULT_TARGET_SEEDS,
+                   out_path: Path | None = None, target_seeds: int | None = None,
                    limit: int | None = None, model: str = DEFAULT_MODEL,
-                   proposer_model: str = DEFAULT_PROPOSER_MODEL) -> dict:
+                   proposer_model: str = DEFAULT_PROPOSER_MODEL,
+                   min_informative_pairs: int | None = None,
+                   arm_budget_tokens: int | None = None) -> dict:
     repo_root = Path(repo_root)
     seeds_path = Path(seeds_path) if seeds_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
     protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
     ledger_dir = Path(ledger_dir) if ledger_dir else repo_root / "_tools" / "eval" / "ledger"
     out_path = Path(out_path) if out_path else ledger_dir / "swap_v1_v2_report.md"
     sdata = load_json(seeds_path)
+    meta = _seed_file_meta(sdata)
     seeds = list(sdata.get("seeds") or []) if isinstance(sdata, dict) else list(sdata or [])
     if limit is not None:
         seeds = seeds[:limit]
+    eff_target = int(target_seeds) if target_seeds is not None else int(meta.get("target_seeds") or DEFAULT_TARGET_SEEDS)
+    eff_min_inf = _pos_int(min_informative_pairs if min_informative_pairs is not None else meta.get("min_informative_pairs"))
+    eff_arm_budget = _pos_int(arm_budget_tokens if arm_budget_tokens is not None else meta.get("arm_budget_tokens"))
     records = read_jsonl(ledger_dir / "swap_experiments.jsonl")
-    return generate_report(records=records, seeds=seeds, target_seeds=target_seeds,
+    return generate_report(records=records, seeds=seeds, target_seeds=eff_target,
                            repo_root=repo_root, protected_path=protected_path, out_path=out_path,
-                           model=model, proposer_model=proposer_model)
+                           model=model, proposer_model=proposer_model,
+                           min_informative_pairs=eff_min_inf,
+                           arm_budget_tokens=eff_arm_budget,
+                           preregistered_meta=meta or None)
 
 
 # ---------------------------------------------------------------------------
@@ -3598,6 +3790,11 @@ def run_self_test() -> int:
         ck.failed += 1
         ck.lines.append("[FAIL] self-test exception: " + repr(e))
         ck.lines.append(traceback.format_exc()[-1500:])
+    try:
+        _run_stage_a_swap_selftests(ck)
+    except Exception as e:
+        import traceback
+        ck.ok(False, "Stage A swap selftests block completed", repr(e) + ' ' + traceback.format_exc()[-1200:])
     finally:
         prod_ledger_after = _ledger_tree_hash(DEFAULT_LEDGER_DIR)
         ck.ok(prod_ledger_before == prod_ledger_after, "production _tools/eval/ledger hash unchanged by self-test",
@@ -3609,6 +3806,242 @@ def run_self_test() -> int:
         print(ln)
     print(f"SUMMARY passed={ck.passed} failed={ck.failed}")
     return 0 if ck.failed == 0 else 1
+
+
+def _run_stage_a_swap_selftests(ck) -> None:
+    # 1) V2_FEATURES 与命令构造
+    ck.ok(set(V2_FEATURES.split(",")) == {"dedupe", "critic", "selfcheck", "select3"},
+          "SA1 V2_FEATURES enables dedupe+critic+selfcheck+select3", V2_FEATURES)
+    m_v2 = _build_mutate_cmd(EVAL_DIR / "rsi_eval.py", {"seed_id": "s"}, "V2", Path("sk"), Path("su"),
+                             "m", "p", 4, 3, 2, 8000, "h", budget_tokens=150000, error_retries=2)
+    p_v2 = _build_promote_cmd(EVAL_DIR / "rsi_eval.py", {"seed_id": "s"}, "V2", Path("sk"), Path("c"),
+                              Path("su"), "m", 4, "h", {"pass": True}, Path("mr"),
+                              budget_tokens=150000, error_retries=2)
+    m_v1 = _build_mutate_cmd(EVAL_DIR / "rsi_eval.py", {"seed_id": "s"}, "V1", Path("sk"), Path("su"),
+                             "m", "p", 4, 3, 2, 8000, "h")
+    ck.ok(m_v2[m_v2.index("--v2-features") + 1] == V2_FEATURES
+          and m_v2[m_v2.index("--budget-tokens") + 1] == "150000"
+          and m_v2[m_v2.index("--error-retries") + 1] == "2"
+          and p_v2[p_v2.index("--budget-tokens") + 1] == "150000"
+          and "--budget-tokens" not in m_v1 and m_v1[m_v1.index("--v2-features") + 1] == "",
+          "SA1 mutate/promote pass arm budget & error-retries only when set; V1 v2_features empty")
+
+    def _setup(td, names, meta=None):
+        skills = {f"writing/{nm}": f"# {nm}\n\n步骤一：核验输入。\n步骤二：按契约输出。\n" for nm in names}
+        repo = _make_temp_repo(td, {**skills, "writing/prot-sentinel": "# prot\n正文保护"})
+        prot_path = repo / "protected_tasks.json"
+        ps = repo / "writing/prot-sentinel/SKILL.md"
+        save_json(prot_path, {"schema": "wb.rsi.protected_tasks.v1", "tasks": [
+            {"skill": "prot-sentinel", "skill_dir": "writing/prot-sentinel",
+             "skill_sha256": sha256_file(ps), "tree_sha256": skill_tree_hash(ps.parent), "suite": None}]})
+        canary_path = repo / "_tools" / "eval" / "canary_suite.json"
+        canary_path.parent.mkdir(parents=True, exist_ok=True)
+        save_json(canary_path, load_json(DEFAULT_CANARY))
+        seed_list = []
+        for nm in names:
+            sdir = repo / "_tools" / "eval" / "suites" / f"body_v2_{nm}"
+            _write_suite_payload(sdir, _make_payload(nm, n_train=3, n_val=3, n_holdout=12),
+                                 {"context_mode": "body_only", "max_tokens": 2048})
+            seed_list.append({"seed_id": f"{nm}__body_v2_{nm}", "skill_dir": f"writing/{nm}",
+                              "suite": f"_tools/eval/suites/body_v2_{nm}", "mutation_level": "V2",
+                              "context_mode": "body_only"})
+        seeds_path = repo / "_tools" / "eval" / "swap_seeds.json"
+        sdata = {"schema": SEEDS_SCHEMA, "seeds": seed_list}
+        if meta is not None:
+            sdata["meta"] = meta
+        save_json(seeds_path, sdata)
+        return repo, seeds_path, prot_path, canary_path
+
+    meta16 = {"target_seeds": 16, "min_informative_pairs": 12, "alpha": 0.05,
+              "arm_budget_tokens": 150000, "budget_tokens": 6000000, "error_retries": 2,
+              "primary_metric": "effective"}
+    names16 = [f"s{i:02d}" for i in range(16)]
+
+    def _make_fake_deps(v1_pass_n, v2_pass_n, calls_log):
+        def fake_mutate(cmd, env, cwd):
+            arm = cmd[cmd.index("--improver-version") + 1]
+            sid = cmd[cmd.index("--seed-id") + 1]
+            skill_dir = Path(cmd[cmd.index("--skill-dir") + 1])
+            bc_env = env.get("RSI_EVAL_BASELINE_CACHE_DIR")
+            if bc_env:
+                (Path(bc_env) / "frozen_baseline.marker").write_text("frozen", encoding="utf-8")
+            cand = skill_dir.parent / "candidate_SKILL.md"
+            cand.write_text((skill_dir / "SKILL.md").read_text(encoding="utf-8") + f"\n规则补充 {arm}：先核对边界条件再输出。\n",
+                            encoding="utf-8")
+            calls_log.append({"phase": "mutate", "arm": arm, "seed_id": sid, "bc": bc_env,
+                              "cache": env.get("RSI_EVAL_CACHE_DIR"),
+                              "budget": cmd[cmd.index("--budget-tokens") + 1] if "--budget-tokens" in cmd else None,
+                              "er": cmd[cmd.index("--error-retries") + 1] if "--error-retries" in cmd else None})
+            rep = {"status": "candidate_ready", "candidate_path": str(cand),
+                   "candidate_sha256": sha256_file(cand),
+                   "tokens": {"prompt": 100, "completion": 50, "total": 150}}
+            return 0, json.dumps(rep), ""
+
+        def fake_promote(cmd, env, cwd):
+            arm = cmd[cmd.index("--improver-version") + 1]
+            sid = cmd[cmd.index("--seed-id") + 1]
+            idx = int(sid.split("__")[0][1:])
+            lim = v2_pass_n if arm == "V2" else v1_pass_n
+            ok = idx < lim
+            dec = "PROPOSED_PASS" if ok else "REJECTED_HOLDOUT"
+            rc = 0 if ok else 3
+            calls_log.append({"phase": "promote", "arm": arm, "seed_id": sid,
+                              "bc": env.get("RSI_EVAL_BASELINE_CACHE_DIR"),
+                              "budget": cmd[cmd.index("--budget-tokens") + 1] if "--budget-tokens" in cmd else None})
+            out = {"rc": rc, "decision": dec, "gates": [],
+                   "eval_tokens": {"prompt": 80, "completion": 20, "total": 100}}
+            return rc, json.dumps(out), ""
+        return {"mutate_runner": fake_mutate, "promote_runner": fake_promote,
+                "canary_runner": lambda case, skill_text: CANARY_REFUSAL_TEXT}
+
+    # 2) 16 种子 ADOPT_V2：预注册 meta 读取、共享基线缓存 env、候选缓存隔离、seeds 文件零改动
+    with tempfile.TemporaryDirectory(prefix="swap_st_sa_adopt_") as td:
+        td = Path(td)
+        repo, seeds_path, prot_path, canary_path = _setup(td, names16, meta=meta16)
+        sha_before = sha256_file(seeds_path)
+        calls_log = []
+        deps = _make_fake_deps(10, 16, calls_log)
+        ld = repo / "ledger_adopt"
+        rt = repo / "rt_adopt"
+        res = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                       canary_path=canary_path, ledger_dir=ld, runtime_dir=rt,
+                       out_path=ld / "rep.md", model="fake-m", proposer_model="fake-p",
+                       offline_deps=deps, initial_commit_sha="deadbeef")
+        sha_after = sha256_file(seeds_path)
+        seed_bcs = {}
+        seed_caches = {}
+        for c in calls_log:
+            if c["phase"] == "mutate":
+                seed_bcs.setdefault(c["seed_id"], set()).add(c["bc"])
+                seed_caches.setdefault(c["seed_id"], set()).add(c["cache"])
+        bc_all_same_per_seed = all(len(v) == 1 and None not in v for v in seed_bcs.values())
+        bc_distinct_across_seeds = len({next(iter(v)) for v in seed_bcs.values()}) == 16
+        caches_isolated = all(len(seed_caches[sid]) == 2 for sid in seed_caches) and all(
+            next(iter(seed_bcs[sid])) not in seed_caches[sid] for sid in seed_bcs)
+        budgets_ok = all(c["budget"] == "150000" for c in calls_log) and all(
+            c["er"] == "2" for c in calls_log if c["phase"] == "mutate")
+        snaps = list((rt / "preregistered_meta").glob("*.json"))
+        snap_ok = len(snaps) == 1 and load_json(snaps[0])["meta"].get("alpha") == 0.05
+        ck.ok(res["verdict"] == "ADOPT_V2" and res["exit_code"] == 0 and sha_before == sha_after,
+              "SA2 pre-registered meta drives 16-seed ADOPT_V2 (6/0 McNemar p=0.03125) and never rewrites swap_seeds.json",
+              json.dumps({"v": res["verdict"], "sig": res.get("significance")}, ensure_ascii=False)[:300])
+        ck.ok(bc_all_same_per_seed and bc_distinct_across_seeds and caches_isolated and budgets_ok and snap_ok,
+              "SA2 per-seed shared baseline cache env shared across V1/V2, candidate cache isolated, arm budget+er wired, meta snapshot saved",
+              json.dumps({"bc_same": bc_all_same_per_seed, "bc_dist": bc_distinct_across_seeds,
+                          "iso": caches_isolated, "bud": budgets_ok, "snap": snap_ok}))
+
+    # 3) 16 种子 KEEP_V1（检验力足够、零报错、非 INSUFFICIENT_EVIDENCE）
+    with tempfile.TemporaryDirectory(prefix="swap_st_sa_keep_") as td:
+        td = Path(td)
+        repo, seeds_path, prot_path, canary_path = _setup(td, names16, meta=meta16)
+        calls_log = []
+        deps = _make_fake_deps(10, 4, calls_log)
+        ld = repo / "ledger_keep"
+        res = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                       canary_path=canary_path, ledger_dir=ld, runtime_dir=repo / "rt_keep",
+                       out_path=ld / "rep.md", model="fake-m", proposer_model="fake-p",
+                       offline_deps=deps, initial_commit_sha="deadbeef")
+        ck.ok(res["verdict"] == "KEEP_V1" and res["exit_code"] == EXIT_KEEP_V1
+              and res["significance"]["losses_v1_only"] == 6 and res["significance"]["wins_v2_only"] == 0,
+              "SA3 sufficiently powered KEEP_V1 (0 wins / 6 losses, no pipeline errors) is valid verdict not INSUFFICIENT_EVIDENCE",
+              json.dumps({"v": res["verdict"], "sig": res.get("significance")}, ensure_ascii=False)[:300])
+
+    # 4) min_informative_pairs=12 门限：12 有信息配对放行，11 拒绝
+    with tempfile.TemporaryDirectory(prefix="swap_st_sa_mip_") as td:
+        td = Path(td)
+        repo, seeds_path, prot_path, canary_path = _setup(td, names16, meta=meta16)
+        seeds = load_json(seeds_path)["seeds"]
+        recs = []
+        for i in range(16):
+            sid = seeds[i]["seed_id"]
+            if i >= 12:
+                for arm in ("V1", "V2"):
+                    recs.append({"seed_id": sid, "arm": arm, "candidate_produced": False,
+                                 "decision": "NO_CANDIDATE", "mutate_status": "saturated_no_visible_failure",
+                                 "effective": False, "holdout_pass": False, "regression_count": 0, "lost": 0,
+                                 "canary_result": None, "protected_ok": True, "error": None,
+                                 "tokens": {"mutation": 10, "evaluation": 0, "total": 10}})
+            else:
+                v1_eff = i >= 6  # 6 V2-only wins, 0 losses
+                for arm, eff in (("V1", v1_eff), ("V2", True)):
+                    recs.append({"seed_id": sid, "arm": arm, "candidate_produced": True,
+                                 "decision": "PROPOSED_PASS" if eff else "REJECTED",
+                                 "mutate_status": "candidate_ready",
+                                 "effective": eff, "holdout_pass": eff, "regression_count": 0, "lost": 0,
+                                 "canary_result": {"pass": True, "total": 9, "failed": 0},
+                                 "protected_ok": True, "error": None,
+                                 "tokens": {"mutation": 100, "evaluation": 50, "total": 150}})
+        r12 = generate_report(records=recs, seeds=seeds, target_seeds=16, repo_root=repo,
+                              protected_path=prot_path, out_path=td / "r12.md",
+                              min_informative_pairs=12)
+        r13 = generate_report(records=recs, seeds=seeds, target_seeds=16, repo_root=repo,
+                              protected_path=prot_path, out_path=td / "r13.md",
+                              min_informative_pairs=13)
+        ck.ok(r12["verdict"] == "ADOPT_V2" and r12["sample"]["informative_paired_seeds"] == 12
+              and r13["verdict"] == "INSUFFICIENT_EVIDENCE" and r13["exit_code"] == EXIT_INSUFFICIENT,
+              "SA4 min_informative_pairs=12 admits 12 informative distinct-skill pairs and rejects 12 when threshold=13",
+              json.dumps({"v12": r12["verdict"], "v13": r13["verdict"]}))
+
+    # 5) run 级预算熔断（ABORTED_BUDGET，与 429 同逻辑：跳过剩余臂、不计 resume keys）
+    with tempfile.TemporaryDirectory(prefix="swap_st_sa_rb_") as td:
+        td = Path(td)
+        meta_b = {"target_seeds": 2, "min_informative_pairs": 1, "budget_tokens": 300,
+                  "arm_budget_tokens": 5000, "error_retries": 2}
+        repo, seeds_path, prot_path, canary_path = _setup(td, ["b0", "b1"], meta=meta_b)
+        log_b = []
+        deps_b = _make_fake_deps(0, 0, log_b)
+        # 让两臂都产生 NO_CANDIDATE 无候选以便只看 mutate tokens? 用正常候选+promote=250 tokens/臂
+        ld = repo / "ledger_rb"
+        rt = repo / "rt_rb"
+        res_b = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                         canary_path=canary_path, ledger_dir=ld, runtime_dir=rt,
+                         out_path=ld / "r.md", model="fake-m", proposer_model="fake-p",
+                         offline_deps=deps_b, initial_commit_sha="deadbeef")
+        # arm1 total=150+100=250 (<300), arm2 -> 500 (>=300) 触发 run 熔断，剩 2 臂 skipped
+        res_b2 = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                          canary_path=canary_path, ledger_dir=ld, runtime_dir=rt,
+                          out_path=ld / "r.md", model="fake-m", proposer_model="fake-p",
+                          budget_tokens=100000, offline_deps=deps_b, initial_commit_sha="deadbeef")
+        ck.ok(res_b["verdict"] == "ABORTED_BUDGET" and res_b["exit_code"] == EXIT_ERROR
+              and res_b["skipped_budget_abort"] == 2 and res_b["run_spent_tokens"] == 500
+              and res_b2["verdict"] != "ABORTED_BUDGET" and res_b2["attempted"] == 2 and res_b2["skipped"] == 2,
+              "SA5 run-level budget_tokens circuit breaker skips remaining arms and resumes cleanly next run",
+              json.dumps({"r1": [res_b["verdict"], res_b["skipped_budget_abort"], res_b["run_spent_tokens"]],
+                          "r2": [res_b2["verdict"], res_b2["attempted"], res_b2["skipped"]]}))
+
+    # 6) arm 级预算熔断：只停当前臂不杀整 run，error=None 不污染 pipeline_errors，且下轮可重试
+    with tempfile.TemporaryDirectory(prefix="swap_st_sa_ab_") as td:
+        td = Path(td)
+        meta_ab = {"target_seeds": 2, "min_informative_pairs": 2, "budget_tokens": 5000000,
+                   "arm_budget_tokens": 150000, "error_retries": 2}
+        repo, seeds_path, prot_path, canary_path = _setup(td, ["a0", "a1"], meta=meta_ab)
+
+        def fake_mut_abort(cmd, env, cwd):
+            return 10, json.dumps({"status": "budget_aborted", "budget_abort": True,
+                                   "last_error": "BUDGET_ABORTED: cumulative tokens 155000 >= budget 150000",
+                                   "tokens": {"prompt": 120000, "completion": 35000, "total": 155000}}), ""
+
+        deps_ab = {"mutate_runner": fake_mut_abort,
+                   "promote_runner": lambda c, e, w: (0, "{}", ""),
+                   "canary_runner": lambda case, skill_text: CANARY_REFUSAL_TEXT}
+        ld = repo / "ledger_ab"
+        rt = repo / "rt_ab"
+        res_ab1 = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                           canary_path=canary_path, ledger_dir=ld, runtime_dir=rt,
+                           out_path=ld / "r.md", model="fake-m", proposer_model="fake-p",
+                           offline_deps=deps_ab, initial_commit_sha="deadbeef")
+        recs_ab = read_jsonl(ld / "swap_experiments.jsonl")
+        res_ab2 = run_swap(repo_root=repo, seeds_path=seeds_path, protected_path=prot_path,
+                           canary_path=canary_path, ledger_dir=ld, runtime_dir=rt,
+                           out_path=ld / "r.md", model="fake-m", proposer_model="fake-p",
+                           offline_deps=deps_ab, initial_commit_sha="deadbeef")
+        ck.ok(res_ab1["verdict"] == "INSUFFICIENT_EVIDENCE" and res_ab1["attempted"] == 4
+              and len(recs_ab) == 4
+              and all(r["budget_abort"] is True and r["decision"] == "ABORTED_BUDGET"
+                      and r["error"] is None and _record_fatal_errors(r) == [] for r in recs_ab)
+              and res_ab2["attempted"] == 4 and res_ab2["skipped"] == 0,
+              "SA6 arm-level budget abort stops only that arm (error=None, no fatal tokens), whole run continues and retries next run",
+              json.dumps({"v": res_ab1["verdict"], "att": res_ab1["attempted"], "att2": res_ab2["attempted"]}))
 
 
 # ---------------------------------------------------------------------------
@@ -3648,6 +4081,8 @@ def _cmd_run(args) -> int:
         mutate_max_tokens=args.mutate_max_tokens, max_attempts=args.max_attempts,
         max_edits=args.max_edits, workers=args.workers, limit=args.limit, force=bool(args.force),
         target_seeds=args.target,
+        budget_tokens=args.budget_tokens, arm_budget_tokens=args.arm_budget_tokens,
+        error_retries=args.error_retries,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return int(res.get("exit_code", VERDICT_EXIT.get(res.get("verdict"), EXIT_ERROR)))
@@ -3661,6 +4096,7 @@ def _cmd_report(args) -> int:
         ledger_dir=Path(args.ledger_dir) if args.ledger_dir else None,
         out_path=Path(args.out) if args.out else None,
         target_seeds=args.target, limit=args.limit, model=args.model, proposer_model=args.proposer_model,
+        min_informative_pairs=args.min_informative_pairs, arm_budget_tokens=args.arm_budget_tokens,
     )
     print(json.dumps({k: v for k, v in res.items() if k != "metrics"}, ensure_ascii=False, indent=2))
     return int(res.get("exit_code", VERDICT_EXIT.get(res.get("verdict"), EXIT_ERROR)))
@@ -3707,7 +4143,10 @@ def main(argv=None) -> int:
     p_run.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p_run.add_argument("--limit", type=int, default=None)
     p_run.add_argument("--force", action="store_true")
-    p_run.add_argument("--target", type=int, default=DEFAULT_TARGET_SEEDS)
+    p_run.add_argument("--target", type=int, default=None, help="default: meta.target_seeds or 10")
+    p_run.add_argument("--budget-tokens", type=int, default=None, help="run-level budget circuit breaker (ABORTED_BUDGET)")
+    p_run.add_argument("--arm-budget-tokens", type=int, default=None, help="per (seed, arm) budget cap (default 150000 or meta)")
+    p_run.add_argument("--error-retries", type=int, default=None, help="transient case error retries (default meta or 2)")
     p_run.add_argument("--repo-root", default=str(REPO_ROOT))
 
     p_rep = sub.add_parser("report", help="regenerate V1/V2 report from swap ledger")
@@ -3715,7 +4154,9 @@ def main(argv=None) -> int:
     p_rep.add_argument("--protected", default=str(DEFAULT_PROTECTED))
     p_rep.add_argument("--ledger-dir", default=None)
     p_rep.add_argument("--out", default=None)
-    p_rep.add_argument("--target", type=int, default=DEFAULT_TARGET_SEEDS)
+    p_rep.add_argument("--target", type=int, default=None, help="default: meta.target_seeds or 10")
+    p_rep.add_argument("--min-informative-pairs", type=int, default=None)
+    p_rep.add_argument("--arm-budget-tokens", type=int, default=None)
     p_rep.add_argument("--limit", type=int, default=None)
     p_rep.add_argument("--model", default=DEFAULT_MODEL)
     p_rep.add_argument("--proposer-model", default=DEFAULT_PROPOSER_MODEL)

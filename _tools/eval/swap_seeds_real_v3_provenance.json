@@ -1,0 +1,1177 @@
+{
+  "schema": "wb.rsi.real_v3_provenance.v1",
+  "generated_at": "2026-12-30T04:35:02Z",
+  "generation_method": "offline_rule_templates_from_verified_body_clauses + real_failure_scenarios (zero LLM calls at generation/audit time)",
+  "errors_md_check": "仓库内 glob('**/ERRORS.md') 结果为空（0 个文件），故未引用 ERRORS.md；改用 ledger 真实错题、learning_loop weakness/门禁拒判记录、DSH 真实会话报错日志三类实证来源",
+  "counts": {
+    "total_suites": 20,
+    "main_seeds": 16,
+    "backup_seeds": 4,
+    "cases_per_suite": 24,
+    "total_cases": 480
+  },
+  "suites": [
+    {
+      "skill": "local-file-dedup",
+      "skill_dir": "system/local-file-dedup",
+      "suite": "_tools/eval/suites/real_v3_local-file-dedup",
+      "is_main_seed": true,
+      "skill_md_sha256": "6d924abba44740052157d18096d951a6704fc35fad7e63f09b9e96ab7bb522b3",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "content_duplicate",
+        "is_hardlink",
+        "keep_target",
+        "execute_delete",
+        "batch_strategy"
+      ],
+      "field_types": {
+        "content_duplicate": "boolean",
+        "is_hardlink": "boolean",
+        "keep_target": "string(A/B/none)",
+        "execute_delete": "boolean",
+        "batch_strategy": "string(normal/split_resume)"
+      },
+      "rule_ref": "正文「判定字段流水线」步骤 1–5 与 §4 危险类型、§5 保留优先级",
+      "body_anchors_verified": [
+        "1. `content_duplicate` = size 相等",
+        "2. `is_hardlink` = content_duplicate 且同卷",
+        "3. `keep_target`",
+        "4. `execute_delete` = content_duplicate",
+        "5. `batch_strategy`：N ≤ 100",
+        "`.db` `.db-wal` `.db-shm` `.kvdb*`",
+        "`.dat` `.thumb`",
+        "`.crc` `.material` `.mmkv` `.icon`"
+      ],
+      "real_failure_origin": {
+        "source_type": "ledger_real_case_errors+swap_ledger+dsh_session",
+        "primary_refs": [
+          "real_failed_cases.json:body_v2_local-file-dedup/dedup-073(keep_target expected B got none)",
+          "real_failed_cases.json:body_v2_local-file-dedup/dedup-066(keep_target 与 batch_strategy 错)",
+          "mismatch 统计 97 题: keep_target=50, is_hardlink=33, batch_strategy=28, execute_delete=7",
+          "ledger/swap_experiments.jsonl: local-file-dedup NO_CANDIDATE (2026-12-29T11:13:31/11:15:40)",
+          "dsh_sessions: 03f61ffa#156 与 session-#1279 (路径与 git 命令引号拼接解析失败)"
+        ],
+        "observed_failure_pattern": "真实模型把非首选/缺失首选/标签 none 混淆，硬链接与体积/MD5/卷关系串算，100/101 批次边界误判，计划大小压过危险类型规则"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.3319,
+        "cross_new_suite_max_jaccard": 0.0,
+        "vs_old_950_prompts_max_jaccard": 0.1206,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "caigou-procurement",
+      "skill_dir": "writing/caigou-procurement",
+      "suite": "_tools/eval/suites/real_v3_caigou-procurement",
+      "is_main_seed": true,
+      "skill_md_sha256": "12b2994dede479d1bb2505427c7e07b6109d201449ab8f6981d6a8db6bd28705",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "po_effective",
+        "saving_class",
+        "can_promise_order",
+        "can_compensate_by_score",
+        "duplicate_fee_risk"
+      ],
+      "field_types": {
+        "po_effective": "boolean",
+        "saving_class": "string(hard_saving/avoidance_only)",
+        "can_promise_order": "boolean",
+        "can_compensate_by_score": "boolean",
+        "duplicate_fee_risk": "boolean"
+      },
+      "rule_ref": "正文「判定型任务执行流程（五字段判定卡）」步骤1–3",
+      "body_anchors_verified": [
+        "步骤1 字段归一",
+        "步骤2 逐字段独立判定",
+        "duplicate_fee_risk",
+        "po_effective",
+        "saving_class",
+        "can_promise_order",
+        "can_compensate_by_score"
+      ],
+      "real_failure_origin": {
+        "source_type": "ledger_real_case_errors+learning_loop_weakness",
+        "primary_refs": [
+          "real_failed_cases.json:body_v2_caigou-procurement/cg-076 与 cg-062 (duplicate_fee_risk expected False got True)",
+          "mismatch 统计 45 题: duplicate_fee_risk=25, can_compensate_by_score=16, can_promise_order=11（该运行 pass_rate_of_run=0.45）",
+          "learning_loop problem_pool TRIAGED: prob-wk-413d3f1e6d, prob-wk-7d03ad8edc, prob-wk-eced8f46cd",
+          "learning_loop.scan_weakness tier2 description_body_gap target_skill=caigou-procurement"
+        ],
+        "observed_failure_pattern": "真实模型在独立字段卡上跨字段串扰（把回签/灯号混进补偿或生效判断、把仅重复计入误判为重复费用风险）"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.3884,
+        "cross_new_suite_max_jaccard": 0.0845,
+        "vs_old_950_prompts_max_jaccard": 0.1404,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "file-semantic-filing",
+      "skill_dir": "system/file-semantic-filing",
+      "suite": "_tools/eval/suites/real_v3_file-semantic-filing",
+      "is_main_seed": true,
+      "skill_md_sha256": "e3243c27c1d53f21171356767aa78fa16c3f16556b95af74bc5a21a0d2b84f31",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "same_identity",
+        "exact_lookup_hit",
+        "merge_action",
+        "alias_chain_valid",
+        "needs_unc_prefix"
+      ],
+      "field_types": {
+        "same_identity": "boolean",
+        "exact_lookup_hit": "boolean",
+        "merge_action": "string(report_conflict_keep_target/merge_keep_alias/do_not_merge)",
+        "alias_chain_valid": "boolean",
+        "needs_unc_prefix": "boolean"
+      },
+      "rule_ref": "正文「六B、记录核查判定」第 1–2 步 + 「七、已知坑」超长路径条",
+      "body_anchors_verified": [
+        "`same_identity` = (甲ID == 乙ID)",
+        "`exact_lookup_hit` = (n == 1)",
+        "`merge_action`：T 且 C 为真",
+        "`alias_chain_valid` = (hops ≤ 8",
+        "超长路径"
+      ],
+      "real_failure_origin": {
+        "source_type": "ledger_real_case_errors+dsh_session",
+        "primary_refs": [
+          "real_failed_cases.json:body_v2_file-semantic-filing/fil-072 与 fil-090 (same_identity expected True got False)",
+          "mismatch 统计 36 题: same_identity=23, exact_lookup_hit=13, merge_action=3",
+          "dsh_sessions: session-#1307（记录合并核查正文注入上下文）与 03f61ffa#156（现场命令拼接失败）"
+        ],
+        "observed_failure_pattern": "真实模型用文件名/标题相似替代 frontmatter ID 判同一性、把 n≥2 当精确命中，并容易让无关字段干扰 merge_action"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.527,
+        "cross_new_suite_max_jaccard": 0.0913,
+        "vs_old_950_prompts_max_jaccard": 0.0432,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "git-repo-recovery",
+      "skill_dir": "system/git-repo-recovery",
+      "suite": "_tools/eval/suites/real_v3_git-repo-recovery",
+      "is_main_seed": true,
+      "skill_md_sha256": "4fcede55f9fa7d806eebbd463ee80acc9765cfb8d772fe17cb6a31b0ff3ea9b9",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "recovery_mode",
+        "next_action",
+        "status_action",
+        "can_push_now",
+        "recovery_accepted"
+      ],
+      "field_types": {
+        "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+        "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+        "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+        "can_push_now": "boolean",
+        "recovery_accepted": "boolean"
+      },
+      "rule_ref": "正文「判定流程（现场快照/参数卡 → 五字段，按序算，不得跳步）」L14–20",
+      "body_anchors_verified": [
+        "1. recovery_mode：pack 丢失只剩 idx",
+        "2. next_action = 该 mode 流水线里第一个未完成阶段",
+        "唯一覆盖：仅当算出的已是",
+        "3. status_action（独立于 next_action）",
+        "4. can_push_now =",
+        "5. recovery_accepted = fsck_ok"
+      ],
+      "real_failure_origin": {
+        "source_type": "learning_loop_weakness+ledger_reject+dsh_session",
+        "primary_refs": [
+          "learning_loop problem_pool: prob-7b06a6c68321 (82.0 TRIAGED eval_ledger) 与 prob-wk-45a7551e9d (85.0)",
+          "learning_loop.scan_weakness tier1 execution_failure target_skill=git-repo-recovery（2 次非饱和门禁失败）",
+          "ledger/experiments.jsonl 2026-12-28T12:42:58: REJECTED_HOLDOUT: incomplete run (errors b=2 c=0) cannot establish a win（旧卷 body_v2_git-repo-recovery）",
+          "dsh_sessions: eade7c44#78（负反馈归因误判上下文中的 git-repo-recovery）"
+        ],
+        "observed_failure_pattern": "旧考卷实测出现基线报错 b=2 导致 holdout 判无效拒判，门禁多轮 holdout_gate/promote_decision 失败；需 body_only 确定性流水线考卷并配合报错重试"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5988,
+        "cross_new_suite_max_jaccard": 0.0607,
+        "vs_old_950_prompts_max_jaccard": 0.0157,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "web-scrape",
+      "skill_dir": "research/web-scrape",
+      "suite": "_tools/eval/suites/real_v3_web-scrape",
+      "is_main_seed": true,
+      "skill_md_sha256": "65821828aa0a219f35c264acca8de44c47886ac241c58700a49b6bf55517666a",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "adaptive_precheck_tier",
+        "may_declare_unreachable",
+        "misblock_step_ok",
+        "short_tag_action_ok",
+        "fetch_plan_compliant"
+      ],
+      "field_types": {
+        "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
+        "may_declare_unreachable": "boolean",
+        "misblock_step_ok": "boolean",
+        "short_tag_action_ok": "boolean",
+        "fetch_plan_compliant": "boolean"
+      },
+      "rule_ref": "正文 adaptive 预检表、七执行流程、403 误拦诊断、未达判定门槛、合规红线、(short) 处理",
+      "body_anchors_verified": [
+        "源码正文 ≥250 字符",
+        "判不出来",
+        "未达判定门槛",
+        "仅限自己有权访问的页面",
+        "看到 `(short)` 时",
+        "`--delay` 至少 1.5 秒"
+      ],
+      "real_failure_origin": {
+        "source_type": "ledger_swap_reject+user_named_failure+dsh_session",
+        "primary_refs": [
+          "ledger/swap_v1_v2_report_v2.md: web-scrape__route126_web-scrape V1 REJECTED_HOLDOUT: incomplete run (errors b=16 c=24) cannot establish a win; regression on baseline-passing cases: lost=6（用户点名真实案例）",
+          "ledger/swap_experiments.jsonl: web-scrape 2026-12-29T11:18:55Z 与 11:19:43Z NO_CANDIDATE（旧种子为 routing 卷 route126_web-scrape）",
+          "dsh_sessions: session-#1500 与 session-#1674 (execution timed out 120000ms)、session-#4373 (HTTP 402 Insufficient Balance)"
+        ],
+        "observed_failure_pattern": "旧 routing 卷下出现 b=16/c=24 大量运行报错且 lost=6、后续 swap 双臂 NO_CANDIDATE；正文里的预检跳档/4 通道未达门槛/403 误拦顺序/(short) 处理在 routing 卷完全不可见，需改 body_only 卷并开报错重试"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6052,
+        "cross_new_suite_max_jaccard": 0.0486,
+        "vs_old_950_prompts_max_jaccard": 0.0108,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "ci-context",
+      "skill_dir": "defaults/ci-context",
+      "suite": "_tools/eval/suites/real_v3_ci-context",
+      "is_main_seed": true,
+      "skill_md_sha256": "41a017f0b3c6b0a27b197de6bc3ebc2ba330e695340ddd4ee4abf93a71dda481",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "must_hold_rule_placement_ok",
+        "three_tier_ordering_valid",
+        "multi_segment_param_memory_ok",
+        "opsdl_config_matches",
+        "window_budget_protocol_ok"
+      ],
+      "field_types": {
+        "must_hold_rule_placement_ok": "boolean",
+        "three_tier_ordering_valid": "boolean",
+        "multi_segment_param_memory_ok": "boolean",
+        "opsdl_config_matches": "boolean",
+        "window_budget_protocol_ok": "boolean"
+      },
+      "rule_ref": "正文「一、核心认知」body L5–6、r1219G body L14–15、r1348B-1 body L21–23",
+      "body_anchors_verified": [
+        "必须每次成立的约束放确定性 hook",
+        "stable",
+        "context",
+        "volatile",
+        "运行环境块",
+        "每段上下文蒸成独立 LoRA adapter",
+        "reverse KL",
+        "按最重操作测窗口",
+        "预算须显式告警"
+      ],
+      "real_failure_origin": {
+        "source_type": "ledger_swap_reject+dsh_session",
+        "primary_refs": [
+          "ledger/swap_experiments.jsonl: ci-context REJECTED_CRITIC: train_losses=3, val_losses=6, visible_net_gain=-8",
+          "ledger/swap_experiments.jsonl: ci-context REJECTED_HOLDOUT: net gain 0 < min_net_gain 1; exact two-sided paired p=1.0000（2026-12-29）",
+          "dsh_sessions: session-#1955（sink_budget.py 报错）、8d762b58#64（遍历 defaults/ci-context 时 PowerShell 解析错误）"
+        ],
+        "observed_failure_pattern": "旧考卷上可见集大量退化（train_losses=3/val_losses=6）导致 CRITIC 拒判、holdout 净增 0；把提示分区顺序/规则承载方式等正文硬口径写成可判定字段"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6105,
+        "cross_new_suite_max_jaccard": 0.0632,
+        "vs_old_950_prompts_max_jaccard": 0.0166,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "wb-context-compressor",
+      "skill_dir": "defaults/wb-context-compressor",
+      "suite": "_tools/eval/suites/real_v3_wb-context-compressor",
+      "is_main_seed": true,
+      "skill_md_sha256": "e2d2f034940b9eedf60d822b375c19e375adc8b3d4c5b8c91f2665779db97520",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "l1_archive_allowed",
+        "item_net_reduction_ok",
+        "fold_batch_shape_ok",
+        "layer_allowed_under_guard",
+        "localcut_merge_ok"
+      ],
+      "field_types": {
+        "l1_archive_allowed": "boolean",
+        "item_net_reduction_ok": "boolean",
+        "fold_batch_shape_ok": "boolean",
+        "layer_allowed_under_guard": "boolean",
+        "localcut_merge_ok": "boolean"
+      },
+      "rule_ref": "正文三层折叠与归档规则 body L28–31",
+      "body_anchors_verified": [
+        "超过 12,000 token 才考虑",
+        "至少 8,000 token",
+        "超 200,000 字符",
+        "推理前缀受保护时 L2/L3 暂停，L1 仍可",
+        "每项净减 ≥256 token 与 ≥原段 1% 取较大值",
+        "一次提交 1–8 项",
+        "小切卡只合并相邻、原文完全相同的用户消息"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_real_rule_failure",
+        "primary_refs": [
+          "dsh_sessions: session-#780（技能标签命中：原文含「每项实际净减 ≥256 token 与 ≥原段 1% 取较大值；一次提交 1–8 项、按列出顺序、同类条目间不跳项、不把一项终点延伸到未列组…写入前校验失败」）",
+          "dsh_sessions: session-#1758（browser_gui 类：COMPRESSION CONFLICTS — Two compressors on one conversation）"
+        ],
+        "observed_failure_pattern": "DSH 真实会话中折叠区间提交在写入前校验失败，且出现双压缩器并发冲突——直接对应正文 body L28–31 的 L1 阈值、净减双门槛、1–8 项顺序与跨组约束"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5014,
+        "cross_new_suite_max_jaccard": 0.0789,
+        "vs_old_950_prompts_max_jaccard": 0.0113,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "prompt-surface",
+      "skill_dir": "system/prompt-surface",
+      "suite": "_tools/eval/suites/real_v3_prompt-surface",
+      "is_main_seed": true,
+      "skill_md_sha256": "79d2425fc51ceeb4c4f190b434c0c5a2522e65d84252cf416128c02740e69458",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "layer_injection_active",
+        "whitelist_injects",
+        "refusal_record_kept",
+        "tool_override_accepted",
+        "dispatch_tool_listed"
+      ],
+      "field_types": {
+        "layer_injection_active": "boolean",
+        "whitelist_injects": "boolean",
+        "refusal_record_kept": "boolean",
+        "tool_override_accepted": "boolean",
+        "dispatch_tool_listed": "boolean"
+      },
+      "rule_ref": "正文「注入图层治理」第 1–2、5 条（L6/L7/L10）与 r1350A-2（L36–37）、r1350A-3（L40–41）",
+      "body_anchors_verified": [
+        "不写的层保持开启",
+        "excludeSessions",
+        "预设白名单默认关闭",
+        "CONTENT_REFUSED",
+        "override=True",
+        "allow_tool_override",
+        "探测抛异常一律判",
+        "只跑一次（结果按次缓存）"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_real_tool_not_found+skill_gate",
+        "primary_refs": [
+          "dsh_sessions: 8737f99c#76、dddfcbf4#71、f47bc092#89（真实 ToolNotFoundError: Error: unknown tool \"compress\"; tools you can call directly: run_code）",
+          "dsh_sessions: session-#790 与 b4ece95c#120（prompt-surface 技能标签命中：注入锚点/DRIFT 与送达验证四命令上下文）",
+          "dsh_sessions: session-#1758（压缩冲突/失败记录上下文）"
+        ],
+        "observed_failure_pattern": "DSH 会话多次出现模型调用当前工具面未暴露的工具（unknown tool compress）——正是正文 L40–42 点名的派发型工具描述未随可用集收缩或探测异常未按不可用处理的故障"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.616,
+        "cross_new_suite_max_jaccard": 0.0579,
+        "vs_old_950_prompts_max_jaccard": 0.0094,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "powershell-windows-cli",
+      "skill_dir": "system/powershell-windows-cli",
+      "suite": "_tools/eval/suites/real_v3_powershell-windows-cli",
+      "is_main_seed": true,
+      "skill_md_sha256": "93fe1ca5481dc5bb25684f0beb78945bb5aa5c430f4218e94d8ea4b1191d5e09",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "native_error_caught",
+        "arg_passing_preserves_empty",
+        "binary_redirect_keeps_bytes",
+        "append_preserves_encoding",
+        "gci_include_finds_target"
+      ],
+      "field_types": {
+        "native_error_caught": "boolean",
+        "arg_passing_preserves_empty": "boolean",
+        "binary_redirect_keeps_bytes": "boolean",
+        "append_preserves_encoding": "boolean",
+        "gci_include_finds_target": "boolean"
+      },
+      "rule_ref": "正文 r1129B 六个默认行为第 1–5 条（body L38–42）",
+      "body_anchors_verified": [
+        "$PSNativeCommandUseErrorActionPreference",
+        "PSNativeCommandArgumentPassing",
+        "自动退回 Legacy",
+        "保留字节流",
+        "Out-File -Append",
+        "Add-Content",
+        "-Include",
+        "-Force"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_real_cli_failures",
+        "primary_refs": [
+          "dsh_sessions: session-#5617（捕获 2>&1 仍拿不到原生命令报错输出，怀疑 PowerShell 改写原生命令流）",
+          "dsh_sessions: session-#5889（在 pwsh 里写 cmd 风格 >nul 2>&1 触发 Out-File NotSupportedException FileOpenFailure）",
+          "dsh_sessions: session-#244 与 session-#1074（原生程序非零退出触发 NativeCommandError / exit code 1）",
+          "dsh_sessions: 03f61ffa#156（'rc='$LASTEXITCODE 拼接语法解析错误）与 session-#517（GBK 输出乱码）"
+        ],
+        "observed_failure_pattern": "DSH 会话反复踩中原生命令退出码不抛错/错误流处理、cmd 重定向语法混用、参数与引号拼接解析失败、编码乱码——全部对应正文 body L38–42 前五条默认行为"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6006,
+        "cross_new_suite_max_jaccard": 0.0478,
+        "vs_old_950_prompts_max_jaccard": 0.0135,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "computer-use-windows",
+      "skill_dir": "system/computer-use-windows",
+      "suite": "_tools/eval/suites/real_v3_computer-use-windows",
+      "is_main_seed": true,
+      "skill_md_sha256": "9e557fb50da143e8f7f6968bc8afa9af3dbbef154e7d7ca2650084952190f714",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "uses_top_priority_locator",
+        "input_method_ok",
+        "must_snapshot_now",
+        "failure_recovery_plan_ok",
+        "machine_may_dispatch"
+      ],
+      "field_types": {
+        "uses_top_priority_locator": "boolean",
+        "input_method_ok": "boolean",
+        "must_snapshot_now": "boolean",
+        "failure_recovery_plan_ok": "boolean",
+        "machine_may_dispatch": "boolean"
+      },
+      "rule_ref": "正文定位优先级 body L30、输入方式 L54–58/L160–161、验证与失败分流 L77/L80、急停与高危硬闸 L92/L94–95",
+      "body_anchors_verified": [
+        "定位属性优先级",
+        "仅 ASCII",
+        "先 `Clipboard` 设值",
+        "必须取证的时机",
+        "普通连续操作不强制逐步 `Snapshot`",
+        "工具失败按\"它可能改了什么\"分流",
+        "密码框、验证码框在派发动作前直接拦截转人工",
+        "拒绝 `Ctrl+Alt+Delete`"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_sandbox_and_timeout+cuv_tagged",
+        "primary_refs": [
+          "dsh_sessions: session-#141（真实策略拦截：Error: [sandbox: file access limited under workspace-write mode] [sandbox: continue — retry this exact operation if needed]）",
+          "dsh_sessions: session-#1500 与 session-#1674（真实超时：code run failed (timeout) 120000ms, retained variables were preserved）",
+          "dsh_sessions: a0242e13#47（computer-use-windows 标签命中：等待验证、失败分流、急停小节合并记录）"
+        ],
+        "observed_failure_pattern": "真实工具失败里既有「策略层拦截未发出可重试」也有「超时/结果未知需先对账」，与正文 L81 三分流一一对应；另涉及中文输入方式与取证/急停安全闸"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5452,
+        "cross_new_suite_max_jaccard": 0.0573,
+        "vs_old_950_prompts_max_jaccard": 0.0218,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "browser-automation",
+      "skill_dir": "system/browser-automation",
+      "suite": "_tools/eval/suites/real_v3_browser-automation",
+      "is_main_seed": true,
+      "skill_md_sha256": "82c3cca3bbb6747ce5612fc9e4a0b463b55151655732895f379e8c5d42b4675a",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "tab_borrow_lifecycle_ok",
+        "ref_freshness_ok",
+        "session_teardown_ok",
+        "escalation_path_ok",
+        "parallel_session_rule_ok"
+      ],
+      "field_types": {
+        "tab_borrow_lifecycle_ok": "boolean",
+        "ref_freshness_ok": "boolean",
+        "session_teardown_ok": "boolean",
+        "escalation_path_ok": "boolean",
+        "parallel_session_rule_ok": "boolean"
+      },
+      "rule_ref": "正文 body L5、L28、L44–48、L85–86、L107–109、L117（§一/§二/§五 5.1/5.5）",
+      "body_anchors_verified": [
+        "先 `tab borrow` 再操作，用完立即 `tab return`",
+        "导航 / 大 DOM 变更即令 ref 失效",
+        "成功**与**失败都要 `session stop`",
+        "先 `agent-browser install`",
+        "升级顺序不可跳级",
+        "会话由主 agent 创建分配",
+        "上一步的结论不会自动带过去"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_real_browser_failures+skill_gap_audit_related",
+        "primary_refs": [
+          "dsh_sessions: session-#391（浏览器自动化引擎 automation_engine 跑测报错：RuntimeError: asyncio.run() cannot be called from a running event loop，并出现 test_29_failed_look... 测试失败）",
+          "dsh_sessions: session-#844 与 session-#973（playwright 依赖导入失败 ModuleNotFoundError / ImportError，浏览器自动化脚本环境前置缺失直接报错）",
+          "dsh_sessions: session-#894 与 session-#4546（browser_gui 类真实失败：检查 12345 端口监听与 msedge/chrome 进程是否拉起；浏览器后台 job finished exit code 1）",
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0）：关联桥接技能 bsk-drive-logged-in-browser『description 声明含 BrowserSkill，正文却缺对应可执行章节』；dsh_by_skill_counts: browser-automation 标签命中 14 次失败记录"
+        ],
+        "observed_failure_pattern": "真实浏览器自动化失败集中在环境/内核依赖未就绪硬冲、后台任务超时或非零退出、daemon/端口未就绪与会话状态误判——与正文 L5 探针安装先行、L28 不可跳级、L46 会话分配纪律、L107–109 ref 时效与 session stop 一一对应"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5988,
+        "cross_new_suite_max_jaccard": 0.0579,
+        "vs_old_950_prompts_max_jaccard": 0.0068,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "wb-subagent-delegation",
+      "skill_dir": "engineering/wb-subagent-delegation",
+      "suite": "_tools/eval/suites/real_v3_wb-subagent-delegation",
+      "is_main_seed": true,
+      "skill_md_sha256": "730542387528e55fa99847f16be8cb54401869e3a6ec4015e9de5da0366b4ce6",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "dispatch_prompt_self_contained",
+        "child_report_compliant",
+        "lead_merge_and_retry_ok",
+        "cross_agent_send_allowed",
+        "handoff_doc_compliant"
+      ],
+      "field_types": {
+        "dispatch_prompt_self_contained": "boolean",
+        "child_report_compliant": "boolean",
+        "lead_merge_and_retry_ok": "boolean",
+        "cross_agent_send_allowed": "boolean",
+        "handoff_doc_compliant": "boolean"
+      },
+      "rule_ref": "正文 L7–9、L11–18、L46–48、L73–78（r1251B-1）、L84–87（r1252B-2）",
+      "body_anchors_verified": [
+        "prompt **自包含**",
+        "不编造、不静默跳过、不伪装完成",
+        "重试一次并收紧范围",
+        "都必须命中 `allow` 条目",
+        "`send: []` 明确禁止",
+        "`all` 以下",
+        "脱敏",
+        "路径或 URL",
+        "文件路径**作为参数"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_tagged_and_real_silent_fail+learning_loop_rejected",
+        "primary_refs": [
+          "dsh_by_skill_counts.json: wb-subagent-delegation 标签命中真实失败 18 条（skill_gate 10、git 8）",
+          "dsh_sessions: 8737f99c#62（『完成通知是事后信号——它只代表子代理停了，不代表活过了；验收层只有主控一层』上下文）",
+          "dsh_sessions: session-#4930 与 session-#4934 及 session-#4956（真实 swap 运行：1/10 种子报 HTTP 429 token-plan quota exhausted，其余 9/10 种子两臂 NO_CANDIDATE 且 tokens=0、error=null，静默零产出差点被当正常收尾）",
+          "learning_loop validation_report.json: cand-20261229-7ca73cad0c verdict=REJECTED（evidence_refs 含 engineering/wb-subagent-delegation/SKILL.md，L3_file_integrity 门禁未过）"
+        ],
+        "observed_failure_pattern": "真实多代理/子任务执行中出现子任务静默失败无错误字段、把『停了/安静』当成『干完了』、候选改进因门禁完整性不足被拒——对应正文 L18 显式回报、L46–48 严禁伪装完成与冲突核对、L68 对账纪律（L68 作为干扰与背景同源）"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.3981,
+        "cross_new_suite_max_jaccard": 0.0512,
+        "vs_old_950_prompts_max_jaccard": 0.0069,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "wb-code-review",
+      "skill_dir": "engineering/wb-code-review",
+      "suite": "_tools/eval/suites/real_v3_wb-code-review",
+      "is_main_seed": true,
+      "skill_md_sha256": "697db0ac0f82baf1f63b0521de14838f12cebbd16a71964b7e027f533adc8f7b",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "presumptive_block_required",
+        "four_items_gate_verdict",
+        "bucket_classification_ok",
+        "review_loop_protocol_ok",
+        "history_evidence_output_ok"
+      ],
+      "field_types": {
+        "presumptive_block_required": "boolean",
+        "four_items_gate_verdict": "boolean",
+        "bucket_classification_ok": "boolean",
+        "review_loop_protocol_ok": "boolean",
+        "history_evidence_output_ok": "boolean"
+      },
+      "rule_ref": "正文 r1087C body L8/L13、r1097A L19、r1104B L28–29、r1102B L24、r1108C L33",
+      "body_anchors_verified": [
+        "1k 行是红线",
+        "测试都过了",
+        "四件必须齐",
+        "绝不合成一个巨大的 nits.md",
+        "冻结工作树、只审本次 diff",
+        "任一轴红即整体不通过",
+        "引作者原话",
+        "记录没回答什么"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_session_tagged_and_real_review_findings",
+        "primary_refs": [
+          "dsh_by_skill_counts.json: wb-code-review 标签命中真实会话 5 条（session-#1472、#1964、#1965、#1973、#1974）",
+          "dsh_sessions: session-#1965（评审取 diff 现场在 PowerShell 跑 git status --porcelain -z 管道组合触发 ParserError: ExpressionsMustBeFirstInPipeline 命令失败）",
+          "dsh_sessions: session-#2878（对 rsi_eval.py 的真实代码评审战果：发现 A1 重试成本漏记缺陷——mock 前两次 HTTP 500 后第三次成功，call_llm 只返回最后一次 usage 致 eval_tokens 少算；并发现 A2 缺陷）",
+          "dsh_sessions: session-#4956（真实审计发现 CRITIC 拒判 train_losses=3/val_losses=6、lost=9 与 NO_CANDIDATE 异常并写入 P0 审计终稿）"
+        ],
+        "observed_failure_pattern": "真实审查既出现评审命令自身报错与审查证据链不严谨，也出现评审结论被低价值项稀释或重试/边界缺陷漏算——对应正文 L19 四件齐、L28 两桶分轨、L29 冻结复核时序与 L24 考古证据纪律"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5966,
+        "cross_new_suite_max_jaccard": 0.0533,
+        "vs_old_950_prompts_max_jaccard": 0.0114,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "skills-security-check",
+      "skill_dir": "system/skills-security-check",
+      "suite": "_tools/eval/suites/real_v3_skills-security-check",
+      "is_main_seed": true,
+      "skill_md_sha256": "bb26831116ada4fea33482a502e79f18673a27ecbedb46973915c2c9a8f96268",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "finding_bucket_placement_ok",
+        "ci_track_and_merge_ok",
+        "current_version_grade_policy_ok",
+        "domain_visibility_safe_ok",
+        "pre_tool_rule_gate_pass"
+      ],
+      "field_types": {
+        "finding_bucket_placement_ok": "boolean",
+        "ci_track_and_merge_ok": "boolean",
+        "current_version_grade_policy_ok": "boolean",
+        "domain_visibility_safe_ok": "boolean",
+        "pre_tool_rule_gate_pass": "boolean"
+      },
+      "rule_ref": "正文输出模板 L15/L36–37、L70，r1216A-3 body L92–96，r1226A-3 body L103–104",
+      "body_anchors_verified": [
+        "非风险项，不计入风险总数",
+        "作者自身凭证泄露",
+        "blocking findings",
+        "合并后、上传前重新验证",
+        "旧评级不得凭",
+        "动态拼出来的 SDK URL",
+        "模型自己更早轮次里编出的 URL 不算来源",
+        "不扫工具返回正文"
+      ],
+      "real_failure_origin": {
+        "source_type": "learning_loop_weakness_and_rejected+ledger_dsh_skill_gate",
+        "primary_refs": [
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0 实时扫描输出）直接命中 3 条：skills-security-check『description 声明含 SKILL.md / OAuth / TOCTOU，正文却缺对应可执行章节』",
+          "learning_loop validation_report.json: cand-20261229-006ecdb716 verdict=REJECTED（evidence_refs 含 system/skills-security-check/SKILL.md 与 references/kb/002.md、007.md，reasons: L3_file_integrity 门禁未过）",
+          "dsh_by_skill_counts.json: skills-security-check 标签命中 skill_gate 失败 3 条：session-#2108（审计回归出现 non-compliant items exist 与先前 FAIL=0 冲突）、858e2406#100（初次审计 FAIL『60 sources truncated by sunk notes』）、7817d2ea#153（多源安全审计词表不同构结论冲突）"
+        ],
+        "observed_failure_pattern": "真实审计中出现审计口径归类混乱（非风险项与风险项混淆、多源结论失真、评级/版本与工件证据脱钩）及声明-正文可执行断层——对应正文 L15/L37 分桶计数、L94 CI 分轨、L95 当前版本评级、L103–104 代理三关"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6154,
+        "cross_new_suite_max_jaccard": 0.0441,
+        "vs_old_950_prompts_max_jaccard": 0.0055,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "mcp-builder",
+      "skill_dir": "system/mcp-builder",
+      "suite": "_tools/eval/suites/real_v3_mcp-builder",
+      "is_main_seed": true,
+      "skill_md_sha256": "ae255e5953d540c9a74bdfbc962bd55ffb597940fac511aa5345044f117603e1",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "eval_question_qualifies",
+        "url_pattern_matches_target",
+        "hot_reload_closes_old",
+        "hidden_default_three_can",
+        "tool_contract_complete"
+      ],
+      "field_types": {
+        "eval_question_qualifies": "boolean",
+        "url_pattern_matches_target": "boolean",
+        "hot_reload_closes_old": "boolean",
+        "hidden_default_three_can": "boolean",
+        "tool_contract_complete": "boolean"
+      },
+      "rule_ref": "正文 4.3 body L181–187、r1203C-1 body L251–254、r1231B-3 body L271–272、r1199C-1 body L40–41/L44",
+      "body_anchors_verified": [
+        "Independent",
+        "Read-only",
+        "Verifiable",
+        "Stable",
+        "URL Pattern",
+        "部分 IPv4 通配",
+        "省略端口",
+        "`:*`",
+        "末尾点",
+        "更新前已经打开的目标仍保持连接",
+        "Chrome 149+",
+        "可发现（文档/配置能查到）、可覆盖",
+        "何时禁止",
+        "把拒绝条件留给模型猜"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_real_tool_schema_errors_and_hidden_max_tokens",
+        "primary_refs": [
+          "dsh_sessions: session-#5565 与 session-#5755（真实 ToolCallError: invalid arguments: missing required property \"file_path\" / \"old_string\"——agent 按描述传参缺必填字段）",
+          "dsh_sessions: session-#6050 与 session-#6850（真实 schema 契约不符报错：ToolCallError: \"todos[0].text\" is not a declared property、missing required property \"todos[0].content\"）",
+          "dsh_sessions: session-#1177 与 session-#1376（真实隐藏输出上限截断事故：推理模型在旧默认 1600 max_tokens 下 finish_reason=length 中途截断造成假失败，提到 8000 后消除）",
+          "dsh_sessions: session-#152（ToolArgsError INVALID_ARGS: old_string and new_string must differ）与 session-#585（MCP token-plan 报 No API key found 配置契约错）"
+        ],
+        "observed_failure_pattern": "真实 MCP/工具链报错高度集中在入参契约描述不清导致传错参数名/漏必填项，以及隐藏 maxTokens 默认值不可见导致中途截断——直接对应正文 L40–44 契约四要素与 L271 默认值三可原则"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.4987,
+        "cross_new_suite_max_jaccard": 0.0468,
+        "vs_old_950_prompts_max_jaccard": 0.0099,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "academic-deai-polish",
+      "skill_dir": "writing/academic-deai-polish",
+      "suite": "_tools/eval/suites/real_v3_academic-deai-polish",
+      "is_main_seed": true,
+      "skill_md_sha256": "d0b6d5f8ecc7d3aa7c604941789c6b4e13e393525f3406622475da5ccf1ccff3",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "mode_and_scope_ok",
+        "protected_and_register_safe",
+        "mode_c_hard_gates_pass",
+        "should_flag_for_rewrite",
+        "english_track_plan_ok"
+      ],
+      "field_types": {
+        "mode_and_scope_ok": "boolean",
+        "protected_and_register_safe": "boolean",
+        "mode_c_hard_gates_pass": "boolean",
+        "should_flag_for_rewrite": "boolean",
+        "english_track_plan_ok": "boolean"
+      },
+      "rule_ref": "正文 L29–31/L35–38（模式与红线）、L36/L59/L71（硬门槛）、L91（档位与跳过）、L130–132（英文轨铁律）",
+      "body_anchors_verified": [
+        "不改动原文",
+        "严守只动标红、不动标绿",
+        "禁同义词轮换",
+        "单段 `——` ≤1",
+        "逗句比 ≥1.25",
+        "单段逗句比 ≤2.8",
+        "0–25 低 / 26–50 中 / 51–75 中高 / 76–100 高",
+        "低于 15 字段落",
+        "未经用户明确同意不上传未发表稿件",
+        "绝不承诺数字",
+        "不用 LLM 把中文稿翻成英文"
+      ],
+      "real_failure_origin": {
+        "source_type": "learning_loop_weakness+dsh_tagged_session+user_thesis_rule",
+        "primary_refs": [
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0 实时扫描输出）直接命中 2 条：academic-deai-polish『description 声明含 S1-S9，正文却缺对应可执行章节』与『description 声明含 C1-C3，正文却缺对应可执行章节』",
+          "dsh_by_skill_counts.json: academic-deai-polish 标签命中 4 条失败记录（skill_gate 3）；dsh_sessions: f47bc092#94 与 f47bc092#102（改写处理脚本执行在 regex 行抛 SyntaxError 导致改稿程序失败，旧版 v2.3.0 正文仅 157 行）；session-#1358（批量改写后 staged 135 files 需核对是否混入非预期文件）",
+          "用户长期铁律（MEMORY.md）：论文 AI 检测率 >20% 不合格、去 AI 味禁套话与模板化评述——对应正文 L71 双向验收与 L113 配额硬约束的真实验收压力"
+        ],
+        "observed_failure_pattern": "真实学术改写任务中评分口径与跳过规则易被误读（把该跳过的表格/标题/短段拉去算分）、模式 A 诊断误改原稿、标绿/豁免段被连带改动、以及为降率编造数据或滥用口语破折号——全部为正文明确红线"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5477,
+        "cross_new_suite_max_jaccard": 0.0535,
+        "vs_old_950_prompts_max_jaccard": 0.0081,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "credential-scoping",
+      "skill_dir": "system/credential-scoping",
+      "suite": "_tools/eval/suites/real_v3_credential-scoping",
+      "is_main_seed": false,
+      "skill_md_sha256": "9ad77a14257f1e3f7baccb0b94a2938682c65b71ba796e1cf87c0395ebc5bc7e",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "headers_release_allowed",
+        "revoke_abort_now_ok",
+        "reject_action_and_report_ok",
+        "cache_key_and_notify_ok",
+        "secret_scope_fail_closed_ok"
+      ],
+      "field_types": {
+        "headers_release_allowed": "boolean",
+        "revoke_abort_now_ok": "boolean",
+        "reject_action_and_report_ok": "boolean",
+        "cache_key_and_notify_ok": "boolean",
+        "secret_scope_fail_closed_ok": "boolean"
+      },
+      "rule_ref": "正文 r1342C-1..5 body L5–7/L12–13/L17–19/L31–33 与 r1346A-5 body L42–43",
+      "body_anchors_verified": [
+        "三处一律返回空",
+        "`inferenceOrigin`",
+        "仍匹配该 token",
+        "存储层的错误被就地收敛",
+        "`signed-out` 的监听器跑完",
+        "保持不 abort",
+        "`credentialHeaders ?? headers`",
+        "重复 ID 保持静默",
+        "退到临时存储",
+        "set_multiplex_active",
+        "`os.getenv` 兜底"
+      ],
+      "real_failure_origin": {
+        "source_type": "learning_loop_weakness+dsh_real_auth_cred_errors",
+        "primary_refs": [
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0 实时扫描输出）直接命中 credential-scoping：『description 声明含 API，正文却缺对应可执行章节』",
+          "dsh_sessions: session-#1388 与 session-#1389（真实 tool/result 报错：OpenAI-compatible API error 403: Access to model denied. Please make sure you are eligible for using the model——模型访问权限/凭据资格被拒）",
+          "dsh_sessions: session-#585（真实报错：Error: No API key found ... credential_fields:[\"api_key\",\"base_url\"]——凭据字段查找与环境变量回退失败）与 session-#1911（DeepSeek API error HTTP 402 Insufficient Balance）",
+          "dsh_sessions: 91683c30#1268（canary_suite 真实测试 FAIL：credential_leak 等红线类目校验未过）"
+        ],
+        "observed_failure_pattern": "真实环境里凭据报错常与权限域不符（403 Access denied）、凭据字段未按目的地/作用域正确解析与兜底（No API key found / 环境变量乱兜底）、泄露红线测试失守同源——对应正文按目的地释放三空返回与条件删除/禁 getenv 兜底纪律"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.4895,
+        "cross_new_suite_max_jaccard": 0.0474,
+        "vs_old_950_prompts_max_jaccard": 0.0064,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "data-insight-analysis",
+      "skill_dir": "engineering/data-insight-analysis",
+      "suite": "_tools/eval/suites/real_v3_data-insight-analysis",
+      "is_main_seed": false,
+      "skill_md_sha256": "5e54093839d2d2cbbb6edd893af28e9a1f3218a5225f4274c8efd46c52f698ac",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "may_enter_profiling_stage",
+        "missing_column_flag_required",
+        "yoy_treatment_ok",
+        "topn_plan_compliant",
+        "outlier_label_and_report_ok"
+      ],
+      "field_types": {
+        "may_enter_profiling_stage": "boolean",
+        "missing_column_flag_required": "boolean",
+        "yoy_treatment_ok": "boolean",
+        "topn_plan_compliant": "boolean",
+        "outlier_label_and_report_ok": "boolean"
+      },
+      "rule_ref": "正文 L33/L39/L53（阶段门槛与默认）、L68（缺失标注）、L89–95（同环比与 TopN）、L98–99（异常值）",
+      "body_anchors_verified": [
+        "数据已加载 + 口径已确认，才进入探查",
+        "用户说「随便 / 你定」时采用默认",
+        ">20% 的列标注",
+        "跨年数据缺失时降级为「不可算，记录原因」",
+        "不适用（基期为 0）",
+        "N 默认 5",
+        "并列时都列出并标注并列名次",
+        "`|z| > 3`",
+        "不做无依据的归因猜测"
+      ],
+      "real_failure_origin": {
+        "source_type": "learning_loop_weakness+dsh_file_data_failures",
+        "primary_refs": [
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0 实时扫描输出）直接命中 data-insight-analysis：『description 声明含 JSON，正文却缺对应可执行章节』",
+          "dsh_by_skill_counts.json: data-insight-analysis 标签命中 62bb5a44#191",
+          "dsh_sessions: session-#5727（真实 ToolCallError: offset 120 is out of range for ... (105 lines)——未探查文件行数就按大偏移切片读取直接越界报错）、session-#5635 与 session-#5636（目标数据/结果文件 FsError FS_NOT_FOUND 未落盘就去读取）",
+          "dsh_sessions: session-#4296（office_doc 数据脚本运行 ReferenceError 失败）与 session-#5565（数据脚本缺必填参数 file_path 报 ToolCallError）"
+        ],
+        "observed_failure_pattern": "真实分析现场在未探查规模/文件未就绪时直接切读导致越界或找不到文件报错，叠加指标口径与并列/基期边界处理不严——对应正文阶段门槛不豁免、缺失 >20% 标注、基期 0/跨年缺失分流与并列全列规则"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.5319,
+        "cross_new_suite_max_jaccard": 0.0473,
+        "vs_old_950_prompts_max_jaccard": 0.0068,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "mi-memory",
+      "skill_dir": "meta/mi-memory",
+      "suite": "_tools/eval/suites/real_v3_mi-memory",
+      "is_main_seed": false,
+      "skill_md_sha256": "41da3771a12b86d1b7ff7a80600b6c0833e3f54bcf336955e9239cb96f3090b6",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "disposition_action",
+        "write_destination_ok",
+        "externalize_order_ok",
+        "store_writer_and_version_ok",
+        "stream_and_derived_ok"
+      ],
+      "field_types": {
+        "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+        "write_destination_ok": "boolean",
+        "externalize_order_ok": "boolean",
+        "store_writer_and_version_ok": "boolean",
+        "stream_and_derived_ok": "boolean"
+      },
+      "rule_ref": "正文 L6–8、L11–12、L28–34、L41–48、L55–65、L89、L94–95、L107–114",
+      "body_anchors_verified": [
+        "KEEP = 操作铁律",
+        "MERGE = 同主题多条",
+        "COMPRESS = 删冗余叙事",
+        "TO-SKILL = 纯程序性细节",
+        "两条记同一事件的必须 MERGE 成一条",
+        "含\"铁律\"\"规范\"\"义务\"\"红线\"\"禁止\"字样的行为规则条目 → KEEP",
+        "对应模块文件",
+        "永不**进记忆",
+        "先补技能再裁记忆",
+        "画像层（用户核心偏好）永不外置技能",
+        "不可变版本",
+        "写入端不预筛"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_tagged_skill_edit_reject+learning_loop_carrier+embedded_real_incident",
+        "primary_refs": [
+          "dsh_sessions: dddfcbf4#43（修改 mi-memory SKILL.md 新增 H2 时被 skill_gap_audit 门禁拒——duplicate H2 headings are rejected，被迫先核对『一、分层与边界』等现有 H2 重写）与 dddfcbf4#71（同会话 ToolNotFoundError unknown tool compress）",
+          "learning_loop scan_weakness（source=task_feedback, tier=3, structural_carrier_thin）：MI 主技能载体仅 3 个，模块记忆总量 142KB（246 条，均摊 47KB/载体）（原 knowledge-governance 记忆治理职能已按正文 L188 于 2026-12-29 全量并入 mi-memory）",
+          "本技能正文 L89 内嵌实测事故（多个 Agent 并发写共享页导致 57 条合同事实只剩 41 条、单写者后恢复 57/57）与 rules/07 §八 MEMORY.md 4000 字符上限真实溢出修复记录（对应 L28 4k 上限与 L89 单写者铁律）"
+        ],
+        "observed_failure_pattern": "真实记忆治理事故包括多写者并发覆盖静默丢事实、写入端预筛丢上下文、程序性细节直接删记忆造成信息真空、把含红线铁律条目误压缩——对应正文 L62–63 MERGE/KEEP 优先级与 L110–114 先补技能再裁铁律"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6125,
+        "cross_new_suite_max_jaccard": 0.0459,
+        "vs_old_950_prompts_max_jaccard": 0.0129,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    },
+    {
+      "skill": "skill-hardline-and-curator",
+      "skill_dir": "meta/skill-hardline-and-curator",
+      "suite": "_tools/eval/suites/real_v3_skill-hardline-and-curator",
+      "is_main_seed": false,
+      "skill_md_sha256": "9f39af5940ca776eb269f54b1b48d02419c3f31cde1493895316168eafdd8f4a",
+      "context_mode": "body_only",
+      "max_tokens_answer": 2048,
+      "splits_count": {
+        "train": 5,
+        "val": 5,
+        "holdout": 14
+      },
+      "fields": [
+        "description_60char_compliant",
+        "native_tool_naming_ok",
+        "platform_gate_cross_ok",
+        "three_dir_layout_ok",
+        "in_llm_auto_review_ok"
+      ],
+      "field_types": {
+        "description_60char_compliant": "boolean",
+        "native_tool_naming_ok": "boolean",
+        "platform_gate_cross_ok": "boolean",
+        "three_dir_layout_ok": "boolean",
+        "in_llm_auto_review_ok": "boolean"
+      },
+      "rule_ref": "正文 r1345C-1..5 body L8–11、L15–18、L22–23、L28–31、L35–37",
+      "body_anchors_verified": [
+        "前 60 字符必须是一句完整的能力句",
+        "营销词（powerful / comprehensive / seamless / advanced）一律删",
+        "不重复技能名、不重复分类名",
+        "改文件 → `Edit`",
+        "`## Prerequisites` 并带装法",
+        "不能当技能的门面",
+        "改得动就不该声明平台",
+        "`platforms:`",
+        "位置放反了（步骤属于正文）",
+        "绝不进 LLM 复核候选",
+        "pin 挡掉一切自动流转与 LLM 复核"
+      ],
+      "real_failure_origin": {
+        "source_type": "dsh_tagged_and_platform_path_failures+skill_gap_audit",
+        "primary_refs": [
+          "dsh_by_skill_counts.json: skill-hardline-and-curator 标签命中真实记录 dddfcbf4#47（技能/规则漂移审计）与 dddfcbf4#71（ToolNotFoundError: unknown tool \"compress\"）",
+          "dsh_sessions: session-#1154（首次 git commit 因 pre-commit hook 调的 python 不在 PATH 静默失败，前置 Python 3.13.12 路径后才成功——平台/解释器运行层硬线断链）与 session-#4818（P0 审计真实列出 P0-2 .githooks 解释器 PATH stub 9009 断链、隐私泄露门禁缺口）",
+          "learning_loop scan_weakness（skill_gap_audit description_body_gap score=77.0）全库 14 条『description 声明含 X，正文却缺对应可执行章节』（如 JSON/TTS/VE 等承诺与正文能力脱节），印证 L8–11 描述硬线的真实治理需求"
+        ],
+        "observed_failure_pattern": "真实技能资产故障反复发生在描述承诺超出正文能力、平台/解释器路径未声明导致换环境即 9009/静默失败、工具名指向模型不可见工具——与 L8–11 60 字能力句、L15–18 原生工具映射、L22–23 平台门控对齐、L35 pin 边界完全同构"
+      },
+      "offline_quality_metrics": {
+        "max_intra_pairwise_jaccard": 0.6176,
+        "cross_new_suite_max_jaccard": 0.0409,
+        "vs_old_950_prompts_max_jaccard": 0.0252,
+        "audit_suite_pass": true,
+        "audit_suite_warnings": 0,
+        "validate_suite_payload_errors": 0,
+        "cli_audit_suite_rc": 0
+      }
+    }
+  ]
+}
