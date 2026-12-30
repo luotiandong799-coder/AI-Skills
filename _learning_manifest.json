@@ -1,0 +1,25 @@
+{
+ "run_id": "730e177d-d19f-4eed-94a1-d754e482486f",
+ "insight_id": "ins-8c3d5b71f0a2",
+ "insight_count": 1,
+ "base_commit_sha": "4f84be242aca10d045c81362a5044a9ef403e124",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "windows-agent-workstation：上游 v1.1.0 把 Python 脚本换成 Rust baw CLI，命令归属闸门与基线证据链",
+ "evidence_refs": [
+  "https://github.com/ziqingziqing/better-ai-windows/blob/main/CHANGELOG.md",
+  "https://github.com/ziqingziqing/better-ai-windows/blob/main/src/main.rs",
+  "https://github.com/ziqingziqing/better-ai-windows/blob/main/bootstrap.ps1",
+  "https://github.com/doc-detective/doc-detective/blob/main/README.md",
+  "system/windows-agent-workstation/SKILL.md"
+ ],
+ "evidence_text": "GitHub 上游 CHANGELOG v1.1.0（2026-12-19，Rust core — no Python required）Removed 段逐字写明 scripts/doctor.py、scripts/privacy-gate.py、scripts/modules/05-zone-tree.py、scripts/modules/07-agent-sync.py 被删除（replaced by Rust code + tests）；实测仓库 scripts/modules 只剩 01/02/03/04/06 五个 ps1，scripts/ 下只有 modules/，CLI 变成 src/main.rs 里的 baw 单二进制（doctor/zone/agent-sync/privacy-gate 四个子命令），bootstrap.ps1 只负责找或 cargo build baw.exe 再转派模块。本技能 1.2.3 的六步流程仍写 python scripts/doctor.py --save-before、python scripts/modules/07-agent-sync.py sync、python scripts/doctor.py --save-after --report，照抄必 FileNotFoundError，save-before 基线与 save-after 报告同时拿不到，验收只剩口头声明。",
+ "root_cause": "技能正文把「上游某版本的实现形态」当成常量写死，且没有区分本包自带文件与上游文件；上游同日换成 Rust CLI 后，正文里的命令指向已删除路径，而这类失效不会报错到人眼前——命令看起来合理，缺的是执行前的存在性校验与证据落点约束，于是基线/验收静默消失。",
+ "proposed_solution": "在 windows-agent-workstation 正文加「三·A 命令归属闸门」：①每条命令标 [本包]/[上游] 并只在仓库根执行上游命令；②Test-Path/Get-Command baw/baw --version 三查不过即停，不猜路径、不拿别家 doctor 冒当基线；③ps1 用 -DryRun、baw 子命令用 --dry-run，形态不许混；④只认 --state-dir 下的 before/after json 与 --report 产物；⑤没 save-before 不许动模块、没 save-after 不许说已验收。并把六步里的三条旧命令改成 baw doctor --save-before / baw agent-sync sync / baw doctor --save-after --report，新增 scripts/cmd_origin_check.py 做 plan 级归属审计（10 组自测 + OK/STOP）。",
+ "test_command": [
+  "python3",
+  "system/windows-agent-workstation/scripts/cmd_origin_check.py",
+  "--self-test"
+ ]
+}

@@ -3,7 +3,7 @@ name: windows-agent-workstation
 display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
 description: 为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 computer-use-windows / powershell-windows-cli）。
-version: 1.2.3
+version: 1.2.4
 agent_created: true
 module: OI
 modules: OI,SI
@@ -44,12 +44,24 @@ modules: OI,SI
 
 ## 三、标准流程（只读先行，六步）
 
-1. **只读体检**：`powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -DoctorOnly`（识别真 Python，排除 `WindowsApps\python.exe` 占位 stub）。缺真 Python 时先问用户再装：`winget install --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements`。
-2. **存基线**：`python scripts/doctor.py --save-before`。
+1. **只读体检**：`powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 -DoctorOnly`（自动找 `baw.exe`：仓库根 → `target\release` → PATH，找不到但有 Rust 就 `cargo build --release`；仍要排除 `WindowsApps\python.exe` 占位 stub）。baw 与 Rust 都缺时先问用户：从 Releases 取 `baw.exe` 放仓库根，或 `winget install --id Rustlang.Rustup`。
+2. **存基线**：`baw doctor --save-before`。
 3. **问一句偏好再动手**：启用哪些模块（默认 cli/search/os-unlock/mac-feel/zones/agent-sync，privacy 可选）、目标盘、zone 模式（默认 register-only）。
 4. **先 `-DryRun` 再执行** 01→06 中用户点名的模块（模块 03 只写用户级 profile 和生成管理员脚本，不改 HKLM）。
-5. **同步代理规则**：`python scripts/modules/07-agent-sync.py sync`；Windsurf / Cline / 其他工具不在自动检测里，按各工具规则文件路径传 `--custom-file <path>`（Cursor 用 `--workspace <path>`）。
-6. **验收**：`python scripts/doctor.py --save-after --report "$env:USERPROFILE\Desktop\Better-AI-Windows-Report.md"`，向用户分开说「已验证生效」与「还在 `run-admin-unlock.ps1` 里等管理员执行」。
+5. **同步代理规则**：`baw agent-sync sync`（先 `--dry-run` 看将改哪些文件）；Windsurf / Cline / 其他工具不在自动检测里，按各工具规则文件路径传 `--custom-file <path>`（Cursor 用 `--workspace <path>`）。
+6. **验收**：`baw doctor --save-after --report "$env:USERPROFILE\Desktop\Better-AI-Windows-Report.md"`，向用户分开说「已验证生效」与「还在 `run-admin-unlock.ps1` 里等管理员执行」。
+
+## 三·A · 命令归属闸门：`baw` 是当前唯一 CLI 入口，先证存在再执行
+
+> 来源（2026-12-30 实拉 GitHub `ziqingziqing/better-ai-windows` 的 `CHANGELOG.md` v1.1.0，"Rust core — no Python required"）：`scripts/doctor.py`、`scripts/privacy-gate.py`、`scripts/modules/05-zone-tree.py`、`scripts/modules/07-agent-sync.py` 已进 **Removed**（"replaced by Rust code + tests"），四个 Python 脚本并成单个 `baw.exe`（`doctor` / `zone` / `agent-sync` / `privacy-gate`）；`scripts/modules` 现只剩 01/02/03/04/06 五个 ps1。本技能 1.2.3 的 `python scripts/doctor.py --save-before`、`python scripts/modules/07-agent-sync.py sync` 现在照抄必 `FileNotFoundError`——基线 `before.json` 与验收报告一起消失，"已配置"就再也没有凭据。
+
+1. **归属先分**：`[本包]` 只有 `scripts/gapcheck.ps1`；`bootstrap.ps1`、`scripts/modules/*.ps1`、`baw` 全是 `[上游]`，须在 clone 出的仓库根（`git clone https://github.com/ziqingziqing/better-ai-windows.git`）下跑，禁在本技能包目录里跑。
+2. **三查不过即停**：`Test-Path <脚本>`、`Get-Command baw`、`baw --version` 任一为空，只报缺什么就停；不许猜路径（把上游那条改成相对当前目录的短路径照样跑），也不许拿别家 doctor 冒当基线。
+3. **形态别混**：ps1 模块用 `-DryRun`；`baw zone init --mode register-only --dry-run` 与 `baw agent-sync sync --dry-run` 用 `--dry-run`，把 `-DryRun` 递给 `baw` 会被当未知参数直接退出。
+4. **只认状态目录**：`baw` 把 before/after 两份 json 与 `backups` 写进 `--state-dir`（默认 `%USERPROFILE%\.better-ai-windows`）；验收只认 `--report` 生成的 md 加同目录两份 json，自己另存目录不算证据。
+5. **退出条件**：没跑出 `--save-before` 不许动 01→06；没生成 `--save-after` 报告不许说"已验收"，只能说"已配置，未验收"，并附 `baw doctor --json` 原文作为唯一凭证。
+
+复核：`python3` 跑 `system/windows-agent-workstation/scripts/cmd_origin_check.py`，参数 `--plan plan.json`（每步声明 origin/ref/run_dir/dry_run_flag），出 `OK` 或 `STOP`。提升层：工具（入口形态随上游版本走，不留死命令）／工作流（证存在→dry-run→执行→留证）。
 
 ## 四、查缺补漏（我们核查后补的，上游没做）
 
@@ -87,7 +99,7 @@ modules: OI,SI
 
 ## 六、在本机执行时的注意
 
-- 先跑只读（`gapcheck.ps1`、`doctor.py --save-before`），把缺口讲清楚，**等用户确认要动哪几项**再写系统。
+- 先跑只读（`gapcheck.ps1`、`baw doctor --save-before`），把缺口讲清楚，**等用户确认要动哪几项**再写系统。
 - 需要管理员的部分只生成脚本或给命令，**不代跑 UAC**；改 HKLM 遥测 / 服务 / 计划任务前单独说明影响，公司设备先问 IT。
 - 每条结论标证据等级：官方文档（微软 Learn / 项目文档）＞次级来源（社区 / Q&A）＞上游自述（未复现）。没核到的写「未核实」，不补想象。
 - 细节证据、文件哈希、Issue 原文、官方链接与补齐命令见 `references/knowledge-base.md`。
@@ -100,7 +112,7 @@ modules: OI,SI
 - **判据**：先看 `reason` 归类 → 再决定"减负载 / 查泄漏 / 加机器" → 复现前先备好 core 与诊断包，别等崩了再补。
 - **提升层**：工具（reason 字段、heap profile、core dump）／工作流（告警→归类→复现准备→复现后取证）／可复用 Skill（"崩溃类型先于修法"的分诊表）。
 
-## r1551B-1 · Windows 侧"开机就起"要过三道门：计划任务提权、WSL 保活、端口转发会随 IP 失效（来源：docs.openclaw.ai `platforms/windows`，16,050 B，2026-12-23 r1551B 一手实拉；逐串命中 `Boot start needs elevation` / `It can start before login without a stored password, but then has no Windows network credentials or access to encrypted files` / `Use dbus-launch true, not /bin/true` / `stops the distro 15-20 seconds after the last client exits` / `Use /ru "$env:USERNAME", not /ru SYSTEM, which cannot see per-user distros` / `sudo loginctl enable-linger "$(whoami)"` / `Run this again if the WSL IP changes after a restart` / `Use listenaddress=127.0.0.1 for local-only access`）
+## r1551B-1 · Windows 侧"开机就起"要过三道门：计划任务提权、WSL 保活、端口转发会随 IP 失效（来源：docs.openclaw.ai `platforms/windows`，16,050 B，2026-12-23 r1551B 一手实拉；逐串命中 `Boot start needs elevation` / `It can start before login without a stored password, but then it has no Windows network credentials or access to encrypted files` / `Use dbus-launch true, not /bin/true` / `stops the distro 15-20 seconds after the last client exits` / `Use /ru "$env:USERNAME", not /ru SYSTEM, which cannot see per-user distros` / `sudo loginctl enable-linger "$(whoami)"` / `Run this again if the WSL IP changes after a restart` / `Use listenaddress=127.0.0.1 for local-only access`）
 - **★开机启动=三条独立前提**：①计划任务要在**提权终端**下以目标服务用户安装，否则只在你登录后才起；②无密码任务能开机起，但**拿不到 Windows 网络凭据、开不了加密文件**——需要这些就必须改成带密码任务；③重装会保留该任务的账户与设置。
 - **★WSL 里的服务要"linger + 活着的进程"**：`loginctl enable-linger` 让用户级 systemd 常驻，但 WSL 2.6.1.0+ 会在**最后一个客户端退出 15–20 秒后关掉发行版**，所以开机项要写成 `wsl.exe -d <发行版> --exec dbus-launch true`（`/bin/true` 无效），且 `/ru` 必须是当前用户——`SYSTEM` 看不见 per-user 发行版。
 - **★把 WSL 服务暴露到局域网：转发会过期**：用 `wsl -d <发行版> -- hostname -I` 取当前 IP 再 `netsh interface portproxy add v4tov4`，**重启后 IP 变了必须重加**；只给本机用就 `listenaddress=127.0.0.1`；远端节点要的是可达地址，不能填 `127.0.0.1`。
