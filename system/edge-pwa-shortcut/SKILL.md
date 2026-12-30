@@ -1,9 +1,9 @@
 ---
 name: edge-pwa-shortcut
-description: 用脚本把任意网站做成 Edge 独立窗口 App（--app= 加独立 user-data-dir 避单实例吞并，Python+pywin32 建 .lnk）。适用：批量给网站建桌面/开始菜单独立图标。不适用：需要原生商店版通知/自启开关的正式安装（直接用 Edge 菜单安装）。
+description: 用脚本把任意网站做成 Edge 独立窗口 App（--app= 加独立 user-data-dir 避单实例吞并，Python+pywin32 建 .lnk）。适用：批量给网站建桌面/开始菜单独立图标。不适用：需要原生商店版通知/自启开关的正式安装（直接用 Edge 菜单安装）。目录取自 Known Folder 并回读 .lnk。
 module: OI
 modules: OI,PI
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Edge 独立窗口快捷方式（脚本版 PWA）
@@ -115,6 +115,18 @@ Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
 - Windows 应用列表 / 设置里看不到这个应用
 
 如果需要这些，还是走 Edge 右上角 `...` → `将此站点安装为应用`，3 秒搞定。
+
+## 落地目录闸门（建前解析 Known Folder，建后回读 .lnk）
+
+来源：MS Learn `knownfolderid` 原文 `these paths might not match ... because of ... later folder redirection`；`redirect-known-folders` 原文 `the user then sees an empty desktop`。
+
+- 机理：`expanduser("~")+"Desktop"` 只是 Default Path；KFM 重定向后 lnk 写进旧位仍 `Save()` 成功，真实桌面却空（假成功）。
+- ★① 目录只从 Known Folder 取：`shell.SHGetKnownFolderPath(shell.FOLDERID_Desktop)`，开始菜单 `FOLDERID_Programs`，禁拼 `~` 路径。
+- ★② 取回失败即停（KNOWN_FOLDER_UNRESOLVED），不落盘，改走 Edge 菜单安装。
+- ★③ lnk 父目录须等于解析值（normcase），否则 HARDCODE_DIVERGED。
+- ★④ 解析出 `OneDrive\` 属正常：照写并 stdout 提示一行。
+- ★⑤ 建后回读 `TargetPath` 与 `--app=`/`--user-data-dir=`，不符即 LNK_UNVERIFIED。
+- 复核：`scripts/lnk_plan_check.py`；库内 `SHGetKnownFolder` 0 命中。→ 提升层：工具／工作流。
 
 ## 验证清单
 
