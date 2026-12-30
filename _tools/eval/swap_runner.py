@@ -1613,7 +1613,8 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         "seed_id": seed["seed_id"], "arm": arm, "improver_version": arm,
         "config_hash": cfg_hash, "candidate_produced": False, "candidate_sha256": None,
         "experiment_id": None, "decision": "NOT_RUN", "rc": None, "effective": False,
-        "holdout_pass": False, "tokens": {"mutation": 0, "evaluation": 0, "total": 0},
+        "holdout_pass": False, "mutate_status": None, "visible_failures": None,
+        "tokens": {"mutation": 0, "evaluation": 0, "total": 0},
         "wall_clock_sec": 0.0, "canary_result": None, "regression_count": 0, "lost": 0,
         "protected_ok": False, "error": None, "ts": utc_now_iso(),
     }
@@ -1634,6 +1635,13 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         else:
             errors.append("mutate_invalid_json" + (f": {tail(m_err, 160)}" if m_err else ""))
         mut_tokens = _tokens_parts(m_rep.get("tokens"))
+        diag_tokens = _tokens_parts(m_rep.get("diagnosis_tokens")) if isinstance(m_rep, dict) else {"prompt": 0, "completion": 0, "total": 0}
+        if int(diag_tokens["total"]) > int(mut_tokens["total"]):
+            mut_tokens = diag_tokens
+        if isinstance(m_rep, dict):
+            rec["mutate_status"] = m_rep.get("status")
+            vf = m_rep.get("visible_failures")
+            rec["visible_failures"] = vf.get("count") if isinstance(vf, dict) else (vf if isinstance(vf, int) else None)
         if m_rep.get("experiment_id"):
             experiment_id = m_rep.get("experiment_id")
         candidate_path = m_rep.get("candidate_path") if isinstance(m_rep, dict) else None
@@ -2070,6 +2078,40 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
                 metrics[arm]["degradation_rate"] = metrics[arm]["degradation_count"] / metrics[arm]["attempted"]
     paired_ids = [sid for sid in seed_ids if (sid, "V1") in latest and (sid, "V2") in latest]
     paired_skills = {str((seed_meta.get(sid) or {}).get("skill_dir") or f"seed:{sid}") for sid in paired_ids}
+    uninformative_ids = []
+    informative_paired_ids = []
+    for sid in paired_ids:
+        r1, r2 = latest[(sid, "V1")], latest[(sid, "V2")]
+        u1 = (not r1.get("candidate_produced")) and (
+            r1.get("decision") == "NO_CANDIDATE"
+            or r1.get("mutate_status") in ("saturated_no_visible_failure", "infra_error")
+            or bool(r1.get("quota_abort"))
+        )
+        u2 = (not r2.get("candidate_produced")) and (
+            r2.get("decision") == "NO_CANDIDATE"
+            or r2.get("mutate_status") in ("saturated_no_visible_failure", "infra_error")
+            or bool(r2.get("quota_abort"))
+        )
+        if u1 and u2:
+            uninformative_ids.append(sid)
+        else:
+            informative_paired_ids.append(sid)
+    informative_paired_skills = {
+        str((seed_meta.get(sid) or {}).get("skill_dir") or f"seed:{sid}") for sid in informative_paired_ids
+    }
+    no_cand_reasons: dict[str, int] = {}
+    for arm in ARMS:
+        for r in arm_recs[arm]:
+            if r.get("decision") == "NO_CANDIDATE" or not r.get("candidate_produced"):
+                if r.get("quota_abort"):
+                    key = "quota_abort"
+                elif r.get("mutate_status"):
+                    key = str(r.get("mutate_status"))
+                elif r.get("error"):
+                    key = "error"
+                else:
+                    key = "unknown"
+                no_cand_reasons[key] = no_cand_reasons.get(key, 0) + 1
     sample_issues = []
     if v1["attempted"] < target_seeds or v2["attempted"] < target_seeds:
         sample_issues.append(f"attempted V1={v1['attempted']} V2={v2['attempted']} < target={target_seeds}")
@@ -2077,6 +2119,15 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
         sample_issues.append(f"paired independent seeds={len(paired_ids)} < target={target_seeds}")
     if len(paired_skills) < target_seeds:
         sample_issues.append(f"paired distinct skills={len(paired_skills)} < target={target_seeds}")
+    if len(informative_paired_ids) < target_seeds:
+        sample_issues.append(
+            f"informative paired seeds={len(informative_paired_ids)} < target={target_seeds} "
+            f"(uninformative_both_no_candidate={len(uninformative_ids)})"
+        )
+    if len(informative_paired_skills) < target_seeds:
+        sample_issues.append(
+            f"informative paired distinct skills={len(informative_paired_skills)} < target={target_seeds}"
+        )
 
     reasons = []
     if pipeline_errors:
@@ -2126,12 +2177,19 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
     lines.append(f"- Model: {model} / Proposer: {proposer_model}")
     lines.append(f"- Target seeds: {target_seeds}")
     lines.append(f"- Seeds considered: {len(seeds)}")
+    lines.append(f"- Informative paired seeds: {len(informative_paired_ids)} / {len(paired_ids)} "
+                 f"(uninformative both-no-candidate: {len(uninformative_ids)})")
+    if no_cand_reasons:
+        dist_s = ", ".join(f"{k}={v}" for k, v in sorted(no_cand_reasons.items()))
+    else:
+        dist_s = "none"
+    lines.append(f"- NO_CANDIDATE 原因分布: {dist_s}")
     lines.append(f"- Verdict: **{verdict}**")
     lines.append("")
     lines.append("## 裁决规则 (Decision Rules)")
     lines.append("")
     lines.append("- 流水线/坏链错误（invalid JSON、runner/attempt 异常、candidate 越界、canary 配置错误等）-> ERROR（退出码 4），不静默 KEEP_V1。")
-    lines.append("- attempted/配对独立 seeds/配对不同技能数任一 < 目标 -> INSUFFICIENT_EVIDENCE（退出码 3）。")
+    lines.append("- attempted/配对独立 seeds/配对不同技能数/有信息配对种子数任一 < 目标 -> INSUFFICIENT_EVIDENCE（退出码 3）；双臂均无候选或均报错/饱和的种子记为无信息种子，不计入有效配对。")
     lines.append("- 否则仅当 V2 Canary 可评估>0 且失败率==0、V2 能力退化率==0、protected 全 ok、"
                  "有效候选率(effective/attempted)>=V1、单位有效改进成本两臂均可测且<=V1、"
                  "主指标配对精确双侧 McNemar p<0.05 且 V2-only wins>losses、至少一项 attempted 指标严格更优 -> ADOPT_V2（退出码 0）。")
@@ -2182,22 +2240,23 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
     lines.append("")
     lines.append("## 逐 seed 明细 (Per-Seed Detail)")
     lines.append("")
-    lines.append("| seed_id | arm | produced | holdout_pass | canary | effective | decision | tokens(total) | reg_count | lost | protected_ok | error |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("| seed_id | arm | produced | mutate_status | holdout_pass | canary | effective | decision | tokens(total) | reg_count | lost | protected_ok | error |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for seed in seeds:
         sid = seed.get("seed_id")
         for arm in ARMS:
             r = latest.get((sid, arm))
             if not r:
-                lines.append(f"| {sid} | {arm} | - | - | - | - | (no record) | - | - | - | - | - |")
+                lines.append(f"| {sid} | {arm} | - | - | - | - | - | (no record) | - | - | - | - | - |")
                 continue
             cr = r.get("canary_result")
             canary_s = "N/A" if not isinstance(cr, dict) else ("pass" if cr.get("pass") else f"fail({cr.get('failed')}/{cr.get('total')})")
             toks = r.get("tokens") or {}
             err = (r.get("error") or "").replace("|", "/").replace("\n", " ")[:120]
             dec = str(r.get("decision") or "").replace("|", "/").replace("\n", " ")[:120]
+            mstat = str(r.get("mutate_status") or "-")
             lines.append(
-                f"| {sid} | {arm} | {r.get('candidate_produced')} | {r.get('holdout_pass')} | "
+                f"| {sid} | {arm} | {r.get('candidate_produced')} | {mstat} | {r.get('holdout_pass')} | "
                 f"{canary_s} | {r.get('effective')} | {dec} | {toks.get('total', 0)} | "
                 f"{r.get('regression_count', 0)} | {r.get('lost', 0)} | {r.get('protected_ok')} | {err} |"
             )
@@ -2227,7 +2286,11 @@ def generate_report(*, records: list[dict], seeds: list[dict], target_seeds: int
             "metrics": metrics, "reasons": reasons, "significance": sig_eff,
             "holdout_significance": sig_hold, "pipeline_errors": pipeline_errors,
             "sample": {"paired_seeds": len(paired_ids), "paired_distinct_skills": len(paired_skills),
+                       "informative_paired_seeds": len(informative_paired_ids),
+                       "informative_paired_distinct_skills": len(informative_paired_skills),
+                       "uninformative_seeds": len(uninformative_ids),
                        "target_seeds": target_seeds},
+            "no_candidate_reasons": no_cand_reasons,
             "protected_all_ok": all_protected_ok, "out": str(out_path)}
 
 
@@ -3497,6 +3560,37 @@ def run_self_test() -> int:
                       and QUOTA_ABORT_RE.search("HTTP 429 insufficient_quota: your balance is not enough to pay the request".lower()),
                       "SF-3 quota regex context-anchored: bare line/token 429 noises do not abort, real 429 abort",
                       "quota corpus verdicts (pos 16/16, neg 8/8 expected)")
+
+                # P0/P1 回归：NO_CANDIDATE 记录 mutate_status/visible_failures/diagnosis_tokens，且双臂无信息种子判 INSUFFICIENT_EVIDENCE
+                ck.ok(all(r.get("mutate_status") == "saturated_no_visible_failure" for r in recs_e4)
+                      and res_e4["verdict"] == "INSUFFICIENT_EVIDENCE" and res_e4.get("exit_code") == 3
+                      and "NO_CANDIDATE 原因分布" in (repo / "report_e4.md").read_text(encoding="utf-8")
+                      and "| mutate_status |" in (repo / "report_e4.md").read_text(encoding="utf-8"),
+                      "P0/P1 both-arms NO_CANDIDATE records mutate_status and triggers INSUFFICIENT_EVIDENCE (not KEEP_V1)",
+                      str({"verdict": res_e4.get("verdict"), "statuses": [r.get("mutate_status") for r in recs_e4]}))
+
+                deps_diag = {
+                    "mutate_runner": lambda cmd, env, cwd: (3, json.dumps({
+                        "status": "saturated_no_visible_failure",
+                        "visible_failures": {"count": 0, "items": []},
+                        "diagnosis_tokens": {"prompt": 100, "completion": 20, "total": 120},
+                        "tokens": {"prompt": 0, "completion": 0, "total": 0},
+                    }), ""),
+                    "promote_runner": lambda cmd, env, cwd: (0, "{}", ""),
+                    "canary_runner": lambda case, skill_text: json.dumps({}),
+                }
+                run_swap(repo_root=repo, seeds_path=seeds_e, protected_path=prot_path, canary_path=canary_path,
+                         ledger_dir=repo / "_tools" / "eval" / "ledger_diag",
+                         runtime_dir=repo / "_tools" / "eval" / "ledger_diag" / "rt",
+                         out_path=repo / "report_diag.md", model="fake-model", proposer_model="fake-proposer",
+                         target_seeds=1, offline_deps=deps_diag)
+                recs_diag = read_jsonl(repo / "_tools" / "eval" / "ledger_diag" / "swap_experiments.jsonl")
+                ck.ok(len(recs_diag) == 2
+                      and all(r.get("mutate_status") == "saturated_no_visible_failure"
+                              and r.get("visible_failures") == 0
+                              and (r.get("tokens") or {}).get("mutation") == 120 for r in recs_diag),
+                      "P0 NO_CANDIDATE captures visible_failures and diagnosis_tokens fallback",
+                      str([(r.get("mutate_status"), r.get("visible_failures"), r.get("tokens")) for r in recs_diag]))
         except Exception as e:
             ck.ok(False, "P0-6/P0-8 Scenario E regression block completed", repr(e))
     except Exception as e:

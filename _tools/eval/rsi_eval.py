@@ -2829,12 +2829,14 @@ def build_mutation_messages(live_text: str, suite_name: str, spec: dict, fails: 
 
 
 def collect_visible_failures(live_text: str, suite_dir: Path, model: str, workers: int = 4,
-                             offline_runner=None, tokens_out: dict | None = None) -> tuple[list[dict], list[str]]:
-    """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示；可选回传诊断 token 成本。"""
+                             offline_runner=None, tokens_out: dict | None = None,
+                             errors_out: list | None = None) -> tuple[list[dict], list[str]]:
+    """只跑 train/val（绝不碰 holdout）并收集失败诊断与通过题提示；可选回传诊断 token 成本与基础设施报错列表。"""
     spec = load_json(suite_dir / "spec.json") if (suite_dir / "spec.json").exists() else {}
     is_routing = spec.get("mode") == "routing"
     fails: list[dict] = []
     passed: list[str] = []
+    infra_errs: list[dict] = []
     token_acc = {"prompt": 0, "completion": 0}
     for split in ("train", "val"):
         r = run_suite_cases(live_text, suite_dir, split, model, workers, offline_runner=offline_runner)
@@ -2847,6 +2849,11 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
             c = cases[res["id"]]
             if res["pass"]:
                 passed.append(f"[{split}/{res['id']}] {c['prompt'][:90]}")
+            elif res.get("status") == "error" or res.get("error"):
+                infra_errs.append({
+                    "split": split, "id": res["id"],
+                    "error": str(res.get("error") or res.get("status") or "unknown_error"),
+                })
             else:
                 out = res.get("output")
                 wrong = out.get("selected") if (is_routing and isinstance(out, dict)) else None
@@ -2859,6 +2866,9 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
     if isinstance(tokens_out, dict):
         tokens_out.clear()
         tokens_out.update(_tokens_dict(token_acc["prompt"], token_acc["completion"]))
+    if isinstance(errors_out, list):
+        errors_out.clear()
+        errors_out.extend(infra_errs)
     return fails, passed
 
 
@@ -2926,8 +2936,9 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         return report
 
     diagnosis_tokens: dict = {}
+    diag_errors: list[dict] = []
     fails, passed = collect_visible_failures(live_text, suite_dir, model, workers, offline_runner,
-                                             tokens_out=diagnosis_tokens)
+                                             tokens_out=diagnosis_tokens, errors_out=diag_errors)
     _dt = _norm_tokens(diagnosis_tokens)
     if _dt:
         tokens_acc["prompt"] += _dt["prompt"]
@@ -2935,6 +2946,15 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     report["diagnosis_tokens"] = _tokens_dict(tokens_acc["prompt"], tokens_acc["completion"])
     report["visible_failures"] = {"count": len(fails),
                                   "items": [{"split": f["split"], "id": f["id"]} for f in fails]}
+    if diag_errors:
+        report["status"] = "infra_error"
+        report["infra_errors"] = diag_errors
+        report["last_error"] = (
+            f"diagnosis_infra_error ({len(diag_errors)}/{len(diag_errors) + len(fails) + len(passed)}): "
+            f"{diag_errors[0]['error']}"
+        )
+        _stamp_mutation_report(report)
+        return report
     if not fails:
         report["status"] = "saturated_no_visible_failure"
         _stamp_mutation_report(report)
@@ -5115,6 +5135,47 @@ def self_test() -> int:
         ck("rollback_prune_preimages_keeps_recent_5",
            rc_rb_prune == 0 and left == ["skill_i_3", "skill_i_4", "skill_i_5", "skill_i_6", "skill_i_7"],
            json.dumps(left))
+
+    # P0 回归：train/val 诊断阶段出现 HTTP 429 / infra error 时不得误判为 saturated_no_visible_failure，也不得继续调 proposer
+    with tempfile.TemporaryDirectory(prefix="rsi_st_infra_") as tdi:
+        tdi = Path(tdi)
+        sdir = tdi / "skill-infra"
+        sdir.mkdir()
+        (sdir / "SKILL.md").write_text(
+            "---\nname: skill-infra\nversion: 1.0.0\nmodule: EI\nmodules: [EI]\n"
+            "description: 演示技能。适用：测试诊断报错分离。不适用：无关任务。\n---\n# skill-infra\n正文。\n",
+            encoding="utf-8",
+        )
+        su = tdi / "suite_infra"
+        su.mkdir()
+        (su / "spec.json").write_text(json.dumps({"context_mode": "body_only", "max_tokens": 512}), encoding="utf-8")
+        (su / "train.json").write_text(json.dumps([{"id": "t1", "prompt": "p1", "fields": ["ans"], "expected": {"ans": "ok"}}]), encoding="utf-8")
+        (su / "val.json").write_text(json.dumps([{"id": "v1", "prompt": "p2", "fields": ["ans"], "expected": {"ans": "ok"}}]), encoding="utf-8")
+        (su / "holdout.json").write_text(json.dumps([{"id": "h1", "prompt": "p3", "fields": ["ans"], "expected": {"ans": "ok"}}]), encoding="utf-8")
+        proposer_calls = {"n": 0}
+        orig_call_llm = globals()["call_llm"]
+        orig_load_cfg = globals()["load_model_cfg"]
+        def _fake_load_cfg(mid, mj=None):
+            return {"id": mid, "baseUrl": "http://127.0.0.1:0", "apiKey": "fake"}
+        def _err_call_llm(messages, cfg, max_tokens=1600, timeout=60, temperature=0.0):
+            joined = " ".join(str(m.get("content", "")) for m in messages if isinstance(m, dict))
+            if "edits" in joined and "SKILL.md" in joined:
+                proposer_calls["n"] += 1
+            return (None, {"prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1}, "HTTP 429: insufficient_quota")
+        globals()["load_model_cfg"] = _fake_load_cfg
+        globals()["call_llm"] = _err_call_llm
+        try:
+            rep_inf = auto_mutate(sdir, su, "fake-model", workers=1, mutation_level="V1", out_root=tdi / "out")
+        finally:
+            globals()["call_llm"] = orig_call_llm
+            globals()["load_model_cfg"] = orig_load_cfg
+        ck("p0_diagnosis_infra_error_not_saturated_and_skips_proposer",
+           rep_inf.get("status") == "infra_error"
+           and "429" in str(rep_inf.get("last_error") or "")
+           and len(rep_inf.get("infra_errors") or []) == 2
+           and proposer_calls["n"] == 0,
+           json.dumps({"status": rep_inf.get("status"), "last_error": rep_inf.get("last_error"),
+                       "infra_n": len(rep_inf.get("infra_errors") or []), "proposer_calls": proposer_calls["n"]}, ensure_ascii=False))
 
     ok_all = all(c for _, c, _ in checks)
     for name, ok, info in checks:
