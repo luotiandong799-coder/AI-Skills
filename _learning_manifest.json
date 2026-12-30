@@ -1,0 +1,32 @@
+{
+  "run_id": "run-20261230-123400-6bbe0f",
+  "insight_id": "ins-1c2ebd9274e7",
+  "insight_count": 1,
+  "base_commit_sha": "fd6e34ced35f946d96d77ccf35db1e8b2511c005",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "image-to-editable-pptx 补文本适配闸门：可用区扣内边距 + 整数磅求号 + CJK 禁直用 fit_text",
+  "evidence_refs": [
+    "https://raw.githubusercontent.com/scanny/python-pptx/master/src/pptx/text/layout.py",
+    "https://raw.githubusercontent.com/scanny/python-pptx/master/src/pptx/text/text.py",
+    "https://raw.githubusercontent.com/scanny/python-pptx/master/src/pptx/oxml/text.py",
+    "https://python-pptx.readthedocs.io/en/latest/api/text.html",
+    "https://github.com/Love-Ash/archforge/blob/main/docs/rules/E3.md",
+    "media/image-to-editable-pptx/references/verification.md"
+  ],
+  "evidence_text": "python-pptx 1.0.2 在本机实测（字体 gbsn00lp.ttf）：3in×1.2in 文本框内无空格中文调 fit_text(font_file=…, max_size=18) 抛 TypeError: cannot unpack non-iterable NoneType object，同样条件含空格英文返回 18.0pt；根因是 layout.py 的 _LineSource 用 words = self._text.split() 生成断行候选，整段无空格中文只产生一个候选、宽度判据永不成立，best_fit 返回 None。另实测设置 TEXT_TO_FIT_SHAPE 后 bodyPr 只写出空的 <a:normAutofit/>（fontScale 缺省 100.0），字号并未缩放；而技能正文只写“用实际渲染字体量文本、别靠缩字号掩盖”，无任何可执行判据，inspect_pptx.py 自述不评估文本可见性。",
+  "root_cause": "该技能承诺按实际渲染字体度量文本适配，但只给原则不给口径；python-pptx 的自动适配写 XML 时不计算 fontScale（缺省 100%），其 fit_text 又只按空白断词，中文文本会直接抛错，二者叠加使“已适配”的声明无法被任何构建期判据核验，交付仍在渲染时溢出。",
+  "proposed_solution": "新增文本适配闸门五条判据（可用区必须扣内边距、只写 auto_size 不算适配、CJK 禁直接 fit_text、整数磅求号且行高按字体 bbox、触底走加框/拆框/改文案），并附 scripts/text_fit_check.py 对 plan 一次校验（结果恒标 estimated，不冒充字体真实度量）。",
+  "test_command": [
+    "python3",
+    "media/image-to-editable-pptx/scripts/text_fit_check.py",
+    "--self-test"
+  ],
+  "module_memory_entries": [
+    {
+      "module": "PI",
+      "text": "文本适配不是设 auto_size：python-pptx 的 fit_text 只按空白断词，无空格中文抛 TypeError，normAutofit 的 fontScale 缺省 100% 等于没缩放；须按可用区（左右 7.2pt、上下 3.6pt 内边距）与整数磅自算字号。"
+    }
+  ]
+}
