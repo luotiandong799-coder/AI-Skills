@@ -2,13 +2,13 @@
 name: thesis-logic
 description: 审查并完善本硕博论文的逻辑完整性、章节衔接、跨章实质复用与证据-主张对齐。适用：导师批「逻辑太简单/论证跳跃/段落接不上/结论强于证据」。不适用：单纯去 AI 句式痕迹（转 academic-deai-polish）或文献真伪核对（转 citation-fabrication-guard）。
 license: MIT
-version: 2.0.0
+version: 2.0.1
 module: KI
 modules: KI
 sources:
 - GitHub `YongxuJin/graduate-skills`（MIT，3★，commit 1ae5dcf，2026-12-19 实拉，上游 v2.0.0；本地改名 thesis-logic；SKILL.md/LICENSE/README/agents/references/examples/scripts 装入，docs/.github/CHANGELOG 未复制）
 metadata:
-  version: 2.0.0
+  version: 2.0.1
   short-description: Thesis logic, chapter continuity and precise expression
 ---
 
@@ -158,6 +158,16 @@ file type and school format. Read authorized libraries without modifying or impo
 asked. This writing workflow grants no standing permission for publication, account changes or other
 external actions.
 
+
+## 二·A · 可执行闸门：先钉 skills_root，再读 doctor 回显
+
+- 来源（2026-12-31 本库实读）：`scripts/graduate_audit.py` 默认 `--skills-root` 取 `Path(__file__).resolve().parents[2]`；上游是 skills/<名>/scripts，入库后成 <模块>/<名>/scripts，同一表达式落到模块目录（本库实测回显 `skills_root: …/writing`，三适配器列全 false 却 `ready:true`、退出码 0），根错不改绿灯，属静默失效。
+- 判据 1 钉根不靠层级：跑 `scripts/skills_root_gate.py` 的 --resolve 起始目录，向上找 `_tools/learning_loop.py` 或 `.git`，不写死 parents[N]。
+- 判据 2 显式传根：`scripts/graduate_audit.py` doctor 必须带 --skills-root "<钉住的根>"，不依赖默认值。
+- 判据 3 回显必核：`scripts/skills_root_gate.py` --inspect doctor.json --root "<钉住的根>"；ROOT_ECHO_MISMATCH / ROOT_NOT_ABS / MARKER_ABSENT 任一即 STOP。
+- 判据 4 ready 只算 standalone：`ready:true` 仅表示本包可独立跑，不代表三适配器可用；适配器结论只认 --require-nature 且根已钉住。
+- 判据 5 三命令必填参数：outline 要 --map 与 --out，precision 要 --draft 与 --out，learn 要 --feedback 与 --out；漏参是 exit 2 的 typed JSON，不得当业务结论。
+- 退出条件：闸门 rc=0 且回显根与钉住根逐字相等，才写审查结论。复核：`scripts/skills_root_gate.py` --self-test（12/12）。提升层：工具（根探测+回显核对）/ 工作流（先钉根再读结论）。
 
 ## 本地入库注（2026-12-19）
 
