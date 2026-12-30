@@ -1,0 +1,24 @@
+{
+ "run_id": "98c33c80-d930-473c-b3fa-8064f74b7e50",
+ "insight_id": "ins-7a2d4e91c3b8",
+ "insight_count": 1,
+ "base_commit_sha": "4f84be242aca10d045c81362a5044a9ef403e124",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "windows-ops-experience：七字段声明落成可执行入库闸门，优先级权重成为升降的唯一可比较存储位",
+ "evidence_refs": [
+  "system/windows-ops-experience/experience.md",
+  "system/windows-ops-experience/SKILL.md",
+  "https://github.com/DavidAnson/markdownlint",
+  "https://github.com/igorshubovych/markdownlint-cli"
+ ],
+ "evidence_text": "实拉本库 system/windows-ops-experience/experience.md：正文 §二 声明的单条结构含「优先级权重」，§四 又要求「对比历史最优→新法更优升优先级」，但 seed E1–E6 六条逐条核对全部没有「优先级权重」行（该词在库内仅出现 1 次，即结构声明那行），E3/E5/E6 还缺「场景」行。字段缺失使升/降优先级无处落笔，越用越聪明的闭环退化为只追加的日志，且没有任何检查会在写库时拦下这个问题。",
+ "root_cause": "经验库把记录结构只写成 prose 声明，没有落成字段级校验；结构里最关键的「优先级权重」是唯一能跨条目比较的可量化位，缺它就没有升降机制，而写库动作没有任何前置闸门，缺字段不会报错也不会被追问。",
+ "proposed_solution": "新增 scripts/exp_lint.py 双模闸门：写库前 --plan 严格模式（七字段缺一即 STOP，权重必须 0–1 数字，验证状态只认 实测/待验证 前缀，场景前 24 字重复即 DUP_SCENE），例行体检 --file 宽松模式把历史条目缺字段降级为 LEGACY_MISSING 警告以便迁移；正文加「四·A 入库闸门」六条判据与退出条件（STOP 不入库、OK 才改库并写当天日期），顺手修正末行 20%% 笔误。",
+ "test_command": [
+  "python3",
+  "system/windows-ops-experience/scripts/exp_lint.py",
+  "--self-test"
+ ]
+}
