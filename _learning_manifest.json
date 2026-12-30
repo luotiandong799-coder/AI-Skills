@@ -1,0 +1,25 @@
+{
+ "run_id": "7fa270d3-ed69-4c22-8f11-c776a51dfbec",
+ "insight_id": "ins-e4b9d1a76c52",
+ "insight_count": 1,
+ "base_commit_sha": "73722d452e0777a43af05d4aee755f3cbac4fb15",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "local-file-dedup: add cloud-placeholder/sparse gate before size prefilter and hashing",
+ "evidence_refs": [
+  "https://learn.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants",
+  "https://learn.microsoft.com/en-us/windows/win32/fileio/sparse-files",
+  "https://support.microsoft.com/en-us/office/save-disk-space-with-onedrive-files-on-demand-for-windows-10-0e6860d3-d9f3-4971-b321-7092438fb38e",
+  "https://docs.python.org/3/library/os.html",
+  "system/local-file-dedup/SKILL.md"
+ ],
+ "evidence_text": "MS File Attribute Constants: FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS 4194304 (0x00400000) \"the file or directory is not fully present locally ... not all of its data is on local storage\"; FILE_ATTRIBUTE_RECALL_ON_OPEN 262144 (0x00040000) \"no physical representation on the local system; the item is virtual ... it will cause at least some of it to be fetched from a remote store\"; FILE_ATTRIBUTE_OFFLINE 0x00001000 for older clients; FILE_ATTRIBUTE_SPARSE_FILE 512 (0x00000200) with Sparse Files page \"does not allocate hard disk drive space to a file except in regions where it contains nonzero data\"; OneDrive Files On-Demand page \"online-only files ... they won't take up space\"; Python 3.12 os.stat docs expose st_file_attributes, but local python3 shows stat has SPARSE_FILE/REPARSE_POINT/OFFLINE/VIRTUAL only, no RECALL_* constants, so bits must be hex literals. Root cause: SKILL.md sec.3 uses st_size as the duplicate prefilter and sec.8 only compares st_ino, so a cloud placeholder is hashed (whole file pulled from cloud; offline raises and stalls the scan) and deleted as a space-saving duplicate whose bytes OneDrive re-syncs back, while a 0-byte group (all MD5 d41d8cd9...) deletes .gitkeep and empty __init__.py.",
+ "root_cause": "逻辑大小 st_size 被当成物理占用：占位与稀疏文件本地占用远小于 st_size，硬链接同理；现有正文只覆盖硬链接的 st_ino 判定，没有属性位闸门，导致占位文件被哈希（触发整份云端下载）并被当成可删收益，0 字节组还会误删结构必需文件。",
+ "proposed_solution": "在 size 预筛与哈希之前加属性位闸门：读 st_file_attributes，用十六进制 0x00400000/0x00040000/0x00001000/0x00000200 判位（stat 模块无 RECALL_* 常量），占位一律不哈希不删除且单列 cloud_placeholder，稀疏可哈希但不计收益，size=0 踢出，报价前按过滤后的真重复字节核对，同一 (st_dev, st_ino) 只计一次；附 occupancy_gate.py 可执行复核。",
+ "test_command": [
+  "python3",
+  "system/local-file-dedup/scripts/occupancy_gate.py",
+  "--self-test"
+ ]
+}

@@ -1,8 +1,8 @@
 ---
 name: local-file-dedup
-description: 对本地目录（尤微信/QQ 附件）做 size 预筛 + MD5 内容级查重，排除危险类型、确认后送回收站并验 $I 元数据。适用：找重复文件、清理重复附件。不适用：按内容语义归类移动（转 file-semantic-filing）或全盘大文件审计（转 wb-storage-audit）。
+description: 对本地目录（尤微信/QQ 附件）做 size 预筛 + MD5 内容级查重，排除危险类型、确认后送回收站并验 $I 元数据；先用 `st_file_attributes` 判占位/稀疏，再决定能不能算哈希。适用：找重复文件、清理重复附件。不适用：按内容语义归类移动（转 file-semantic-filing）或全盘大文件审计（转 wb-storage-audit）。
 agent_created: true
-version: 1.2.1
+version: 1.2.2
 module: SI
 modules: SI
 ---
@@ -61,6 +61,16 @@ orig = raw[28:].decode("utf-16-le", errors="ignore").split("\x00")[0]
 - 实测：某微信 4.x 目录 3,000 个 `.dat` 重复组中 **65.7% 组内共享同一 MFT 记录**。
 - 后果：清理后磁盘可用空间几乎不变（实测 3.7 GB 的"重复"只释放 0.12 GB）。
   **事前务必按 st_ino 区分"真重复"（占空间的独立副本）与"硬链接重复"（不占空间），只删前者才有空间收益。**
+
+### 9. 占位/稀疏闸门（哈希之前先判"本地到底有没有数据"，排在 §3 之前）
+**来源：Microsoft Learn《File Attribute Constants》（`learn.microsoft.com/windows/win32/fileio/file-attribute-constants`）、OneDrive Files On-Demand 帮助页、Python `os.stat` 文档，2026-12-30 实拉；逐串命中 `the file or directory is not fully present locally` / `that not all of its data is on local storage` / `no physical representation on the local system; the item is virtual` / `won't take up space` / `does not allocate hard disk drive space to a file except in regions where it contains nonzero data` / `st_file_attributes`。**
+- **机理**：`st_size` 是逻辑大小，不是本地占用。OneDrive/Cloud Files 的 online-only 文件本地只是占位（`FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS 0x00400000`、`RECALL_ON_OPEN 0x00040000`、旧客户端 `OFFLINE 0x00001000`），稀疏文件（`SPARSE_FILE 0x00000200`）只有零区域以外真占盘。对占位文件算 MD5＝把整份内容从云端拉下来（断网直接抛错卡住扫描）；删掉占位文件后 OneDrive 会再同步回来，空间一分不放。
+- ★判据 1：用 `os.stat(p).st_file_attributes`（仅 Windows，3.5+），**且只能用十六进制常量**——`stat` 模块没有 RECALL_* 常量（3.12 实测只有 `SPARSE_FILE/REPARSE_POINT/OFFLINE/VIRTUAL` 等），写 `stat.FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` 必 AttributeError。别只用 `SPARSE_FILE` 判 OneDrive：官方注释确认该位有时被打掉，要三枚 OR 判。
+- ★判据 2：命中 RECALL/OFFLINE 任一位 → `content_duplicate=false`、`execute_delete=false`，**且不得进哈希队列**，报告单列 `cloud_placeholder`（云端唯一副本）。
+- ★判据 3：命中 `SPARSE_FILE` 可参与比哈希，但**不得计入空间收益**；收益按分配大小报，不按 `st_size`。
+- ★判据 4：§3 的 size 组里 **size=0 的一律踢出**——0 字节文件的 MD5 全等于 `d41d8cd…`，`.gitkeep`/空 `__init__.py` 一删就把目录结构与包导入拆掉。
+- ★判据 5：报价先过本闸门，`projected_reclaim` 不得超过过滤后的真重复字节（超了判 `RECLAIM_OVERSTATE`）；同一 `(st_dev, st_ino)` 只计一次。
+- **复核**：用 `python3` 跑 `system/local-file-dedup/scripts/occupancy_gate.py`，参数 --plan plan.json（`--self-test` 自校验）。
 
 ## 判定字段流水线（输出五字段前按序执行，禁止跳步或凭直觉）
 0. 输入校验：甲（标签 `A`）/乙（标签 `B`）路径、字节数、MD5、st_ino（MFT 号）、卷关系、保留候选当前存在性、本批计划删除数 N；缺项先补齐再判，不得臆测。
