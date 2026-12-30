@@ -1,0 +1,23 @@
+{
+ "run_id": "5b1af422-1441-4d3d-841e-7212fa73a32e",
+ "insight_id": "ins-4c9b7a2ee60d",
+ "insight_count": 1,
+ "base_commit_sha": "4f84be242aca10d045c81362a5044a9ef403e124",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "supply-chain-thesis-master：正文诊断脚本只取表格单元格，普通论文直接崩，改成按文档顺序取样+空样本退出码",
+ "evidence_refs": [
+  "writing/supply-chain-thesis-master/scripts/polish_audit.py",
+  "writing/supply-chain-thesis-master/SKILL.md",
+  "https://github.com/python-openxml/python-docx"
+ ],
+ "evidence_text": "本库实跑 writing/supply-chain-thesis-master/scripts/polish_audit.py 诊断只含普通正文段落的 docx：body_paragraphs 只遍历 doc.tables 单元格，正文样本为空，statistics.mean 抛 StatisticsError 直接崩（rc=1 且无报告）；同一脚本对把正文放进表格的 docx 正常出报告 2 段。附表文档里正文[n]与文献条目也一并漏掉，全部被判引用断链。上游 python-docx 1.1.0 已新增 BlockItemContainer.iter_inner_content() 提供文档顺序遍历，本脚本未用。",
+ "root_cause": "取样源按某次模板形态写死（正文放在表格单元格里），没有按文档真实顺序兜底：doc.tables 之外的一切段落对诊断不可见，空样本也未做前置校验，于是『整篇诊断』在正常论文上要么崩溃要么把引用全判成断链；脚本只在 stdout 出结论，没有退出码契约，调用方无从判断本次诊断是否有效。",
+ "proposed_solution": "新增 all_paragraphs(doc)：用 doc.iter_inner_content() 按真实顺序合并 Paragraph 与 Table 单元格，body_paragraphs 与引用一致性/条目计数共用同一取样源；空样本前置校验返回 typed JSON no_paragraphs 与退出码 2（缺 doc 路径同理 missing_doc）；加 --self-test 七项断言（正文-only／表格-only／混排顺序／短句过滤／正文内文献条目可识别且不误断链／条目计数／报告可跑出）。SKILL.md 增 §五·A 六条判据（取样按序、先读段落数、空样本是错、改稿保量对比、自测先行、退出条件）。",
+ "test_command": [
+  "python3",
+  "writing/supply-chain-thesis-master/scripts/polish_audit.py",
+  "--self-test"
+ ]
+}
