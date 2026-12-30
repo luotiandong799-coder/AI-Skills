@@ -1,7 +1,7 @@
 ---
 name: image-to-editable-pptx
-description: 将图片、截图、流程图或论文插图重建为元素级可编辑 PowerPoint（.pptx：原生文本/形状/连接线+独立素材）。适用：图片可编辑化、论文插图转 PPT 或无 Visio 时做可编辑图。不适用：批量数据汇报 PPT（转 wb-ppt-production）或真 .vsdx（转 visio-image-rebuilder）。
-version: 1.0.1
+description: 将图片、截图、流程图或论文插图重建为元素级可编辑 PowerPoint（.pptx：原生文本/形状/连接线+独立素材）。适用：图片可编辑化、论文插图转 PPT 或无 Visio 时做可编辑图。不适用：批量数据汇报 PPT（转 wb-ppt-production）或真 .vsdx（转 visio-image-rebuilder）。文本适配按可用区与整数磅求号，不依赖自动缩放。
+version: 1.0.2
 license: MIT
 module: PI
 modules: PI
@@ -70,6 +70,18 @@ Group at a useful editing unit, such as one labeled module or a small icon-and-c
 - Use connectors with attachment support when available and useful. Editable freeform paths are valid alternatives, but do not claim they remain attached when modules move unless verified.
 - Reconstruct charts from known data. If only an ambiguous raster chart is available, request data or clearly retain that region as a non-data-editable image. When the user explicitly requires data editability, an image fallback is a partial result, not completion of that requirement. Do not fabricate values from a visually estimated chart without explicit authorization and disclosure.
 - Preserve equations and special characters. Use native equation support when reliable; disclose any equation retained as an image.
+
+## 文本适配闸门（建前算可用区与整数磅上限）
+
+来源（python-pptx 1.0.2 源码与文档实拉）：`text.py` 的 `_extents` 注释 `Margins are taken into account`；`layout.py` 的 `_LineSource` 用 `words = self._text.split()` 造断行候选、`best_fit_font_size` 在 `range(1, int(max_size) + 1)` 上取最大整数磅；`oxml/text.py` 的 `lIns/rIns` 默认 `91440`、`tIns/bIns` 默认 `45720` EMU，`fontScale` 默认 `100.0`。
+
+- 机理：`TEXT_TO_FIT_SHAPE` 只写一个空的 `<a:normAutofit/>`（没有 `fontScale`，按 100% 渲染）；构建端没算，文件就是"标了自动适配、原文照样溢出"。而 `fit_text()` 的断行候选只按空白切词，中文无空格时整段算一个"词"，宽度判据永不成立。
+- ★① 可用区 = 形状宽高 − 内边距（左右各 91440 EMU＝0.1in、上下各 45720 EMU＝0.05in），不得拿形状尺寸当可用宽高。
+- ★② 只写 `auto_size` 不算适配：必须真算出字号。空格式拉丁文本可用 `fit_text(font_file=…)`（它会强制 `wrap=True`、把 `auto_size` 归 `NONE`）。
+- ★③ 中日韩等无空格文本禁直接 `fit_text`：实测抛 `TypeError: cannot unpack non-iterable NoneType object`（整段单行放不下即返回 None）；须先按字断行自行度量。
+- ★④ 求号只取整数磅（`1..max_size`），且"行数 × 单行高 ≤ 可用高、每行宽 ≤ 可用宽"同时成立才算 fit；单行高按字体 bbox 量，不拿字号顶替；写了 `normAutofit` 却没写 `fontScale`（缺省 100）一律视为未适配。
+- ★⑤ 触底仍溢出（最优字号低于可读下限，如 5pt）走三选一：加大框（不越版心）、拆成两框、删改文案；不得靠渲染器自动缩放掩盖。
+- 复核：`scripts/text_fit_check.py` 按上五条判 plan；无字体文件时结果标 `estimated`，不得当已验证。→ 提升层：工具／工作流。
 
 ## Render and verify
 
