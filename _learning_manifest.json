@@ -1,0 +1,26 @@
+{
+ "run_id": "run-20261230-080946-669386",
+ "insight_id": "ins-ffd1f0b67f86",
+ "insight_count": 1,
+ "base_commit_sha": "218dcdcc62868082240f8160a30d7f9a45085e95",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "Edge --app 快捷方式：落地目录须先解析 Known Folder，建后回读 .lnk（防 OneDrive 重定向假成功）",
+ "evidence_refs": [
+  "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid",
+  "https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders",
+  "system/edge-pwa-shortcut/SKILL.md"
+ ],
+ "evidence_text": "MS Learn knownfolderid 原文写明环境串给出的路径 might not match those on a particular computer because of choices made during installation or later folder redirection，且 FOLDERID_Desktop 的 %USERPROFILE%\\Desktop 只是 Default Path；redirect-known-folders 原文写明 Desktop 被 Known Folder Move 重定向后 the user then sees an empty desktop。而原 v1.0.0 脚本模板用 os.path.expanduser(\"~\")+Desktop 硬拼，只在注释写 注意 OneDrive 重定向 却不给解法，也没有建后回读，导致 .lnk 写进旧默认位、Save() 成功而图标不可见。",
+ "root_cause": "快捷方式落地目录取自环境变量拼出的默认路径而非 Known Folder 解析值；重定向后写入位置与 Explorer 显示位置分叉，且缺建后回读，脚本无法察觉失败。",
+ "proposed_solution": "新增《落地目录闸门》：目录只从 SHGetKnownFolderPath(FOLDERID_Desktop/FOLDERID_Programs) 取，禁拼 ~ 路径；解析失败即停；lnk 父目录须等于解析值；解析出 OneDrive 路径须显式提示；建后回读 TargetPath 与 --app=/--user-data-dir=。配 scripts/lnk_plan_check.py（--plan/--self-test，九组样本）。",
+ "test_command": [
+  "python3",
+  "system/edge-pwa-shortcut/scripts/lnk_plan_check.py",
+  "--self-test"
+ ],
+ "module_memory_entries": [
+  "SI: Windows 快捷方式落地目录必须先解析 Known Folder（FOLDERID_Desktop/FOLDERID_Programs），建后回读 .lnk 才算成功"
+ ]
+}
