@@ -4,6 +4,10 @@
   python polish_audit.py 文档.docx                 # 诊断整篇
   python polish_audit.py 文档.docx --para 3        # 诊断第 3 个正段落
   python polish_audit.py 原.docx --compare 改.docx # 保量对比（字数比 + 数据/引用保护）
+  python polish_audit.py --self-test               # 取样自测（7 项断言，退出码 0 才可信）
+
+取样：按文档真实顺序合并正文段落与表格单元格（python-docx iter_inner_content）；
+取不到任何正文段落时报 no_paragraphs 并以退出码 2 结束，不当"零命中"处理。
 
 检查项：
   A 套话与泛化结尾（模式1）  B 段末总结套句（模式2）  C AI 高频词密度
@@ -19,6 +23,7 @@ import statistics
 import sys
 
 import docx
+from docx.table import Table
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
@@ -43,16 +48,27 @@ def ptext(p):
     return ''.join(t.text or '' for t in p._element.iter(W + 't')).strip()
 
 
-def body_paragraphs(doc):
+def all_paragraphs(doc):
+    """按文档真实顺序取全部段落：正文段落与表格单元格一起走，不预设"正文只在表格里"。
+
+    只遍历 doc.tables 会把普通正文段落整篇漏掉（实测正文样本为空，
+    statistics.mean 抛 StatisticsError，诊断直接崩；文献条目也一并漏掉，
+    正文[n] 全被判成引用断链）；只遍历 doc.paragraphs 又会漏掉表格里的正文。
+    用 iter_inner_content 保序合并，正文与文献条目共用同一取样源。
+    """
     out = []
-    for t in doc.tables:
-        for r in t.rows:
-            for c in r.cells:
-                for p in c.paragraphs:
-                    txt = ptext(p)
-                    if len(txt) >= 20 and not re.match(r'^\[\d+\]\s', txt):
-                        out.append(p)
+    for item in doc.iter_inner_content():
+        if isinstance(item, Table):              # 表格：逐单元格
+            out.extend(p for r in item.rows for c in r.cells for p in c.paragraphs)
+        else:                                     # Paragraph
+            out.append(item)
     return out
+
+
+def body_paragraphs(doc):
+    """正文段落 = 全部段落中 >=20 字且不是 [n] 文献条目的那些"""
+    return [p for p in all_paragraphs(doc)
+            if len(ptext(p)) >= 20 and not re.match(r'^\[\d+\]\s', ptext(p))]
 
 
 def sentence_lengths(text):
@@ -89,7 +105,7 @@ def diagnose(doc, only=None):
         bold += sum(1 for r in p.runs if r.font.bold and r.text.strip())
 
     # 引用一致性
-    full = "\n".join(ptext(p) for t in doc.tables for r in t.rows for c in r.cells for p in c.paragraphs)
+    full = "\n".join(ptext(p) for p in all_paragraphs(doc))
     refs = [x for x in full.split('\n') if re.match(r'^\[\d+\]\s', x.strip())]
     ref_nums = {int(re.match(r'^\[(\d+)\]', x.strip()).group(1)) for x in refs}
     cited = set()
@@ -120,8 +136,7 @@ def diagnose(doc, only=None):
 
 
 def count_refs(doc):
-    return sum(1 for t in doc.tables for r in t.rows for c in r.cells for p in c.paragraphs
-               if re.match(r'^\[\d+\]\s', ptext(p)))
+    return sum(1 for p in all_paragraphs(doc) if re.match(r'^\[\d+\]\s', ptext(p)))
 
 
 def compare(orig_path, new_path):
@@ -149,13 +164,78 @@ def compare(orig_path, new_path):
     return "\n".join(lines)
 
 
+def _mkdoc(blocks):
+    """blocks: ('p', text) 或 ('t', [text, ...])，按给定顺序写入内存文档"""
+    d = docx.Document()
+    for kind, val in blocks:
+        if kind == 'p':
+            d.add_paragraph(val)
+        else:
+            tb = d.add_table(rows=len(val), cols=1)
+            for i, txt in enumerate(val):
+                tb.rows[i].cells[0].paragraphs[0].add_run(txt)
+    return d
+
+
+LONG = '这是一段正常长度的论文正文内容，用来验证取样结果是否覆盖该段落位置。'
+
+
+def self_test():
+    """真实断言：段落数、文档顺序、空样本退出码；任一失败返回 1"""
+    cases = []
+    d1 = _mkdoc([('p', LONG) for _ in range(3)])
+    cases.append(('body-only', len(body_paragraphs(d1)), 3))
+    d2 = _mkdoc([('t', [LONG, LONG])])
+    cases.append(('table-only', len(body_paragraphs(d2)), 2))
+    d3 = _mkdoc([('p', LONG + '甲'), ('t', [LONG + '乙']), ('p', LONG + '丙')])
+    seq = [ptext(p)[-1] for p in body_paragraphs(d3)]
+    cases.append(('mixed-order', seq, ['甲', '乙', '丙']))
+    d4 = _mkdoc([('p', '太短'), ('p', '[1] 张三. 文献条目. 2024.')])
+    cases.append(('filtered-out', len(body_paragraphs(d4)), 0))
+    d5 = _mkdoc([('p', LONG + '已有研究[1]与[2]给出结论。'),
+                 ('p', '[1] 张三. 仓储布局研究. 2024.'),
+                 ('p', '[2] 李四. 库存控制方法. 2023.')])
+    rep5 = diagnose(d5)
+    cases.append(('refs-in-body-no-broken', '引用断链 | 0' in rep5, True))
+    cases.append(('refs-in-body-count', count_refs(d5), 2))
+    bad = 0
+    for name, got, want in cases:
+        if got != want:
+            bad += 1
+            print('FAIL %s: got %r want %r' % (name, got, want))
+        else:
+            print('ok   %s' % name)
+    # diagnose 必须能在混合文档上真跑出报告且 J 段落数与取样一致
+    rep = diagnose(d3)
+    want = '检查段落数：3'
+    if want in rep:
+        print('ok   diagnose-runs')
+    else:
+        bad += 1
+        print('FAIL diagnose-runs: report missing %r' % want)
+    return 1 if bad else 0
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('doc')
+    ap.add_argument('doc', nargs='?')
     ap.add_argument('--para', type=int, default=None)
     ap.add_argument('--compare', default=None)
+    ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
+    if a.self_test:
+        sys.exit(self_test())
+    if not a.doc:
+        print('{"status":"input_error","error":{"code":"missing_doc",'
+              '"message":"缺少 docx 路径；自测用 --self-test"}}')
+        sys.exit(2)
     if a.compare:
         print(compare(a.doc, a.compare))
     else:
-        print(diagnose(docx.Document(a.doc), a.para))
+        doc = docx.Document(a.doc)
+        if not body_paragraphs(doc):
+            print('{"status":"input_error","error":{"code":"no_paragraphs",'
+                  '"message":"未取到任何正文段落（>=20 字、非 [n] 文献条目）；'
+                  '文档可能为空、或正文全为短句，诊断结论无效"}}')
+            sys.exit(2)
+        print(diagnose(doc, a.para))
