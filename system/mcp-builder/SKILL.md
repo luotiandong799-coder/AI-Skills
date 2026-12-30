@@ -2,7 +2,7 @@
 name: mcp-builder
 description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.92.5
+version: 1.93.0
 module: OI
 modules: OI
 ---
@@ -317,3 +317,14 @@ Load these resources as needed during development:
 
 ## r1616C-2 · MCP 输入先过传输层名额：默认 1,024 个数组元素/对象成员（全文见 references/knowledge-base.md）
 ## r1618B-2 · managed-mcp.json 锁死工具面时：清单外服务器全忽略（全文见 references/knowledge-base.md）
+
+## 2026-12-30 · 本机 MCP 中枢（云端 AI 接本机手眼）：权限只能逐级收紧、改码验证失败即回滚、反向派单走文件回执（来源：npm `gemini-local-master-hub@2.11.8` 实拉解包核对源码，维护者 cxbxujia，AGPL-3.0-only，无 provenance attestation；GitHub `441777523/gemini-local-master-hub` 当日 API 404、搜索作者 0 结果，故以 npm 包为唯一实证；README 声称的 114/114 测试与 Antigravity 三插件本体未核实）
+
+- **★多来源权限合并只能取交或取低档，不能相加放宽**：`security-core.mjs` 定义 `PROFILE_RANK = { readonly: 0, standard: 1, power: 2 }`，`mergeSecurityProfile` 对各方档位取较低者；`server.mjs` 的 `policyOverrides.enabledToolGroups` 只与全局 `enabledToolGroups` 取交集。判据：哪一端"给权即放行"就是越权口子。
+- **★缺省全开的前提是"显式写错就关死"**：空或未配置的 profile 回落最宽的 `power`，拼成未知字符串则回落最窄的 `readonly`；`normalizeToolGroups` 把空数组当 `null`（全开），非空但无一个有效组名则成空数组（全禁，fail-closed）。判据：默认值要在文档里写明实际档位，别让使用者以为没写等于只读。
+- **★批量改本机文件要有气囊三件套**：`batch_edit` 提供 `expectedSha256`（改前哈希不符即中止）、`dryRun`（只验匹配数与字节差）、`rollbackOnFail`（verify 命令非零时从改前备份还原全部被改文件），`verify.command` 超时 5–55 秒、默认 30 秒；`lib/storage-memory.mjs` 另有 checkpoint（`maxCheckpoints = 50`）与恢复接口兜底。判据：并发冲突检测、预演、失败回滚缺一项都不算可放手。
+- **★反向派单用"落盘回执 + 续等"收口**：`ask-gemini-mcp.mjs` 默认超时 150 秒（可调 15–600），宿主总上限 `MCP_HOST_MAX_TOTAL_SEC = 170`，超时后以 `waitSec` 异步续等；`newChat` 显式开新会话防占线；回执保留默认 7 天（1–90 天），内容限 ≤300 字加文件清单；桌面调 Gemini.exe 走 UIA/MSAA 层，可用 `ASK_GEMINI_USE_MSAA`。判据：长任务别塞进一次同步调用，拆成"回执落盘、轮询续等、过期清理"三段。
+- **暴露面与 Windows 坑（README 记录、源码未逐条复现）**：9 组 53 工具（core 14／git 3／exec 6／agents 7／memory 3／desktop 15／browser 3／cocos 1／mcp_hub 1），`--stdio` 默认不开端口；远程接入按 SecretPath 或 OAuth2.1+PIN，隧道可选 Tailscale Funnel、Cloudflare Named Tunnel、ngrok。Chrome `form-action` 策略会拦 Google OAuth 回调，需同源 HTML 中转；`--disable-features=CalculateNativeWinOcclusion` 仅在 README 出现；Node 24.x 遇循环 junction 调 `fs.cpSync` 崩 `0xC0000409`（改用 Node 22.24+）；PS 5.1 `-EncodedCommand` 走 UTF-16LE、脚本超 28KB 应落 UTF-8 BOM 的 `.ps1`；8.3 短路径、`\\?\` 前缀、`::$DATA` 流名可绕过朴素路径检查。
+- **与既有条分工**：`r1272B-1` 管发现层与调用层两档门，`gateway-hardening` 管网关暴露，`si-safety` 管注入防护；本条补多来源授权合并、改码回滚、反向派单回执三件本机控制面机制，重叠约 20%。
+- **提升层**：工具（本机 MCP 中枢的权限合并／回滚／回执参数）／工作流（先交约束再交执行）／可复用 Skill。触发词：gemini-local-master-hub、本机 MCP 中枢、mergeSecurityProfile、rollbackOnFail、expectedSha256、ask-gemini 回执、waitSec。
+- 全文见 `references/knowledge-base.md` §2026-12-30-glmh。

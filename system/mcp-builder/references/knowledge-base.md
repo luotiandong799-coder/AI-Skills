@@ -65,3 +65,30 @@
 ## r1618B-2 · managed-mcp.json 锁死工具面时：清单外服务器全忽略、`${VAR}` 项缺 allowlist 会静默丢、relay 调用 300s active-work 超时后结果未知（来源：omnigent-ai/omnigent `docs/CLAUDE_MANAGED_MCP.md` SHA `fc5d646c4dfb3c72dfcc0cab5a5d0bd4d761ab96`，2026-12-26 r1618-B 经 GitHub MCP 实拉；增量落点）
 - **★静默失败要查 allowlist**：存在 `managed-mcp.json` 时 Claude Code 只加载其中服务器，user/project/plugin 与 `--mcp-config` 全忽略；要保留 Omnigent 工具须静态加 `omnigent` entry（`${OMNIGENT_MCP_RELAY_PYTHON}` 调 `-I -m omnigent.harnesses.claude_native.bridge serve-mcp --bridge-dir ${OMNIGENT_MCP_RELAY_BRIDGE_DIR}`，env 带 `OMNIGENT_HARNESS_TMP_PARENT`）。`allowedMcpServers` 必须含 `{"serverName":"omnigent"}`，否则含 `${VAR}` 的 entry 被静默丢；denylist 优先也静默；缺 entry 会话照常启动但无工具、无警告。
 - **★安全边界与超时**：该 entry 把 executable 与工具面交给启动环境，独立 Claude 可换 env 冒名，需要管理员固定工具目录的组织不要采用。每次工具调用 relay 预算 300s active work（审批等待不计）；超时返回“cancellation requested; completion is unknown”，重试前先核实副作用；`sys_os_shell` 自带更长 timeout 时取该值 +15s、上限 7215s，Claude 更短的 `MCP_TOOL_TIMEOUT` 先到。提升层：工具／可复用 Skill。触发词：managed-mcp.json、allowedMcpServers、serverName omnigent、relay 300s、cancellation requested completion unknown。全文见 `references/knowledge-base.md` §r1618B-2。
+
+## 2026-12-30-glmh · 本机 MCP 中枢（gemini-local-master-hub）：多端权限只许收紧、改码气囊三件套、反向派单靠回执（来源核验 + 生成逻辑四件套）
+
+### 来源与核验状态
+- 原始检索路径：GitHub 搜索 `gemini-local-master-hub`（repo 搜索 0 结果，用户 `441777523` 0 结果，contents API 404），同作者 `agy-ask-gemini`／`agy-quota-guard`／`agy-memory` 亦 404；故改由 npm 实拉：`npm pack gemini-local-master-hub@2.11.8` 解包 36 文件逐一核对源码（maintainers `cxbxujia`，license AGPL-3.0-only，`has_attestations=false`，29 个版本，最新发布 2026-12-23，unpackedSize 1,212,235）。
+- 已核实（源码逐串命中：`PROFILE_RANK`、`mergeSecurityProfile`、`normalizeToolGroups`、`expectedSha256`、`rollbackOnFail`、`dryRun`、`DEFAULT_TIMEOUT_SEC`、`MCP_HOST_MAX_TOTAL_SEC`、`RECEIPT_TTL_DAYS`、`maxCheckpoints`、`ASK_GEMINI_USE_MSAA`）。
+- 未核实（仅 README 声称）：114/114 测试数、Antigravity 三插件本体与 npm 包同源一致性、Node `0xC0000409` 崩溃复现、`CalculateNativeWinOcclusion` 参数（源码未检索到该串）、OAuth 同源中转可行性的实机验证。
+
+### 生成逻辑（为什么会这样设计）
+1. **云端模型想动本机，最省事的形态是一个本机进程开 MCP stdio**：同一可执行文件里放工具组＋安全档位＋（可选）反向派单给桌面 AI 客户端；默认 `--stdio` 不开监听端口，要远程才开隧道再加认证。
+2. **多入口必然带来多来源策略**：本地配置、单次调用 policyOverrides、桌面/远程端各自都能带一份授权；合并规则只能做"与"，否则最弱的一环决定整体安全。因此出现 `PROFILE_RANK` 取低档、`enabledToolGroups` 取交集、列表空值两极分化（空数组=全开，乱填=全禁）这套写法。
+3. **AI 批量改本地代码的错误后果不可逆**：所以把写操作做成"先验哈希→预演→备份→执行→跑 verify→非零则整批还原→留 checkpoint 供事后撤销"的流水线；每个环节都是独立可选参数，调用方按风险自己装配。
+4. **同步 RPC 撑不住长任务**：宿主（MCP client）有自己的调用超时，所以反向派单拆成"提交任务→落盘回执→调用方凭 waitSec 续等→TTL 到期清理"；新会话开关用于避免把任务排在旧会话长队列后。
+
+### 可复用判据（★）
+- **★授权合并只取交或取低档**：`PROFILE_RANK = { readonly: 0, standard: 1, power: 2 }`，`mergeSecurityProfile` 取较低档；`policyOverrides.enabledToolGroups` 与全局 `enabledToolGroups` 取交集，override 不能放宽。
+- **★缺省与拼错的两种极端**：空值→`power`；拼错未知值→`readonly`；`normalizeToolGroups([])`→`null`（全开）；非空却无有效组名→`[]`（全禁）。文档要写明缺省实际档位，别让用户以为没配置=只读。
+- **★改码气囊三件套 + 一个兜底**：`expectedSha256` 冲突中止、`dryRun` 预览、`rollbackOnFail` 失败整批还原（`verify.command` 超时 5–55s，默认 30s），`checkpoint` 上限 50 份供事后恢复。
+- **★反向派单单次同步上限与续等**：默认 150s（15–600）可调，宿主硬上限 170s，超时用 `waitSec` 续等；`newChat` 防阻塞；回执默认保留 7 天（1–90），摘要 ≤300 字 + 文件清单。
+- **★暴露面与坑**：9 组 53 工具（14/3/6/7/3/15/3/1/1）；远程访问需 SecretPath 或 OAuth2.1+PIN；Windows 桌面自动化走 UIA/MSAA；README 记录的 Chrome OAuth 回调同源中转、Node 24.x junction `fs.cpSync` 崩溃、PS 5.1 `-EncodedCommand`/28KB 脚本落盘、8.3 短路径与 `\\?\`、`::$DATA` 绕过均按未核实处理。
+
+### 与既有条分工
+- `r1272B-1`：发现层公开、调用层鉴权两档门；`gateway-hardening`：网关暴露面收口；`si-safety`：提示注入防护。本条主攻**多来源策略合并（交集/低档）、写操作回滚流水线、反向派单回执协议**，与上述重叠约 20%，独有增量 >70%。
+
+### 提升层与触发词
+- **提升层**：工具（权限合并函数、batch_edit 三参数、ask-gemini 回执参数）／工作流（约束先行、改码带气囊、长任务异步回执）／可复用 Skill（写进 mcp-builder 常驻手册）。
+- **触发词**：gemini-local-master-hub、本机 MCP 中枢、mergeSecurityProfile、rollbackOnFail、expectedSha256、ask-gemini 回执、waitSec、CalculateNativeWinOcclusion。
