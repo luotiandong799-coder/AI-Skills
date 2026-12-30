@@ -1,7 +1,7 @@
 ---
 name: github-ssh-over-443
 description: 用 SSH over 443（ssh.github.com:443）绕过 TLS SNI 阻断并诊断网络被封 vs 认证失败。适用：GitHub 连不上、git push 超时或 raw/HTTPS 阻断。不适用：网络畅通时的正常 gh CLI 操作（转 github）或本地 .git 损坏（转 git-repo-recovery）。
-version: 1.2.1
+version: 1.2.2
 module: OI
 modules: OI,SI
 ---
@@ -28,7 +28,7 @@ timeout 20 ssh -T -o BatchMode=yes git@github.com 2>&1 | tail -1
 
 ## 为什么 SSH 能过、HTTPS 不能
 封锁基于 **TLS SNI 检测**：HTTPS 握手时客户端明文发送要访问的域名（SNI），检测器看到 `github.com` 就阻断。SSH 协议不是 TLS、不发送 SNI，检测器认不出它在连谁，因此放行。
-实测数据（2026-09-10）：`github.com:443` HTTPS 超时 20s ❌；`github.com:22` SSH ✅；`ssh.github.com:443` SSH ✅（3/3 稳定）。
+实测（09-10）：443 HTTPS 超时 ❌；22 SSH ✅；`ssh.github.com:443` ✅（3/3）。
 
 ## 解决（一次性配置，约 1 分钟）
 1. **生成密钥**（无 passphrase 才能无人值守推送）：
@@ -51,6 +51,15 @@ timeout 20 ssh -T -o BatchMode=yes git@github.com 2>&1 | tail -1
    ```
 5. **验证**：`ssh -T git@github.com` 应返回 `Hi <用户名>! You've successfully authenticated`；随后 `git push` 应一次成功。
 
+## 首次连接闸门：键是 `[ssh.github.com]:443`，先核指纹再 push
+
+来源：GitHub 443 页「The hostname for port 443 is ssh.github.com, not github.com.」；官方 Ed25519 指纹 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`。
+
+- **机理**：ssh 按「实连主机+端口」查 known_hosts，非 22 端口键写 `[host]:port`；config 换 HostName 后 `github.com` 的旧条目对它失效——新机器空 known_hosts 跑第 5 步必报 `Host key verification failed`（认证前就断，输出里没有 `Permission denied`），别判成被封。
+- **★修法**：`ssh-keyscan -p 443 ssh.github.com` 预置，再 `ssh-keygen -lf` 与 `https://api.github.com/meta` 的 `ssh_keys` 同算法比对；任一不符即停 `HOSTKEY_MISMATCH`，不写 known_hosts、不 push。keyscan 只免首连交互，不验真。
+- **★通过判据**：`ssh -T git@github.com`（走 config）出 `Hi <用户名>!` 才算通；出 `Permission denied (publickey)` ＝闸门已过、只差公钥。
+- **复核**：`scripts/ssh443_gate.py` 吃 plan.json（config/known_hosts/指纹/诊断），一次判键名、端口、指纹、判读。
+
 ## 取仓库文件内容：走 API，不要直连 raw
 实测（2026-09-14）：**`raw.githubusercontent.com` 与 `github.com` 网页同样被墙（HTTP 000）**，但 **`api.github.com` 可直连（200）**。所以"读仓库里的文件"这件事不该走 raw，也不该被迫开 VPN：
 
@@ -68,14 +77,13 @@ curl -s -H "Accept: application/vnd.github.raw" \
 ## 注意
 - **HTTPS + token 方案无效**：token 也要走被阻断的 443 TLS 通道，绕不过去。
 - **SSH 仍可能被间歇阻断**：不是绝对保险。真断了再上 VPN。
-- **passphrase 的取舍**：设了更安全，但自动化/无人值守推送会失败。要自动化就别设，代价是能访问该机器的人就能用它推送。
+- **passphrase**：设了更安全，但无人值守推送会失败；要自动化就别设，代价是能碰这台机器的人就能推送。
 - **私钥绝不入仓**：`.gitignore` 加 `.ssh/`、`id_ed25519*`；只外传 `.pub` 公钥。
 - **切换前先确认没有其他 remote 依赖 HTTPS**：`git remote -v` 全看一眼。
 
 ## 反模式
 - 一直重试 HTTPS → 封的是协议特征，重试一万次也不会通，纯浪费时间
 - 为 push 反复启停 VPN → 多数情况 SSH 直连就够；本类 VPN 常只能起进程、无法自动建隧道
-- 每次 push 失败就放弃、不做一次性修复 → 同样是每天浪费一次超时
 - 把私钥或含密钥的 config 提交进仓库
 - 把"本地 .git 损坏"误判成"网络被封" → 前者重试/换协议都无效，要先看 `.git/refs` 与 `objects/pack` 是否完好，走 `git-repo-recovery`
 

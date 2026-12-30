@@ -1,0 +1,20 @@
+{
+  "run_id": "c1626020-8c91-4ec9-b2af-a02012a6a60e",
+  "insight_id": "ins-a41fe2aeb403",
+  "insight_count": 1,
+  "base_commit_sha": "73722d452e0777a43af05d4aee755f3cbac4fb15",
+  "change_kind": "behavior_rule",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "SSH over 443 首次连接闸门：known_hosts 键是 [ssh.github.com]:443，先核官方指纹再 push",
+  "evidence_refs": [
+    "system/github-ssh-over-443/SKILL.md",
+    "https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port",
+    "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints",
+    "https://api.github.com/meta",
+    "https://raw.githubusercontent.com/Burnett01/rsync-deployments/master/README.md"
+  ],
+  "evidence_text": "云主机实测（OpenSSH 8.9p1，2026-12-30）：①空 known_hosts + BatchMode=yes 连 ssh.github.com:443 → 'Host key verification failed.'（退出 255，无 Permission denied），与技能第 20 行诊断命令同参数、同场景；②ssh-keyscan -p 443 ssh.github.com 输出 3 行主机字段均为 '[ssh.github.com]:443'，写入后同一命令变为 'git@ssh.github.com: Permission denied (publickey).'；③三行 ssh-keygen -lf 指纹与 GitHub 官方指纹页（Ed25519 +DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU、ECDSA p2QAMXNIC1TJYWeIOttrVc98、RSA uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s）及 api.github.com/meta 的 ssh_keys 完全一致；④仅有 443 条目时连 github.com:22 同样报 Host key verification failed，证明 known_hosts 按 主机+端口 键控。根因：技能正文的 config 把 HostName 换成 ssh.github.com 却不预置 known_hosts，且判读表只列三类输出，缺第四类『闸门未过』。",
+  "root_cause": "技能把「换 HostName/端口」当成纯网络绕行，未处理由此改变的 known_hosts 键（[ssh.github.com]:443）：新机器上首连无法交互确认（BatchMode 场景直接失败），而判读表只认超时/拒认证两类，用户会把 Host key verification failed 误判成被封，转而去开 VPN 或重生成密钥；同时 keyscan 常被当成「已验证」而跳过官方指纹比对，等于放弃防 MITM。",
+  "proposed_solution": "在诊断判读与配置步骤之间加一道首次连接闸门：写 config 后先用 ssh-keyscan -p 443 ssh.github.com 预置（键必须保持 [ssh.github.com]:443 前缀），再用 ssh-keygen -lf 与 api.github.com/meta 的 ssh_keys 同算法比对，任一不符即停；把 Host key verification failed / No ED25519 host key is known for [ssh.github.com]:443 归为「闸门未过」第四类；新增 scripts/ssh443_gate.py 对 plan.json（config 原文、known_hosts 行、keyscan 与 meta 指纹、诊断输出）一次判出键名/端口/指纹/判读归类，--self-test 9 组样本。"
+}
