@@ -1,9 +1,9 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.3.0
+version: 1.4.0
 agent_created: true
-description: 执行 Windows 桌面操控：windows-mcp→UIA/pywinauto→OCR→坐标逐级降级，移动/点击/拖拽/键盘/切窗/截图/OCR 定位，中文走剪贴板+Ctrl+V。适用：操作电脑软件或点开软件、驱动微信/QQ 等登录态桌面软件、自动化 GUI/控件定位/选引擎、DPI/主题变化、跨应用交互、确认四步循环/Esc 急停/高危单独执行。不适用：命令行（转 powershell-windows-cli）、浏览器网页（转 browser-automation）。
+description: 执行 Windows 桌面操控：windows-mcp→UIA/pywinauto→OCR→坐标逐级降级，移动/点击/拖拽/键盘/切窗/截图/OCR 定位，中文走剪贴板+Ctrl+V。适用：操作电脑软件或点开软件、驱动微信/QQ 等登录态桌面软件、自动化 GUI/控件定位/选引擎、DPI/主题变化、跨应用交互、确认四步循环/Esc 急停/高危单独执行、站点只读配方与工作流草稿沉淀。不适用：命令行（转 powershell-windows-cli）、浏览器网页（转 browser-automation）。
 module: PI
 modules: PI,OI
 ---
@@ -109,7 +109,9 @@ modules: PI,OI
 - 执行前等控件就绪（`expect`）；用区域限定（`target.within`）区分不同区域的同名按钮。
 - 中断后先看哪些步骤已完成、哪些没做，再继续，不盲目重放。
 - 操作经验「说了才学」：只学脱敏后的经验，写入受审批闸；本机无该插件时按「用户说学才把操作细节写进长期记忆」执行。
-- 不迁（原生绑定）：`batch`/`expectEffect`/`wait_for` 工具参数协议、takeover 独立进程 Esc 监听、浏览器扩展三档权限、工作流录制/受控回放引擎绑定 dsh-computer-use-win 插件运行时；未装该插件时用 windows-mcp 原语按同一纪律执行；全文见 `references/2026-12-29_并入_dsh-computer-use-win.md`。
+- 插件已于 2026-12-31 退役（DSH 0.4.0-rc.2 官方 Computer Use 默认启用且与 CUWin 互斥，实跑官方 `cua_run_code` 被拒 `WCU_ENGINE_WINCU_ACTIVE`）→ 桌面操控改走官方 Computer Use 工具；不迁（原生绑定）：`batch`/`expectEffect`/`wait_for` 参数协议、takeover 独立进程 Esc 监听、浏览器扩展三档权限、录制/回放引擎——按本技能同一纪律用官方原语执行。
+- 可复用站点配方（7 个只读：arXiv/GitHub/HuggingFace/MDN/npm/PyPI/Wikipedia，含参数槽位、URL 模板、等待选择器、提取字段、失效条件）与 v2 工作流草稿沉淀法（不含输入明文、`$artifact:` 参数槽位、只读步自愈、写操作遇变化立即停）已归档 `assets/cuwin-site-recipes/` 与 `references/2026-12-31_CUWin_工作流配方与运行经验.md`；无 CUWin 时用官方 cua_run_code / browser-automation / web_fetch 按同一模板执行。
+- 运行经验留存：本机 CUWin 已学经验为空（`experience/calls.jsonl` 0 字节），保留的工程与实跑经验（never 策略自动拒绝、懒加载工具协议、`launch_app` plan 数组、`shell:AppsFolder` 启动豆包并 `GetForegroundWindow` 复验）见 `references/2026-12-31_CUWin_工作流配方与运行经验.md`。
 
 
 ## r1129C · 点击"没反应"的六个底层原因：准入、完整性、边框、DPI、绘制、搜索
