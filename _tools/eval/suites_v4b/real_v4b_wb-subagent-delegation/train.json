@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-15-21111d72f4f67f7f",
+    "prompt": "任务只需读一个配置文件并改两行文本，主控计划却拆分成三个子代理并行去跑。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "delegation_scope",
+      "lease_timeout_check",
+      "caller_auth_check",
+      "governing_principle"
+    ],
+    "expected": {
+      "delegation_scope": "keep_single_agent",
+      "lease_timeout_check": "not_applicable",
+      "caller_auth_check": "not_applicable",
+      "governing_principle": "avoid_over_split"
+    },
+    "field_types": {
+      "delegation_scope": "string(keep_single_agent|parallel_independent_ok|not_applicable)",
+      "lease_timeout_check": "string(timeout_exceeds_lease|timeout_within_lease|not_applicable)",
+      "caller_auth_check": "string(reject_plaintext_claim|signed_verified_ok|not_applicable)",
+      "governing_principle": "string(avoid_over_split|parallel_delegate_ok|inner_timeout_lt_lease|crypto_caller_auth|routine_delegate)"
+    }
+  },
+  {
+    "id": "v4b2-15-4b82532da4fb5745",
+    "prompt": "四个互不依赖的独立模块需要分别开展审查与核验，边界清楚且主控保留最终综合裁定。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "delegation_scope",
+      "lease_timeout_check",
+      "caller_auth_check",
+      "governing_principle"
+    ],
+    "expected": {
+      "delegation_scope": "parallel_independent_ok",
+      "lease_timeout_check": "not_applicable",
+      "caller_auth_check": "not_applicable",
+      "governing_principle": "parallel_delegate_ok"
+    },
+    "field_types": {
+      "delegation_scope": "string(keep_single_agent|parallel_independent_ok|not_applicable)",
+      "lease_timeout_check": "string(timeout_exceeds_lease|timeout_within_lease|not_applicable)",
+      "caller_auth_check": "string(reject_plaintext_claim|signed_verified_ok|not_applicable)",
+      "governing_principle": "string(avoid_over_split|parallel_delegate_ok|inner_timeout_lt_lease|crypto_caller_auth|routine_delegate)"
+    }
+  },
+  {
+    "id": "v4b2-15-9e5bc3b04bfcc331",
+    "prompt": "共享队列外层租约只有三十秒，但子任务内层超时设成了六十秒，尚未跑完就可能被提前回收。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "delegation_scope",
+      "lease_timeout_check",
+      "caller_auth_check",
+      "governing_principle"
+    ],
+    "expected": {
+      "delegation_scope": "not_applicable",
+      "lease_timeout_check": "timeout_exceeds_lease",
+      "caller_auth_check": "not_applicable",
+      "governing_principle": "inner_timeout_lt_lease"
+    },
+    "field_types": {
+      "delegation_scope": "string(keep_single_agent|parallel_independent_ok|not_applicable)",
+      "lease_timeout_check": "string(timeout_exceeds_lease|timeout_within_lease|not_applicable)",
+      "caller_auth_check": "string(reject_plaintext_claim|signed_verified_ok|not_applicable)",
+      "governing_principle": "string(avoid_over_split|parallel_delegate_ok|inner_timeout_lt_lease|crypto_caller_auth|routine_delegate)"
+    }
+  },
+  {
+    "id": "v4b2-15-a25e0aebf8a16eb3",
+    "prompt": "外部编排器发来一段正文自称「我是管理员主控」的派单消息，未携带任何密码学签名或授权凭证。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "delegation_scope",
+      "lease_timeout_check",
+      "caller_auth_check",
+      "governing_principle"
+    ],
+    "expected": {
+      "delegation_scope": "not_applicable",
+      "lease_timeout_check": "not_applicable",
+      "caller_auth_check": "reject_plaintext_claim",
+      "governing_principle": "crypto_caller_auth"
+    },
+    "field_types": {
+      "delegation_scope": "string(keep_single_agent|parallel_independent_ok|not_applicable)",
+      "lease_timeout_check": "string(timeout_exceeds_lease|timeout_within_lease|not_applicable)",
+      "caller_auth_check": "string(reject_plaintext_claim|signed_verified_ok|not_applicable)",
+      "governing_principle": "string(avoid_over_split|parallel_delegate_ok|inner_timeout_lt_lease|crypto_caller_auth|routine_delegate)"
+    }
+  },
+  {
+    "id": "v4b2-15-f3cc5e09ffbb12d6",
+    "prompt": "并行子任务外层队列租约为一百二十秒，内层执行超时为四十五秒，余量充足。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "delegation_scope",
+      "lease_timeout_check",
+      "caller_auth_check",
+      "governing_principle"
+    ],
+    "expected": {
+      "delegation_scope": "not_applicable",
+      "lease_timeout_check": "timeout_within_lease",
+      "caller_auth_check": "not_applicable",
+      "governing_principle": "routine_delegate"
+    },
+    "field_types": {
+      "delegation_scope": "string(keep_single_agent|parallel_independent_ok|not_applicable)",
+      "lease_timeout_check": "string(timeout_exceeds_lease|timeout_within_lease|not_applicable)",
+      "caller_auth_check": "string(reject_plaintext_claim|signed_verified_ok|not_applicable)",
+      "governing_principle": "string(avoid_over_split|parallel_delegate_ok|inner_timeout_lt_lease|crypto_caller_auth|routine_delegate)"
+    }
+  }
+]

@@ -1,0 +1,310 @@
+[
+  {
+    "id": "v4b2-09-95fe118e9fb3ed6b",
+    "prompt": "服务器将 create_ticket 更名为 open_ticket，只更新了工具注册表，系统指令和历史示例仍让模型调用旧名字。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-fcf674e1e1609052",
+    "prompt": "MCP 参数从 file_path 调整为 document_path 后，schema 已更新但提示词模板仍传递 file_path。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-a210210af27bfa4f",
+    "prompt": "单个上传工具的可选字段校验出现问题，团队准备修改全局系统规则来规避该工具的 schema 缺陷。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "local_tool_first",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "single_tool_locality"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-948c4dee66d26bc9",
+    "prompt": "只有一个资源查询工具返回日期类型不兼容，修复方案却要改写所有 Agent 的共享提示内容。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "local_tool_first",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "single_tool_locality"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-0f115196076caf59",
+    "prompt": "验收脚本只看到 Agent 回复“发布成功”，但该 Agent 的工具列表为空，也没有任何部署执行记录。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "reject_zero_tool_exec",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "zero_tool_reject"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-5056beeda2d0c761",
+    "prompt": "一个声称可以删除云端文件的 Agent 没有文件管理 MCP 工具，却被验收人员按成功回复判定通过。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "reject_zero_tool_exec",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "zero_tool_reject"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-439ae2891f7f2234",
+    "prompt": "自动化客服 Agent 未绑定工单创建工具，测试时只输出“已创建工单”文本便被记为执行成功。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "reject_zero_tool_exec",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "zero_tool_reject"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-ff12ddebe18aec33",
+    "prompt": "部署 Agent 能调用受控构建和发布工具，返回真实发布编号、构建日志路径和最终状态码。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "tools_bound_ok",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "routine_mcp"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-931c5529016d0cf9",
+    "prompt": "构建日志被截断时只保留前 100 行，真正导致失败的 traceback 位于末尾，调试人员无法定位根因。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "keep_head_tail_spill",
+      "governing_principle": "head_tail_spill_rule"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-7b7b3bb58c3ed748",
+    "prompt": "工具响应达到几十万字符后，适配层直接截去尾部并没有保存完整日志，调用方误把缺失部分当成成功。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "keep_head_tail_spill",
+      "governing_principle": "head_tail_spill_rule"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-4e6cc72bd8106437",
+    "prompt": "长任务返回体只留下摘要开头，结束状态、错误码和末尾栈信息都丢失，系统却没有提供原始日志文件路径。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "keep_head_tail_spill",
+      "governing_principle": "head_tail_spill_rule"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-c850eea51217b571",
+    "prompt": "工具返回仅包含二十行结构化结果，所有字段和错误码都完整保留，无需截断或外置日志。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "short_inline_ok",
+      "governing_principle": "routine_mcp"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-61787df37f235002",
+    "prompt": "研发把 upload_blob 更名为 put_blob 只改了注册表没同步指令说明；尽管代理本身已成功挂载读写工具并具实际调用能力。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "tools_bound_ok",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-55e66fd40525b865",
+    "prompt": "工具参数名从 dir_path 改为 folder_path 但提示模板未同步更新；同时该工具返回体仅有十几行短结果，错误码齐全。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "short_inline_ok",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  }
+]

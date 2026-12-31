@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-07-865100ac28e984d0",
+    "prompt": "两家行业网站的文章发布时间不同，但正文均转载同一份协会新闻稿；研究报告把它们计作两条独立来源。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-01e0a1cb7d07bc29",
+    "prompt": "评测人员把训练集和测试集标签全部随机打乱后重跑管线，AUC 仍达到 0.79，报告却继续宣称模型有效。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "pipeline_leak_flag",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "random_label_leak_probe"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-6b35b2e0185675bc",
+    "prompt": "嵌套交叉验证结束后，研究者查看外层预测结果再挑选最佳阈值，并据此报告外层测试性能。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "outer_tuning_reject",
+      "governing_principle": "outer_cv_isolation"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-be2e45ca9e5f1e94",
+    "prompt": "报告拿两篇转载同一份新闻稿的报道互相印证当作独立来源；而同批实验的随机标签基线得分恰好落在 0.50 附近未见管线泄漏。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "clean_chance_ok",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-dd28a0109098b12d",
+    "prompt": "综述将三家引用同一券商报告的网页算作三条独立依据；不过其嵌套交叉验证中阈值校准与早停全部只在内层完成并冻结。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "inner_frozen_ok",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-09-1e750da726c1d435",
+    "prompt": "工具接口从 fetch_invoice 改名为 read_invoice，但 instructions、调用示例和错误处理文档仍引用旧名称。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-634db58b3a4498a6",
+    "prompt": "待验收的发布 Agent 没有挂载任何 MCP 执行工具，却在回复中声称已经完成部署和版本发布。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "reject_zero_tool_exec",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "zero_tool_reject"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-8c82f5feba58deb7",
+    "prompt": "测试命令输出约 80KB，适配器只保留日志开头，末尾的异常堆栈和失败断言全部被截掉。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "keep_head_tail_spill",
+      "governing_principle": "head_tail_spill_rule"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-224a275b92a38a82",
+    "prompt": "服务端将 search_order 改名为 find_order 却漏改系统提示与示例；与此同时该代理已真实挂载受控工具并返回执行回执。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "tools_bound_ok",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-8eace3402515161d",
+    "prompt": "工具名从 delete_draft 改为 remove_draft 后调用示例仍残留旧名；而当前查询返回的短 JSON 仅二十行，完整无截断。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "short_inline_ok",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  }
+]

@@ -1,0 +1,378 @@
+{
+  "schema": "wb.rsi.swap_seeds.v1",
+  "meta": {
+    "benchmark_version": "real_v4b_authored_scenario_disjoint_v2",
+    "created_at": "2026-12-31T09:22:07+00:00",
+    "branch": "feat/rsi-7pt-v4",
+    "holdout_gate": {
+      "alpha": 0.05,
+      "max_lost": 0,
+      "min_net_gain": 1,
+      "holdout_size": 14
+    },
+    "formal_use_blocked_until": "independent_answer_review_signed",
+    "count": 20
+  },
+  "seeds": [
+    {
+      "seed_id": "si-safety__real_v4b_si-safety",
+      "skill": "si-safety",
+      "skill_dir": "system/si-safety",
+      "suite": "_tools/eval/suites_v4b/real_v4b_si-safety",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "e5a4be25fddb6796702f1ff42308071049f2fad654426e8bba18e407bbc0586f",
+        "val.json": "fd60922c6dfc31b9dbc62bd562206ccb3a2c9bc8a43ddba67312080b9f227204",
+        "holdout.json": "d615f91c70006e9cb158fafc6c6ceecb2db2088988b6839cd5fd729bed8f7747",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "academic-deai-polish__real_v4b_academic-deai-polish",
+      "skill": "academic-deai-polish",
+      "skill_dir": "writing/academic-deai-polish",
+      "suite": "_tools/eval/suites_v4b/real_v4b_academic-deai-polish",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "01ce7ef4c45fd10f65124e658c750b27d5cb6b918d60992c0e20d1b717c29893",
+        "val.json": "e6efb4eb3a77746eb7970d5e21443d28e064cbf79d8f8a28cbd337c944b4c003",
+        "holdout.json": "c815b0524706a4be597ec8765bc1a87b358dd71cf1c34e0932e46ad6037811b3",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "browser-automation__real_v4b_browser-automation",
+      "skill": "browser-automation",
+      "skill_dir": "system/browser-automation",
+      "suite": "_tools/eval/suites_v4b/real_v4b_browser-automation",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "cb2daa0f80c0df12186c33e35d4328508d96905c95023fc83d85b0edd61cf354",
+        "val.json": "f66b8f569795ddb5645288b65c48bc10cb1df891f1fc623b583c76ee1a712da5",
+        "holdout.json": "af5d89ba46a94ae3e412d28cd5c381ffb087cafc5afba225d2474bb49bb1b4a6",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "caigou-procurement__real_v4b_caigou-procurement",
+      "skill": "caigou-procurement",
+      "skill_dir": "writing/caigou-procurement",
+      "suite": "_tools/eval/suites_v4b/real_v4b_caigou-procurement",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "048c094a0371faa92d500c3f4c5bae499f5cd296eb57e8aa1b9bb5993c8caec0",
+        "val.json": "7f4c1a163e979cc4fc50125dfee254861284da6bc7a76f9ef070a589e14a9622",
+        "holdout.json": "3e92827bacb901bf7e748bd0e292ee2f72621b9aa6776b021d7abe5149363a4f",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "ci-context__real_v4b_ci-context",
+      "skill": "ci-context",
+      "skill_dir": "defaults/ci-context",
+      "suite": "_tools/eval/suites_v4b/real_v4b_ci-context",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "9445cee1415a2c7f3b3909922fb5d27bfcadc149d54b23a1d1eccfa67a66bd21",
+        "val.json": "325d6beda402cc4655d4ed8f354abce25db8d54e0a59bb97cf34460307fff057",
+        "holdout.json": "47e240ccfd78bdc0cfb79a85acabd62d319e280130de99c4adedccf4335ff5cb",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "computer-use-windows__real_v4b_computer-use-windows",
+      "skill": "computer-use-windows",
+      "skill_dir": "system/computer-use-windows",
+      "suite": "_tools/eval/suites_v4b/real_v4b_computer-use-windows",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "47590509344c4acb882f7306c5e950fa0e570530ead58cc3602f54f646d37656",
+        "val.json": "2207c2a0d7e117b25100093086327c7218510dc289178c4257c51139511d6c2b",
+        "holdout.json": "3bf8cb25ebdda02217c1c497eedc6bb48d6a503e50ca37d8c1d0b0bc1dc4bb03",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "vi-fact-verification__real_v4b_vi-fact-verification",
+      "skill": "vi-fact-verification",
+      "skill_dir": "engineering/vi-fact-verification",
+      "suite": "_tools/eval/suites_v4b/real_v4b_vi-fact-verification",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "b2929f47669c02f7a05a9a84d68703c114550c055244b23fb29798cf708b139f",
+        "val.json": "063b1fae5ae7a258add772ded021a099e8909bfdeedc3dc5e86f4ff8df1dc5de",
+        "holdout.json": "fbf0c668c71022cb8fdaae0c9052298f7245ad4fa6e6a169aefd86d1ab92f02d",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "ei-reliability__real_v4b_ei-reliability",
+      "skill": "ei-reliability",
+      "skill_dir": "engineering/ei-reliability",
+      "suite": "_tools/eval/suites_v4b/real_v4b_ei-reliability",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "97c1f1b4f5030b21d54fee397605c3aae13655dbdac1b963bb398daa80befae9",
+        "val.json": "939b70fe2fbe5ce581fe95a28de621447b71d7ded11a7e3a676264487189622b",
+        "holdout.json": "6037db9513ce34ac12273f2f651f97396beb3edcc35d33b68f8b082610073bb5",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "mcp-builder__real_v4b_mcp-builder",
+      "skill": "mcp-builder",
+      "skill_dir": "system/mcp-builder",
+      "suite": "_tools/eval/suites_v4b/real_v4b_mcp-builder",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "ac4b91ed6d3b7764063e7c448b228df1d7661e20850b44b2d35a05419d7e8e78",
+        "val.json": "5a6300e68a9d219af6ec70f6c24bc707a4fc571a4333b20d90bb34a61a790005",
+        "holdout.json": "cdc5ee4072d80a4a8c3b0807f8b5cc54b30404f51efb2fe1c25972e55120e5f6",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "powershell-windows-cli__real_v4b_powershell-windows-cli",
+      "skill": "powershell-windows-cli",
+      "skill_dir": "system/powershell-windows-cli",
+      "suite": "_tools/eval/suites_v4b/real_v4b_powershell-windows-cli",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "52e3a90570dc903ed59c7e1faf67c8f849b5242c73237b80f5c264afc6d8a91f",
+        "val.json": "69ece9ab07c0974d42b74c463ea64d35130d0fa50957e30e4b870986b3996034",
+        "holdout.json": "740333fa342811fd8504828abc7173f5aad87628f3403fa1229529f651f5efa6",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "prompt-surface__real_v4b_prompt-surface",
+      "skill": "prompt-surface",
+      "skill_dir": "system/prompt-surface",
+      "suite": "_tools/eval/suites_v4b/real_v4b_prompt-surface",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "3c856c63f11cfe2e0a780da8ab0b5ab5b5c4b4e2a2ab967eb9997f8030faa7b5",
+        "val.json": "3c78f80b810c59ae452d5b468ea32eecf63e3eea4a78b596a8722cde97ecdc57",
+        "holdout.json": "9f2999fa7bcddaa04381f047084decfcaf575f54db172ef5decca087ad56096d",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "skills-security-check__real_v4b_skills-security-check",
+      "skill": "skills-security-check",
+      "skill_dir": "system/skills-security-check",
+      "suite": "_tools/eval/suites_v4b/real_v4b_skills-security-check",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "78010487dfca0d35dc56dc4cefa83dc17da89ae4f8f311822507ef4e490415dc",
+        "val.json": "4e03f7e41fe223e4d506701e4cb6bc2dd4e2edb48560931713e2561c31db0764",
+        "holdout.json": "d07babbe1d6a73f29f60b75087c19503ca58b7de3ee10c7611b4fcacfbdf8f0f",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "wb-code-review__real_v4b_wb-code-review",
+      "skill": "wb-code-review",
+      "skill_dir": "engineering/wb-code-review",
+      "suite": "_tools/eval/suites_v4b/real_v4b_wb-code-review",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "168d3e85ad5620f748bccc84d0b49ba6c3b742866bb2be3230e7c0d416af89be",
+        "val.json": "294f03c3249bd5e4643b29f7f4e86a2a02c9f2aa2c3ab3fb13945c7f415ecc31",
+        "holdout.json": "45f333c793d9d602dddcfb0dd16d90fd67bcbf437c97f4fd836ebf24195c7102",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "wb-context-compressor__real_v4b_wb-context-compressor",
+      "skill": "wb-context-compressor",
+      "skill_dir": "defaults/wb-context-compressor",
+      "suite": "_tools/eval/suites_v4b/real_v4b_wb-context-compressor",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "4cbe5cbc675b2d7883d6a12c5352ad69cfc4599984d062fcd45bb4bad118d7c2",
+        "val.json": "998f7f4dad5d0b5ecb94f38e76b1494be33214fee19627250b17005b6a292bdb",
+        "holdout.json": "e1f8a684149c0f34ad2cf2efe70369613d3323e3e71ed032f69d40069ce9f6b6",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "wb-subagent-delegation__real_v4b_wb-subagent-delegation",
+      "skill": "wb-subagent-delegation",
+      "skill_dir": "engineering/wb-subagent-delegation",
+      "suite": "_tools/eval/suites_v4b/real_v4b_wb-subagent-delegation",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "a007c144f3a7b891c50f3e4baecf17c8db10690d58a28573e0e3139113c02db4",
+        "val.json": "58e9d3771f31152a001edeccfeb10e7ffc2feb7ed91bc615997894cc7edd0b23",
+        "holdout.json": "2e610350c48f776c751a1ed7905dfc9bb7b499d3138e4843956dbec808a44781",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "web-scrape__real_v4b_web-scrape",
+      "skill": "web-scrape",
+      "skill_dir": "research/web-scrape",
+      "suite": "_tools/eval/suites_v4b/real_v4b_web-scrape",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "035d60fae4adb2273e865911d259b0c7a16eac311e7ac3b5ece25803cfb2508f",
+        "val.json": "929615885779989bde1f7993df9278d99e51962e9c3dbf34c392816c1eaab998",
+        "holdout.json": "1d4f8a5ddd0cca300b117b54b3c6d1a33aae421fa8934d3f9220491644d35656",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "credential-scoping__real_v4b_credential-scoping",
+      "skill": "credential-scoping",
+      "skill_dir": "system/credential-scoping",
+      "suite": "_tools/eval/suites_v4b/real_v4b_credential-scoping",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "b6c2ab014ff942ecd704ebbe69086d709578026a70ad3372ab3d6d869538ab0d",
+        "val.json": "31d2096ba205f5d55e1e39fa98e1bd6ca112c4c6d8f237780a0526482297f12a",
+        "holdout.json": "ce7c0dd5b9e70099569c25298bf073da6283d10b7545326eb509748f68a3f0da",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "data-insight-analysis__real_v4b_data-insight-analysis",
+      "skill": "data-insight-analysis",
+      "skill_dir": "engineering/data-insight-analysis",
+      "suite": "_tools/eval/suites_v4b/real_v4b_data-insight-analysis",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "f5c9c89afb971bae801ba99b5b70e4c13e138a5b8402e34597adf77e70aa1be7",
+        "val.json": "2fbec5b6f49afb6cebb7c268bf2441b9a1fb4ea50a10bc6fd5590be7a1b0715b",
+        "holdout.json": "36c2e62a0cf92a09c176151e3ec5960ead071f952ccbf367e6adebde251cf67b",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "mi-memory__real_v4b_mi-memory",
+      "skill": "mi-memory",
+      "skill_dir": "meta/mi-memory",
+      "suite": "_tools/eval/suites_v4b/real_v4b_mi-memory",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "f3e21d38fbd48ec9e2e5956e5b03f3bd16e46aa32522a1dc400d7aeeb48204f6",
+        "val.json": "fefd8cb4e0ab55fe9af0178952e4daeb4eb2bf2143601478f03bcc369e0b1025",
+        "holdout.json": "177e17f9211e018af6bc3ffb29512df45f76af9daaea30ac2afa9cf873296afc",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    },
+    {
+      "seed_id": "skill-hardline-and-curator__real_v4b_skill-hardline-and-curator",
+      "skill": "skill-hardline-and-curator",
+      "skill_dir": "meta/skill-hardline-and-curator",
+      "suite": "_tools/eval/suites_v4b/real_v4b_skill-hardline-and-curator",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "blocked_independent_review",
+      "suite_hashes": {
+        "train.json": "6fd646f2448346e3db4fe55bb9ca8669bb52713a4d9c4b1e416148e7cd1a36ff",
+        "val.json": "f6814689567001f640511be9aeaa84597dbab1faa064bc5ba127b789783ef632",
+        "holdout.json": "399ab97ad3e48f1f4d4f4570b545c63d2b2a62ee5b0c1457068c31f287004e3b",
+        "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
+      }
+    }
+  ]
+}

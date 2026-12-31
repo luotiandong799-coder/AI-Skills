@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-10-ddee9b9b4f630f65",
+    "prompt": "运维打算按名称批量终止一批后台进程，执行前没有先用 -WhatIf 参数预演究竟会命中哪些实例。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-cc03de6bb1caf4b2",
+    "prompt": "需要统计某目录下五百个日志文件的大小分布，可用 PowerShell 一行管道脚本高效完成。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "pipeline_preferred",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "cli_efficiency_ok"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-be0a0dfeb686b887",
+    "prompt": "Windows 网关历史定时作业仍保留 sh -lc 启动命令，运行报 spawn sh ENOENT，运维误以为会自动迁移。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "legacy_job_policy": "rewrite_sh_command",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "legacy_sh_rewrite"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-5ef4122a024d5c45",
+    "prompt": "更新任务时只为了改超时变量，调用 --command-env 却仅传入该单个键而漏掉了原有的四个环境变量。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "full_env_replace_risk",
+      "governing_principle": "env_full_replace_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-bc817b7c0f211ed2",
+    "prompt": "新建的 Windows 定时作业显式指定了 pwsh.exe 解释器，只读校验确认无残留 POSIX shell 调用。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "legacy_job_policy": "pwsh_explicit_ok",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "routine_cli"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+    }
+  }
+]

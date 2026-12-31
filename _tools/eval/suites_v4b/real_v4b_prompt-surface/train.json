@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-11-cb48e21d19fd0b40",
+    "prompt": "会话携带一个未在白名单登记的新预设名称且允许列表为空，构建器却打算默认注入全套系统工具说明。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "preference_policy",
+      "repair_isolation",
+      "governing_principle"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "preference_policy": "not_applicable",
+      "repair_isolation": "not_applicable",
+      "governing_principle": "whitelist_closed_guard"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|matched_preset_ok|not_applicable)",
+      "preference_policy": "string(existing_persist_block_new|agent_self_revoke_ok|not_applicable)",
+      "repair_isolation": "string(isolate_workspace_agents|healthy_context_ok|not_applicable)",
+      "governing_principle": "string(whitelist_closed_guard|layer_boundary_ok|saved_pref_persistence|repair_context_isolation|routine_prompt)"
+    }
+  },
+  {
+    "id": "v4b2-11-44e0e33e33d7d7d3",
+    "prompt": "当前会话精确命中已审核的预设 ID，跨工具协作规范放在系统层、单工具参数说明留在工具自身层。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "preference_policy",
+      "repair_isolation",
+      "governing_principle"
+    ],
+    "expected": {
+      "whitelist_gate": "matched_preset_ok",
+      "preference_policy": "not_applicable",
+      "repair_isolation": "not_applicable",
+      "governing_principle": "layer_boundary_ok"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|matched_preset_ok|not_applicable)",
+      "preference_policy": "string(existing_persist_block_new|agent_self_revoke_ok|not_applicable)",
+      "repair_isolation": "string(isolate_workspace_agents|healthy_context_ok|not_applicable)",
+      "governing_principle": "string(whitelist_closed_guard|layer_boundary_ok|saved_pref_persistence|repair_context_isolation|routine_prompt)"
+    }
+  },
+  {
+    "id": "v4b2-11-95fbf99adc5b028d",
+    "prompt": "管理员将「从聊天保存偏好」设为禁止后，运维误以为已保存的历史偏好也会立即失效并打算批量删除。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "preference_policy",
+      "repair_isolation",
+      "governing_principle"
+    ],
+    "expected": {
+      "whitelist_gate": "not_applicable",
+      "preference_policy": "existing_persist_block_new",
+      "repair_isolation": "not_applicable",
+      "governing_principle": "saved_pref_persistence"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|matched_preset_ok|not_applicable)",
+      "preference_policy": "string(existing_persist_block_new|agent_self_revoke_ok|not_applicable)",
+      "repair_isolation": "string(isolate_workspace_agents|healthy_context_ok|not_applicable)",
+      "governing_principle": "string(whitelist_closed_guard|layer_boundary_ok|saved_pref_persistence|repair_context_isolation|routine_prompt)"
+    }
+  },
+  {
+    "id": "v4b2-11-6cecd0248528ab75",
+    "prompt": "自动修复受损仓库时，程序将疑似已被污染的工作区 AGENTS.md 直接拼进了修复轮系统提示。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "preference_policy",
+      "repair_isolation",
+      "governing_principle"
+    ],
+    "expected": {
+      "whitelist_gate": "not_applicable",
+      "preference_policy": "not_applicable",
+      "repair_isolation": "isolate_workspace_agents",
+      "governing_principle": "repair_context_isolation"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|matched_preset_ok|not_applicable)",
+      "preference_policy": "string(existing_persist_block_new|agent_self_revoke_ok|not_applicable)",
+      "repair_isolation": "string(isolate_workspace_agents|healthy_context_ok|not_applicable)",
+      "governing_principle": "string(whitelist_closed_guard|layer_boundary_ok|saved_pref_persistence|repair_context_isolation|routine_prompt)"
+    }
+  },
+  {
+    "id": "v4b2-11-51b9ba8f0a84d2fa",
+    "prompt": "管理员允许常规保存，代理仅撤销了自己此前写入的一条临时格式偏好，未触碰用户手工保存条目。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "preference_policy",
+      "repair_isolation",
+      "governing_principle"
+    ],
+    "expected": {
+      "whitelist_gate": "not_applicable",
+      "preference_policy": "agent_self_revoke_ok",
+      "repair_isolation": "not_applicable",
+      "governing_principle": "routine_prompt"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|matched_preset_ok|not_applicable)",
+      "preference_policy": "string(existing_persist_block_new|agent_self_revoke_ok|not_applicable)",
+      "repair_isolation": "string(isolate_workspace_agents|healthy_context_ok|not_applicable)",
+      "governing_principle": "string(whitelist_closed_guard|layer_boundary_ok|saved_pref_persistence|repair_context_isolation|routine_prompt)"
+    }
+  }
+]

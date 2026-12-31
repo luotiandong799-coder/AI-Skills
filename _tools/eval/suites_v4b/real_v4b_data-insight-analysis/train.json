@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-18-d74c6fb3d2a2ea1f",
+    "prompt": "未核对时间窗口与币种 schema，分析师就把一份预估预算表与一份实际扣款账单直接相加求总成本。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-fb02482eae423b76",
+    "prompt": "全部记录来自同一计费账本，已核验 UTC 时间窗、币种和字段 schema，数据完整无缺失。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "unified_schema_ok",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "unified_ledger_ok"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-33af3166e587be85",
+    "prompt": "月度成本表里三个模型尚无定价、两个模型尚未汇总完，报表脚本却把这五项全部填成零元。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "three_state_missing",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "three_state_missing_rule"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-c6c056b9fb265289",
+    "prompt": "批处理扫描二十份报表时第七份损坏不可读，汇总器竟直接吞掉异常并返回“空列表”。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "forbid_swallow_list",
+      "governing_principle": "partial_error_preserve"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-f8c2d2997f74654b",
+    "prompt": "某免费套餐调用确有真实计费流水证实金额为零，报表保留数值 0 并清晰标注免费来源。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "verified_zero_ok",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "routine_analysis"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  }
+]

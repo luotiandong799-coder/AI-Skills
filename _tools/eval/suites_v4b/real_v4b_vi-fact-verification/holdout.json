@@ -1,0 +1,310 @@
+[
+  {
+    "id": "v4b2-07-d902977546f3548e",
+    "prompt": "三家财经媒体都引用同一份券商研报中的市场规模数字，报告把媒体数量当作独立证据数量。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-0fb6cee149f84d77",
+    "prompt": "多个公众号文章的核心段落和统计数字完全来自同一官方通报，研究者却把它们列为互相印证的独立来源。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-640df73ae9df15e4",
+    "prompt": "企业公告给出年度销量，第三方检测机构用独立抽样数据复算出相近结果，双方原始数据链路没有共同来源。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "independent_verified",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "verified_pass"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-97eb51e1feb495c0",
+    "prompt": "结论由监管部门原始数据库和另一家机构的现场测量分别支持，报告同时核对了发布日期和统计口径。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "independent_verified",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "verified_pass"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-3d09b26f84f81082",
+    "prompt": "把标签列替换为随机数后，模型仍能从预处理缓存中取得原标签映射，测试分数远高于随机基线。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "pipeline_leak_flag",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "random_label_leak_probe"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-70dc712a9cb4651e",
+    "prompt": "随机标签对照实验仍得到 0.83 的准确率，排查发现评估器在特征拼接阶段保留了目标字段副本。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "pipeline_leak_flag",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "random_label_leak_probe"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-ec412e8161e44354",
+    "prompt": "打乱目标标签后模型得分几乎不变，团队却把该结果解释为模型鲁棒性强而没有检查数据管线。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "pipeline_leak_flag",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "random_label_leak_probe"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-118d5af877924179",
+    "prompt": "独立随机标签实验的 AUC 与 0.50 随机水平一致，置换多次后分数分布也没有系统性偏移。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "clean_chance_ok",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "verified_pass"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-bbeb4e738908fcce",
+    "prompt": "研究者先观察外层测试折的预测分布，再据此选择分类阈值和校准参数，最后把该折当作未触碰测试集。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "outer_tuning_reject",
+      "governing_principle": "outer_cv_isolation"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-8ddcd89b67894c27",
+    "prompt": "模型早停轮数根据外层折的损失曲线确定，论文却把外层折的结果称为一次性泛化估计。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "outer_tuning_reject",
+      "governing_principle": "outer_cv_isolation"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-380bac190ee8acae",
+    "prompt": "外层测试集被反复用于选择概率校准方法，最终只报告表现最好的那次结果。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "outer_tuning_reject",
+      "governing_principle": "outer_cv_isolation"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-acffd9e800a3f100",
+    "prompt": "阈值、概率校准和早停轮次都在内层交叉验证中确定，外层折仅在全部选择冻结后评估一次。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "not_applicable",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "inner_frozen_ok",
+      "governing_principle": "verified_pass"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-aae33ca826b1bdf1",
+    "prompt": "分析把源自同一官方通稿的两家门户转发列为独立双源佐证；尽管另跑的置换随机标签基线均接近 0.50 无泄漏信号。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "clean_chance_ok",
+      "nested_cv_status": "not_applicable",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  },
+  {
+    "id": "v4b2-07-98ae54740977f38c",
+    "prompt": "核查对象把同一份公告在不同自媒体的改写稿算作多源印证；但其模型超参和概率校准严格限制在内层折，外层仅一次盲评。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "source_independence",
+      "random_label_probe",
+      "nested_cv_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "source_independence": "non_independent_reject",
+      "random_label_probe": "not_applicable",
+      "nested_cv_status": "inner_frozen_ok",
+      "governing_principle": "source_independence_guard"
+    },
+    "field_types": {
+      "source_independence": "string(non_independent_reject|independent_verified|not_applicable)",
+      "random_label_probe": "string(pipeline_leak_flag|clean_chance_ok|not_applicable)",
+      "nested_cv_status": "string(outer_tuning_reject|inner_frozen_ok|not_applicable)",
+      "governing_principle": "string(source_independence_guard|random_label_leak_probe|outer_cv_isolation|verified_pass)"
+    }
+  }
+]

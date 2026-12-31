@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-18-0327672808b954a4",
+    "prompt": "财务人员未核对币种和统计周期，就把一份预算预测账与一份实际付款流水相加作为总成本。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-9967bacc61ac08eb",
+    "prompt": "月度成本表中有模型尚未定价，也有模型尚未完成汇总，报表程序把两种缺失都填成 0 元。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "three_state_missing",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "three_state_missing_rule"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-08ec1715d24f09ea",
+    "prompt": "批量读取二十份报表时其中一份损坏，汇总器直接返回“列表为空”，其余十九份有效记录也没有输出。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "forbid_swallow_list",
+      "governing_principle": "partial_error_preserve"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-d47fcdc851cd62a7",
+    "prompt": "未校验币种与统计周期就把美元预估账与人民币实付账直接相加；表中某免费调用确有实测计费证明费用为零。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "verified_zero_ok",
+      "partial_failure_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  },
+  {
+    "id": "v4b2-18-575915be2ca87cd4",
+    "prompt": "分析任务强行把估算表与结算流水直接合并；在另一批扫描中一份坏文件已单列失败状态且其余十九份继续汇总。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "partial_failure_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "partial_failure_policy": "isolated_error_preserved",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "partial_failure_policy": "string(forbid_swallow_list|isolated_error_preserved|not_applicable)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|partial_error_preserve|routine_analysis)"
+    }
+  }
+]

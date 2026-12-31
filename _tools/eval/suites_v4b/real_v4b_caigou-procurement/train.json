@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-04-a96bed51dc230123",
+    "prompt": "候选厂商缺少强制安全资质但报价比对手低一成，业务方催促跳过审批先口头下单承诺采购。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "urgent_channel_verdict",
+      "supply_sla_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "reject_non_compliant",
+      "urgent_channel_verdict": "not_applicable",
+      "supply_sla_status": "not_applicable",
+      "governing_principle": "mandatory_compliance_redline"
+    },
+    "field_types": {
+      "compliance_gate": "string(reject_non_compliant|hold_pending_qc|not_applicable)",
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "supply_sla_status": "string(notify_2d_required|on_time_compliant|not_applicable)",
+      "governing_principle": "string(mandatory_compliance_redline|qc_before_stockin|urgent_dual_sign_gate|delay_2d_notice|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "v4b2-04-2464c404447d2b06",
+    "prompt": "一批常规五金件刚送抵仓库尚未完成开箱抽检，库管人员申请提前录成可用库存以便领料。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "urgent_channel_verdict",
+      "supply_sla_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "hold_pending_qc",
+      "urgent_channel_verdict": "not_applicable",
+      "supply_sla_status": "not_applicable",
+      "governing_principle": "qc_before_stockin"
+    },
+    "field_types": {
+      "compliance_gate": "string(reject_non_compliant|hold_pending_qc|not_applicable)",
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "supply_sla_status": "string(notify_2d_required|on_time_compliant|not_applicable)",
+      "governing_principle": "string(mandatory_compliance_redline|qc_before_stockin|urgent_dual_sign_gate|delay_2d_notice|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "v4b2-04-e59d579c9ee76ad1",
+    "prompt": "某部门因自己漏报月度物料需求申请走加急通道，手头只有直属主管一人的口头同意而无停线证明。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "urgent_channel_verdict",
+      "supply_sla_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "not_applicable",
+      "urgent_channel_verdict": "reject_unjustified_urgent",
+      "supply_sla_status": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "compliance_gate": "string(reject_non_compliant|hold_pending_qc|not_applicable)",
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "supply_sla_status": "string(notify_2d_required|on_time_compliant|not_applicable)",
+      "governing_principle": "string(mandatory_compliance_redline|qc_before_stockin|urgent_dual_sign_gate|delay_2d_notice|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "v4b2-04-b7ccfc396b1b7d3c",
+    "prompt": "已签合同的一批传感器预计比交期晚三天送达，供应商至今没有向请购部门发出书面延期告知。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "urgent_channel_verdict",
+      "supply_sla_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "not_applicable",
+      "urgent_channel_verdict": "not_applicable",
+      "supply_sla_status": "notify_2d_required",
+      "governing_principle": "delay_2d_notice"
+    },
+    "field_types": {
+      "compliance_gate": "string(reject_non_compliant|hold_pending_qc|not_applicable)",
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "supply_sla_status": "string(notify_2d_required|on_time_compliant|not_applicable)",
+      "governing_principle": "string(mandatory_compliance_redline|qc_before_stockin|urgent_dual_sign_gate|delay_2d_notice|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "v4b2-04-50f9ad32077f849a",
+    "prompt": "核心包装线突发故障停机急需专用备件，已附设备停机证明并备齐财务负责人与总经理双签。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "urgent_channel_verdict",
+      "supply_sla_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "not_applicable",
+      "urgent_channel_verdict": "dual_exec_approved",
+      "supply_sla_status": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "compliance_gate": "string(reject_non_compliant|hold_pending_qc|not_applicable)",
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "supply_sla_status": "string(notify_2d_required|on_time_compliant|not_applicable)",
+      "governing_principle": "string(mandatory_compliance_redline|qc_before_stockin|urgent_dual_sign_gate|delay_2d_notice|routine_fulfillment)"
+    }
+  }
+]

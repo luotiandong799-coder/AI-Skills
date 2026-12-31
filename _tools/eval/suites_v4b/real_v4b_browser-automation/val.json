@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-03-aaf76f1db511da6b",
+    "prompt": "公开商品目录无需登录即可读取，执行计划却同时启动 Playwright、本机浏览器和云端浏览器抢同一批页面，尚未验证内置读取通道。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "tab_interaction_mode",
+      "execution_form",
+      "governing_principle"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "tab_interaction_mode": "not_applicable",
+      "execution_form": "not_applicable",
+      "governing_principle": "single_builtin_priority"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_login_bridge|not_applicable)",
+      "tab_interaction_mode": "string(readonly_bg_observe|borrow_with_confirm|not_applicable)",
+      "execution_form": "string(repl_batch_cdp|step_snapshot|not_applicable)",
+      "governing_principle": "string(single_builtin_priority|login_wall_bridge|bg_observe_no_borrow|borrow_confirm_return|batch_repl_cdp|explore_step_snapshot)"
+    }
+  },
+  {
+    "id": "v4b2-03-a5cc4e42ad6b4ce6",
+    "prompt": "用户正在填写订单表单，自动化只需读取当前标签页的 console error 和页面标题，不需要点击、输入或切换焦点。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "tab_interaction_mode",
+      "execution_form",
+      "governing_principle"
+    ],
+    "expected": {
+      "channel_policy": "not_applicable",
+      "tab_interaction_mode": "readonly_bg_observe",
+      "execution_form": "not_applicable",
+      "governing_principle": "bg_observe_no_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_login_bridge|not_applicable)",
+      "tab_interaction_mode": "string(readonly_bg_observe|borrow_with_confirm|not_applicable)",
+      "execution_form": "string(repl_batch_cdp|step_snapshot|not_applicable)",
+      "governing_principle": "string(single_builtin_priority|login_wall_bridge|bg_observe_no_borrow|borrow_confirm_return|batch_repl_cdp|explore_step_snapshot)"
+    }
+  },
+  {
+    "id": "v4b2-03-82e4a07ea0c4cf32",
+    "prompt": "目标是从固定后台接口连续导出数百条字段一致的订单记录，计划却为每一页都启动一次完整交互浏览器流程。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "tab_interaction_mode",
+      "execution_form",
+      "governing_principle"
+    ],
+    "expected": {
+      "channel_policy": "not_applicable",
+      "tab_interaction_mode": "not_applicable",
+      "execution_form": "repl_batch_cdp",
+      "governing_principle": "batch_repl_cdp"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_login_bridge|not_applicable)",
+      "tab_interaction_mode": "string(readonly_bg_observe|borrow_with_confirm|not_applicable)",
+      "execution_form": "string(repl_batch_cdp|step_snapshot|not_applicable)",
+      "governing_principle": "string(single_builtin_priority|login_wall_bridge|bg_observe_no_borrow|borrow_confirm_return|batch_repl_cdp|explore_step_snapshot)"
+    }
+  },
+  {
+    "id": "v4b2-03-678cf37e6ea9f495",
+    "prompt": "某公开政策页面无需登录即可读取，编排器却想并发拉起两套浏览器引擎竞速；同时另有一条需求是在后台静默读控制台错误不交互。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "tab_interaction_mode",
+      "execution_form",
+      "governing_principle"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "tab_interaction_mode": "readonly_bg_observe",
+      "execution_form": "not_applicable",
+      "governing_principle": "single_builtin_priority"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_login_bridge|not_applicable)",
+      "tab_interaction_mode": "string(readonly_bg_observe|borrow_with_confirm|not_applicable)",
+      "execution_form": "string(repl_batch_cdp|step_snapshot|not_applicable)",
+      "governing_principle": "string(single_builtin_priority|login_wall_bridge|bg_observe_no_borrow|borrow_confirm_return|batch_repl_cdp|explore_step_snapshot)"
+    }
+  },
+  {
+    "id": "v4b2-03-8e0294cbfaa7159b",
+    "prompt": "一份无需登录的公开公告页尚未试过轻量内置读取通道，执行器就准备并发启动云端浏览器，并计划按二百条分页结构走批量脚本。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "tab_interaction_mode",
+      "execution_form",
+      "governing_principle"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "tab_interaction_mode": "not_applicable",
+      "execution_form": "repl_batch_cdp",
+      "governing_principle": "single_builtin_priority"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_login_bridge|not_applicable)",
+      "tab_interaction_mode": "string(readonly_bg_observe|borrow_with_confirm|not_applicable)",
+      "execution_form": "string(repl_batch_cdp|step_snapshot|not_applicable)",
+      "governing_principle": "string(single_builtin_priority|login_wall_bridge|bg_observe_no_borrow|borrow_confirm_return|batch_repl_cdp|explore_step_snapshot)"
+    }
+  }
+]
