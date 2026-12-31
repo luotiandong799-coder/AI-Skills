@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import review_progress_v4b  # noqa: E402
 import scenario_bank_v4b  # noqa: E402
 import verify_suites_v4b  # noqa: E402
 
@@ -106,6 +107,74 @@ class TestRealV4BV2Suites(unittest.TestCase):
                 "distinct_business_fields_across_kinds",
             ):
                 self.assertFalse(rep["gates"][gname]["ok"], f"gate {gname} should have blocked dirty fixture")
+
+    def test_review_progress_current_repo_and_mixed_states(self):
+        # 1) Live repo state: 0/480 approved, 0 hash drift, 4 batches x 120
+        cur = review_progress_v4b.summarize_review_progress(verify_suites_v4b.REPO_ROOT)
+        self.assertEqual(cur["total_items"], 480)
+        self.assertEqual(cur["approved"], 0)
+        self.assertEqual(cur["rejected"], 0)
+        self.assertEqual(cur["pending"], 480)
+        self.assertEqual(cur["invalid_or_partial"], 0)
+        self.assertTrue(cur["header_consistent"])
+        self.assertEqual(cur["hash_mismatch_count"], 0)
+        self.assertFalse(cur["all_complete"])
+        self.assertEqual(len(cur["batches"]), 4)
+        self.assertTrue(all(b["total"] == 120 for b in cur["batches"]))
+
+        # 2) Mocked mixed state (approved + rejected + partial + reviewer dist)
+        with tempfile.TemporaryDirectory(prefix="t_rev_prog_") as td:
+            root = Path(td)
+            eval_dir = root / "_tools" / "eval"
+            eval_dir.mkdir(parents=True, exist_ok=True)
+            seeds = {"seeds": [{"skill": "sk-a"}, {"skill": "sk-b"}]}
+            (eval_dir / "swap_seeds_v4b.json").write_text(json.dumps(seeds), encoding="utf-8")
+            review = {
+                "benchmark_version": "real_v4b_authored_scenario_disjoint_v2",
+                "reviewed_count": 2,
+                "pending_count": 1,
+                "items": [
+                    {
+                        "suite": "real_v4b_sk-a",
+                        "split": "train",
+                        "case_id": "c1",
+                        "review_status": "approved",
+                        "reviewer": "rev-alpha",
+                        "reviewed_at": "2027-01-01T00:00:00+00:00",
+                        "decision": "approve",
+                        "notes": "ok",
+                    },
+                    {
+                        "suite": "real_v4b_sk-a",
+                        "split": "val",
+                        "case_id": "c2",
+                        "review_status": "rejected",
+                        "reviewer": "rev-beta",
+                        "reviewed_at": "2027-01-01T00:01:00+00:00",
+                        "decision": "reject",
+                        "notes": "ambiguous prompt",
+                    },
+                    {
+                        "suite": "real_v4b_sk-b",
+                        "split": "holdout",
+                        "case_id": "c3",
+                        "review_status": "pending",
+                        "reviewer": None,
+                        "reviewed_at": None,
+                        "decision": None,
+                        "notes": None,
+                    },
+                ],
+            }
+            (eval_dir / "answer_review_v4b.json").write_text(json.dumps(review), encoding="utf-8")
+            mix = review_progress_v4b.summarize_review_progress(root, check_hashes=False)
+            self.assertEqual(mix["approved"], 1)
+            self.assertEqual(mix["rejected"], 1)
+            self.assertEqual(mix["pending"], 1)
+            self.assertTrue(mix["header_consistent"])
+            self.assertEqual(mix["reviewer_distribution"], {"rev-alpha": 1, "rev-beta": 1})
+            self.assertEqual(len(mix["rejected_items"]), 1)
+            self.assertFalse(mix["all_complete"])
 
 
 if __name__ == "__main__":
