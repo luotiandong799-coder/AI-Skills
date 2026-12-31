@@ -1,0 +1,23 @@
+{
+ "run_id": "7ef11586-be0d-480f-b3ed-a8840a8d0906",
+ "insight_id": "ins-a912ad0151e5",
+ "insight_count": 1,
+ "base_commit_sha": "4f84be242aca10d045c81362a5044a9ef403e124",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "vibe-knowledge-film：未登记音效名被静默丢掉还照样报条数，加事件契约前置校验与生效条数",
+ "evidence_refs": [
+  "media/vibe-knowledge-film/engine/audio.py",
+  "media/vibe-knowledge-film/SKILL.md",
+  "https://github.com/python-jsonschema/jsonschema"
+ ],
+ "evidence_text": "本库实跑 engine/audio.py：事件表写 [[0.5,tick],[1.0,kick],[2.0,hush]] 时，kick 不在 EV 注册表里被静默跳过，生成的 score.wav 与去掉 kick 的版本 md5 完全相同（3efc3210765a4a39118e8c5e07093cbe），但 stdout 仍打印 3 events、退出码 0；同一脚本 events.json 缺失抛 FileNotFoundError、缺 end 抛 KeyError，均无 typed error。SKILL.md §8 只教 fr.sfx(时刻,名字) 登记，未给名字白名单，§9 技术门槛也只查 --det，不查声音是否全部合成。",
+ "root_cause": "合成端用 if name in EV 做了「查不到就跳过」的隐式兜底，把输入契约错误降级成静默丢弃：既没有把事件表与注册表对齐的清单，也没有区分「合成条数」与「登记条数」，所以报数天然虚高、退出码永远是 0，调用方无法从任何信号发现少了一声；缺文件/缺字段这种更早的输入错误则直接 traceback，与静默丢弃构成同一处「没有前置契约」的两端。",
+ "proposed_solution": "在 engine/audio.py 增 preflight(spec) 与 audit_events(spec)：缺 events 表、缺 end 或 end<=0 返回 typed error（missing_events/missing_or_bad_end/bad_spec），三元组形状不合法记 badshape，名字不在 EV 且不是 hush 记 unknown；主流程先过 preflight 与 audit，任一不通过即以 input_error 退出 2 且不出 wav，通过后 score 行改报「生效/登记」条数；新增 --self-test 十项纯函数断言（不碰 ffmpeg/浏览器）。SKILL.md 增 §8·A 声音闸门五条判据。",
+ "test_command": [
+  "python3",
+  "media/vibe-knowledge-film/engine/audio.py",
+  "--self-test"
+ ]
+}
