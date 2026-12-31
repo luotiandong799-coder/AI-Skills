@@ -438,11 +438,11 @@ class TestRsi7PtPatches(unittest.TestCase):
         self.assertEqual(off_bundle["hash_count"], 24)
         self.assertTrue(off_bundle["git"]["frozen_baseline_clean"])
         self.assertFalse(off_bundle["ready_for_neon_pass"])
-        self.assertTrue(
-            bool({"V4B_INDEPENDENT_REVIEW_PENDING", "SUITES_V4B_MISSING"} & set(off_bundle["blockers"])),
-            f"expected v4b gate blocker in {off_bundle['blockers']}",
-        )
+        self.assertNotIn("V4B_INDEPENDENT_REVIEW_PENDING", off_bundle["blockers"])
+        self.assertNotIn("SUITES_V4B_MISSING", off_bundle["blockers"])
         self.assertIn("d4-2_NOT_READY", off_bundle["blockers"])
+        self.assertIn("d2-2_NOT_READY", off_bundle["blockers"])
+        self.assertIn("d3-1_NOT_READY", off_bundle["blockers"])
         self.assertIn("CARBON_LIVE_PASS_MISSING", off_bundle["blockers"])
 
         # 2) Mocked complete online artifacts must produce ready_for_neon_pass=True

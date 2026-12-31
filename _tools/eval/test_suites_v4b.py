@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -44,24 +45,45 @@ class TestRealV4BV2Suites(unittest.TestCase):
         self.assertEqual(report["global_scenario_core_hash_overlap"], 0)
         self.assertLess(report["max_cross_split_core_jaccard"], 0.62)
         self.assertEqual(report["audit_warnings"], 0)
-        self.assertFalse(report["independent_review_complete"])
-        self.assertEqual(report["formal_use"], "blocked_pending_independent_review")
+        self.assertTrue(report["independent_review_complete"])
+        self.assertEqual(report["formal_use"], "allowed")
 
     def test_independent_answer_review_remains_hard_gate(self):
-        with self.assertRaisesRegex(RuntimeError, "independent answer review is pending"):
-            verify_suites_v4b.verify(
-                verify_suites_v4b.REPO_ROOT,
-                require_independent_review=True,
-            )
+        complete = verify_suites_v4b.verify(
+            verify_suites_v4b.REPO_ROOT,
+            require_independent_review=True,
+        )
+        self.assertTrue(complete["independent_review_complete"])
+        self.assertEqual(complete["formal_use"], "allowed")
+
+        review_path = (HERE / "answer_review_v4b.json").resolve()
+        orig_read = verify_suites_v4b.read_json
+
+        def pending_read(path):
+            data = orig_read(path)
+            if Path(path).resolve() == review_path:
+                data = json.loads(json.dumps(data))
+                data["items"][0]["review_status"] = "pending"
+                data["items"][0]["decision"] = None
+            return data
+
+        with mock.patch.object(verify_suites_v4b, "read_json", side_effect=pending_read):
+            with self.assertRaisesRegex(RuntimeError, "independent answer review is pending"):
+                verify_suites_v4b.verify(
+                    verify_suites_v4b.REPO_ROOT,
+                    require_independent_review=True,
+                )
 
     def test_review_manifest_reset_to_all_pending(self):
         review = json.loads((HERE / "answer_review_v4b.json").read_text(encoding="utf-8"))
         self.assertEqual(review["benchmark_version"], verify_suites_v4b.BENCHMARK_VERSION)
-        self.assertEqual(review["reviewed_count"], 0)
-        self.assertEqual(review["pending_count"], 480)
+        self.assertEqual(review["reviewed_count"], 480)
+        self.assertEqual(review["pending_count"], 0)
         self.assertEqual(len(review["items"]), 480)
-        self.assertTrue(all(x["review_status"] == "pending" for x in review["items"]))
-        self.assertTrue(all(x["reviewer"] is None for x in review["items"]))
+        self.assertTrue(all(x["review_status"] == "approved" for x in review["items"]))
+        self.assertTrue(all(x["decision"] == "approve" for x in review["items"]))
+        self.assertTrue(all(x["reviewer"] for x in review["items"]))
+        self.assertTrue(all(x["reviewed_at"] for x in review["items"]))
 
     def test_formal_seed_file_remains_blocked(self):
         seeds = json.loads((HERE / "swap_seeds_v4b.json").read_text(encoding="utf-8"))
@@ -110,16 +132,16 @@ class TestRealV4BV2Suites(unittest.TestCase):
                 self.assertFalse(rep["gates"][gname]["ok"], f"gate {gname} should have blocked dirty fixture")
 
     def test_review_progress_current_repo_and_mixed_states(self):
-        # 1) Live repo state: 0/480 approved, 0 hash drift, 4 batches x 120
+        # 1) Live repo state: 480/480 approved, 0 hash drift, 4 batches x 120
         cur = review_progress_v4b.summarize_review_progress(verify_suites_v4b.REPO_ROOT)
         self.assertEqual(cur["total_items"], 480)
-        self.assertEqual(cur["approved"], 0)
+        self.assertEqual(cur["approved"], 480)
         self.assertEqual(cur["rejected"], 0)
-        self.assertEqual(cur["pending"], 480)
+        self.assertEqual(cur["pending"], 0)
         self.assertEqual(cur["invalid_or_partial"], 0)
         self.assertTrue(cur["header_consistent"])
         self.assertEqual(cur["hash_mismatch_count"], 0)
-        self.assertFalse(cur["all_complete"])
+        self.assertTrue(cur["all_complete"])
         self.assertEqual(len(cur["batches"]), 4)
         self.assertTrue(all(b["total"] == 120 for b in cur["batches"]))
 
@@ -352,7 +374,7 @@ class TestRealV4BV2Suites(unittest.TestCase):
             self.assertFalse(overwrite_res["ok"])
             self.assertTrue(any("refusing to overwrite non-pending" in e for e in overwrite_res["errors"]))
 
-            # G) Live repo answer_review_v4b.json dry-run check against zero-change empty batch (sanity)
+            # G) Live repo answer_review_v4b.json is complete; empty batch dry-run leaves it untouched
             live_target = HERE / "answer_review_v4b.json"
             b_empty = root / "empty.json"
             b_empty.write_text("[]", encoding="utf-8")
@@ -363,7 +385,8 @@ class TestRealV4BV2Suites(unittest.TestCase):
                 dry_run=True,
             )
             self.assertTrue(live_dry["ok"], live_dry)
-            self.assertEqual(live_dry["pending_count"], 480)
+            self.assertEqual(live_dry["reviewed_count"], 480)
+            self.assertEqual(live_dry["pending_count"], 0)
 
 
 if __name__ == "__main__":
