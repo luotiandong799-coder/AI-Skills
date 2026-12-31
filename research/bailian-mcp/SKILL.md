@@ -1,7 +1,7 @@
 ---
 name: bailian-mcp
 description: 直连调用并排障阿里云百炼（Bailian/DashScope）托管 MCP（联网搜索增强/网页解析/代码解释器/生图/TTS）。适用：内置搜索报 402 需切通道、批量打额度或接入配置。不适用：自建本地 MCP 服务器（转 mcp-builder）或登录态网页操作（转 browser-automation）。
-version: 1.1.1
+version: 1.1.2
 module: KI
 modules: KI,OI
 agent_created: true
@@ -112,11 +112,19 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 
 脚本行为（先跑 `--dry` 看计划，再真跑）：
 1. 两个服务各 `initialize`（协商 `2025-06-18`）+ `tools/list`（**跟 nextCursor 翻完**），schema 落 `tools.json`；
-2. 按 schema 自动挑工具名与参数名（query/url 类字段），不写死；
-3. 跑满搜索次数，每次结果单独落 `search-*.md`，并从结果里正则收集 URL；
+2. 按 schema 自动挑工具名与参数名（query/url 类字段），不写死；`tools/list` 挑不到工具/字段名直接退出码 3，不带着 undefined 去 `tools/call`；
+3. 跑满搜索次数，每次结果单独落 `search-*.md`（文件名取查询串 sha256 前 16 位，共享前缀的中文查询不再撞名互相覆盖），并从结果里正则收集 URL；
 4. 用 URL 去重后跑网页解析，每页正文写 `pages/NNN.md`，超 400 KB 截断标注；
 5. 全程 `manifest.jsonl` 记 `{kind,url/q,chars,isError,structured,nonText}`，只把**计数摘要**打到 stdout；
 6. 超时前补发 `notifications/cancelled`（断连不等于取消，否则服务端仍在跑并计入额度）；会话 404 自动重连一次；收尾发 `DELETE`。
+
+**改脚本或首次使用前先跑离线自测**（本地 mock Streamable HTTP，不发真实请求、不花额度；静态契约 + `node --check` + `--dry` + 会话 404 重连 / tools/list 分页 / SSE(CRLF) 解析 / structuredContent 优先 / 落盘不撞名 全套断言，全绿才准拿去真跑）：
+
+```bash
+python3 scripts/test_mcp_burn.py
+```
+
+真跑前也先 `node --check scripts/mcp-burn.mjs`：加载期就挂的脚本（v1.1.0 重写后曾因嵌套引号 SyntaxError、又不存在的 `ltrimStart` 一跑就 TypeError）跑出来的失败不是额度问题，别拿它当接口故障去排障。
 
 **纪律**：正文一律落盘，不整段搬进对话（AGENTS §3 工具输出沙箱）；要读结果就 `grep`/`read` 定点看，别 cat 整个 pages 目录。额度是次数计费，失败的那次也算消耗——先 `--dry` 再小样跑 1 次确认工具名/参数对，再放全量。
 
@@ -177,5 +185,6 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 ---
 
 **变更记录**
+- v1.1.2（2027-01-01）：修复 `scripts/mcp-burn.mjs` 重写后从未真跑留下的四处暗雷（第 37 行嵌套单引号 SyntaxError 加载即挂、不存在的 `ltrimStart` 一收响应就 TypeError、会话 404 只清 sid 不重连导致「重连一次」空转、中文查询落盘文件名截 8 字节共享前缀撞名覆盖）+ 新增离线 mock 自测 `scripts/test_mcp_burn.py`（不发真实请求不花额度）。
 - v1.1.0（2026-12-05）：按 MCP 2025-06-18 规范修正 5 处（`MCP-Protocol-Version` 头、会话过期以 HTTP 404 为准、单 endpoint POST+GET 与 202 语义、`structuredContent`/非 text 内容块、`tools/list` 分页与 `notifications/cancelled`）；新增「百炼私有 vs MCP 规范」对照表；`scripts/mcp-burn.mjs` 同步重写。依据来自 4 名队友的联网调研（`ph_0oe3jmgrh9ot\yt\outputs\2026-12-05_联网调研\`）。
 - v1.0.0（2026-12-05）：首版。
