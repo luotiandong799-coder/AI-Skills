@@ -296,7 +296,7 @@ def git_head(repo_root: Path) -> str:
 
 def suite_name_candidates(suite_name: str) -> list[str]:
     cands = [suite_name]
-    for pref in ("real_v4_", "real_v3_", "body_v2_", "route126_", "route_", "wb-"):
+    for pref in ("real_v4b_", "real_v4_", "real_v3_", "body_v2_", "route126_", "route_", "wb-"):
         if suite_name.startswith(pref):
             cands.append(suite_name[len(pref):])
     out = []

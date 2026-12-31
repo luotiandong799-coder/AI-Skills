@@ -104,12 +104,13 @@ def _summarize_swap_ledger(ledger_dir: Path) -> dict:
 def build_neon_bundle(
     *,
     repo_root: Path = REPO_ROOT,
-    live_seeds_path: Path = Path(r"D:\rsi_rt_v4\live\swap_seeds_v4_live.json"),
-    swap_report_path: Path = Path(r"D:\rsi_rt_v4\live\swap_v4_report_live.md"),
+    live_seeds_path: Path = Path(r"D:\rsi_rt_v4\live\swap_seeds_v4b_live.json"),
+    swap_report_path: Path = Path(r"D:\rsi_rt_v4\live\swap_v4b_report_live.md"),
     swap_ledger_dir: Path = Path(r"D:\rsi_rt_v4\live\ledger"),
     carbon_signoff_path: Path = EVAL_DIR / "carbon_signoff_v4_live.json",
     fallback_offline_signoff_path: Path = EVAL_DIR / "carbon_signoff_v4_offline.json",
     live_v2_status: dict | None = None,
+    v4b_review_override: dict | None = None,
 ) -> dict:
     repo_root = Path(repo_root)
     eval_dir = repo_root / "_tools" / "eval"
@@ -146,15 +147,45 @@ def build_neon_bundle(
             snapshot_report = (json.loads(snapshot_integrity_path.read_text(encoding="utf-8")) or {}).get("report") or {}
         except Exception:
             snapshot_report = {"ok": False, "error": "failed to parse suites_v4/integrity_v4.json"}
-    v5_suites_dir = eval_dir / "suites_v5"
-    v5_seeds_path = eval_dir / "swap_seeds_v5.json"
-    v5_ready = v5_suites_dir.is_dir() and v5_seeds_path.is_file() and (eval_dir / "suites_v5" / "provenance_v5.json").is_file()
+    v4b_suites_dir = eval_dir / "suites_v4b"
+    v4b_seeds_path = eval_dir / "swap_seeds_v4b.json"
+    v4b_review_path = eval_dir / "answer_review_v4b.json"
+    v4b_present = v4b_suites_dir.is_dir() and v4b_seeds_path.is_file() and v4b_review_path.is_file()
+    if v4b_review_override is not None:
+        v4b_review_info = dict(v4b_review_override)
+    elif v4b_review_path.is_file():
+        try:
+            rev_obj = json.loads(v4b_review_path.read_text(encoding="utf-8"))
+            rev_items = list(rev_obj.get("items") or [])
+            approved = sum(
+                1
+                for item in rev_items
+                if isinstance(item, dict)
+                and item.get("review_status") == "approved"
+                and item.get("decision") == "approve"
+                and item.get("reviewer")
+                and item.get("reviewed_at")
+            )
+            v4b_review_info = {
+                "total": len(rev_items),
+                "approved": approved,
+                "pending": len(rev_items) - approved,
+                "complete": (len(rev_items) == 480 and approved == 480),
+            }
+        except Exception as exc:
+            v4b_review_info = {"total": 0, "approved": 0, "pending": 480, "complete": False, "error": str(exc)}
+    else:
+        v4b_review_info = {"total": 0, "approved": 0, "pending": 480, "complete": False, "error": "missing answer_review_v4b.json"}
+
     integrity_report = {
+        "active_benchmark_mainline": "real_v4b",
         "snapshot_suites_v4_preserved": bool(snapshot_integrity_path.is_file()),
         "snapshot_suites_v4_report": snapshot_report,
-        "active_suites_v5_present": v5_ready,
-        "active_seeds_v5": str(v5_seeds_path),
-        "ok": bool(v5_ready),
+        "deprecated_synthetic_v5": True,
+        "active_suites_v4b_present": v4b_present,
+        "active_seeds_v4b": str(v4b_seeds_path),
+        "v4b_independent_review": v4b_review_info,
+        "ok": bool(v4b_present and v4b_review_info.get("complete")),
     }
 
     # 2. d4-2 live calibration evidence
@@ -261,8 +292,10 @@ def build_neon_bundle(
         blockers.append("FROZEN_BASELINE_DIFF_DETECTED")
     if len(frozen_entries) < 24:
         blockers.append(f"HASH_COUNT_LT_24:{len(frozen_entries)}")
-    if not integrity_report.get("ok"):
-        blockers.append("SUITES_V4_INTEGRITY_NOT_OK")
+    if not integrity_report.get("active_suites_v4b_present"):
+        blockers.append("SUITES_V4B_MISSING")
+    elif not (integrity_report.get("v4b_independent_review") or {}).get("complete"):
+        blockers.append("V4B_INDEPENDENT_REVIEW_PENDING")
     if not d4_2.get("target_met") or int(d4_2.get("per_suite_errors") or 0) > 0:
         blockers.append("d4-2_NOT_READY")
     if not (d2_2["graduated"] and d2_2["tail3_zero_human_edit_and_sha_parity"]):

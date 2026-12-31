@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-    RSI v4 online closure runner (d4-2 -> d2-2 check -> d3-1 smoke/full -> Carbon live sign-off verify).
+    RSI v4b online closure runner (d4-2 -> d2-2 check -> d3-1 smoke/full -> Carbon live sign-off verify).
 .DESCRIPTION
-    Uses calibrate_v4_holdout.py --online-execute (true holdout [0.30, 0.60] calibration + shared bc/ cache),
-    checks independent_pass_chain (>=3 zero-human-edit entries, without deadlocking on archived 12-28 breaks),
-    and runs swap_runner.py smoke (--limit 3) and full (--target 16) with resume support.
+    Active benchmark mainline is real_v4b (swap_seeds_v4b.json) guarded by
+    verify_suites_v4b.py --require-independent-review (hard-blocked until 480/480 signed).
+    Preserves suites_v4 as read-only audit snapshot; synthetic suites_v5 is deprecated.
+    Uses $PSScriptRoot to resolve repository root dynamically (zero hardcoded user paths).
 #>
 [CmdletBinding()]
 param(
@@ -12,9 +13,9 @@ param(
     [string]$Model = "",
     [string]$ProposerModel = "",
     [string]$LiveOutDir = "D:\rsi_rt_v4\live",
-    [string]$SeedsIn = "ph_bmxqzuoro3vn\skills\_tools\eval\swap_seeds_v5.json",
-    [string]$SnapshotSuitesDir = "ph_bmxqzuoro3vn\skills\_tools\eval\suites_v4",
-    [string]$LiveSignoffJson = "ph_bmxqzuoro3vn\skills\_tools\eval\carbon_signoff_v4_live.json",
+    [string]$SeedsIn = "",
+    [string]$SnapshotSuitesDir = "",
+    [string]$LiveSignoffJson = "",
     [int]$Workers = 4,
     [int]$TargetSeeds = 16,
     [switch]$SkipCalibration,
@@ -26,21 +27,33 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = "ph_bmxqzuoro3vn\skills"
+$EvalDir = $PSScriptRoot
+$RepoRoot = (Resolve-Path (Join-Path $EvalDir "..\..")).Path
 $Py = Join-Path $RepoRoot "envs\default\Scripts\python.exe"
 if (-not (Test-Path $Py)) {
     throw "Python interpreter not found: $Py"
 }
 
+if (-not $SeedsIn) { $SeedsIn = Join-Path $EvalDir "swap_seeds_v4b.json" }
+if (-not $SnapshotSuitesDir) { $SnapshotSuitesDir = Join-Path $EvalDir "suites_v4" }
+if (-not $LiveSignoffJson) { $LiveSignoffJson = Join-Path $EvalDir "carbon_signoff_v4_live.json" }
+
 Set-Location $RepoRoot
 
-Write-Host "[Step 0] Offline preflight: suites_v4 snapshot check + verify_suites_v5 + unit tests..." -ForegroundColor Cyan
+Write-Host "[Step 0] Offline preflight: suites_v4 snapshot check + verify_suites_v4b --require-independent-review + unit tests..." -ForegroundColor Cyan
 if (-not (Test-Path $SnapshotSuitesDir)) {
     throw "Snapshot suites directory not found: $SnapshotSuitesDir"
 }
 Write-Host "[Snapshot] Preserved read-only audit snapshot: $SnapshotSuitesDir" -ForegroundColor DarkGray
-& $Py _tools/eval/verify_suites_v5.py
-if ($LASTEXITCODE -ne 0) { throw "verify_suites_v5.py failed ($LASTEXITCODE)" }
+
+$V4bVerifier = Join-Path $EvalDir "verify_suites_v4b.py"
+if (-not (Test-Path $V4bVerifier)) {
+    throw "Active v4b verifier missing: $V4bVerifier"
+}
+& $Py $V4bVerifier --require-independent-review
+if ($LASTEXITCODE -ne 0) {
+    throw "verify_suites_v4b.py --require-independent-review blocked/failed ($LASTEXITCODE). Complete 480/480 independent review before online closure."
+}
 
 & $Py -m unittest -v _tools/eval/test_rsi_7pt_patches.py
 if ($LASTEXITCODE -ne 0) { throw "test_rsi_7pt_patches.py failed ($LASTEXITCODE)" }
@@ -52,7 +65,7 @@ $env:RSI_MODELS_JSON = $ModelsJson
 Write-Host "[Env] RSI_MODELS_JSON = $env:RSI_MODELS_JSON" -ForegroundColor Green
 
 New-Item -ItemType Directory -Force -Path $LiveOutDir | Out-Null
-$LiveSeedsPath = Join-Path $LiveOutDir "swap_seeds_v4_live.json"
+$LiveSeedsPath = Join-Path $LiveOutDir "swap_seeds_v4b_live.json"
 $SharedRuntimeDir = Join-Path $LiveOutDir "rt"
 $SharedBcDir = Join-Path $SharedRuntimeDir "bc"
 New-Item -ItemType Directory -Force -Path $SharedBcDir | Out-Null
@@ -64,7 +77,7 @@ if ($ProposerModel) { $ProposerArgs += @("--proposer-model", $ProposerModel) }
 
 # Step 1: d4-2 online holdout calibration (writes qualified seeds + pre-warms shared rt/bc cache)
 if (-not $SkipCalibration) {
-    Write-Host "[Step 1 / d4-2] Running calibrate_v4_holdout.py --online-execute..." -ForegroundColor Cyan
+    Write-Host "[Step 1 / d4-2] Running calibrate_v4_holdout.py --online-execute on $SeedsIn..." -ForegroundColor Cyan
     & $Py _tools/eval/calibrate_v4_holdout.py `
         --online-execute `
         --seeds-in $SeedsIn `
@@ -98,7 +111,7 @@ Write-Host "[Step 3a / d3-1] Running 3-seed live smoke..." -ForegroundColor Cyan
     --seeds $LiveSeedsPath `
     --ledger-dir $FullLedgerDir `
     --runtime-dir $SharedRuntimeDir `
-    --out (Join-Path $LiveOutDir "swap_v4_smoke_report.md") `
+    --out (Join-Path $LiveOutDir "swap_v4b_smoke_report.md") `
     --limit 3 `
     --workers $Workers `
     @ModelArgs @ProposerArgs
@@ -115,7 +128,7 @@ Write-Host "[Step 3b / d3-1] Running full $TargetSeeds-seed live L3 swap (resumi
     --seeds $LiveSeedsPath `
     --ledger-dir $FullLedgerDir `
     --runtime-dir $SharedRuntimeDir `
-    --out (Join-Path $LiveOutDir "swap_v4_report_live.md") `
+    --out (Join-Path $LiveOutDir "swap_v4b_report_live.md") `
     --target $TargetSeeds `
     --workers $Workers `
     @ModelArgs @ProposerArgs
@@ -131,4 +144,4 @@ if ($VerifyLiveSignoff) {
     if ($LASTEXITCODE -ne 0) { throw "Carbon live sign-off verification failed ($LASTEXITCODE)" }
 }
 
-Write-Host "[Done] RSI v4 online closure script completed." -ForegroundColor Green
+Write-Host "[Done] RSI v4b online closure script completed." -ForegroundColor Green

@@ -89,6 +89,7 @@ class TestRsi7PtPatches(unittest.TestCase):
 
     def test_suite_name_candidates_resolves_real_v4_and_v3(self):
         self.assertIn("si-safety", swap_runner.suite_name_candidates("real_v4_si-safety"))
+        self.assertIn("si-safety", swap_runner.suite_name_candidates("real_v4b_si-safety"))
         self.assertIn("caigou-procurement", swap_runner.suite_name_candidates("real_v3_caigou-procurement"))
 
     def test_run_one_attempt_canary_fail_short_circuits_promote(self):
@@ -437,6 +438,10 @@ class TestRsi7PtPatches(unittest.TestCase):
         self.assertEqual(off_bundle["hash_count"], 24)
         self.assertTrue(off_bundle["git"]["frozen_baseline_clean"])
         self.assertFalse(off_bundle["ready_for_neon_pass"])
+        self.assertTrue(
+            bool({"V4B_INDEPENDENT_REVIEW_PENDING", "SUITES_V4B_MISSING"} & set(off_bundle["blockers"])),
+            f"expected v4b gate blocker in {off_bundle['blockers']}",
+        )
         self.assertIn("d4-2_NOT_READY", off_bundle["blockers"])
         self.assertIn("CARBON_LIVE_PASS_MISSING", off_bundle["blockers"])
 
@@ -508,6 +513,7 @@ class TestRsi7PtPatches(unittest.TestCase):
                 swap_ledger_dir=swap_led,
                 carbon_signoff_path=live_signoff,
                 live_v2_status=mock_v2,
+                v4b_review_override={"total": 480, "approved": 480, "pending": 0, "complete": True},
             )
             self.assertTrue(ok_bundle["ready_for_neon_pass"], f"unexpected blockers: {ok_bundle['blockers']}")
             md_txt = pack_neon_review_v4.render_neon_markdown(ok_bundle)
