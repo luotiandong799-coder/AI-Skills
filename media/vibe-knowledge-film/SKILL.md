@@ -5,7 +5,7 @@ description: >
   适用：做vibe知识大赏的片子、像《信息论·惊奇之学》那样的片、代码直出的知识短片、没有旁白的字幕科普片、把这个概念直观讲清楚；有题目或文案要成片。
   不适用：有人声口播片；AI生成式画面（转wb-visual-gen）；纯转码剪辑（转rg-ffmpeg-tools）；选题文案（转wb-content-origin）。
   只做16:9横屏
-version: 1.0.0
+version: 1.0.1
 module: PI
 modules: PI,VI
 ---
@@ -174,6 +174,23 @@ python engine/render.py <工程目录> --jobs 4           # 全片，4 路并行
   `python engine/render.py <工程> --events && python engine/audio.py <工程>`。
 - **B**：用户给一首配乐，`python engine/audio.py <工程> --bgm 曲子.mp3 -8`。先量配乐的速度，把每段的开头对到小节线上，
   最大的那次揭晓对到配乐重新进入的那一拍。用户没给配乐就说明白：成片目前只有事件音，等配乐。
+
+### 8·A 声音闸门：名字先过注册表，报数要对得上
+
+来源（2026-12-31 本库实跑 `engine/audio.py`）：`fr.sfx` 写出的名字只在 `EV` 里查，查不到就静默跳过，`score:` 行却按登记条数报数 —— 三件事件里写错一个名字，成片少一声、屏幕上仍显示 3 条，且退出码 0。同一处缺 `end`／缺事件表都是 traceback。
+
+```bash
+python engine/audio.py --self-test                                   # 十项契约自测，不碰 ffmpeg 与浏览器
+python engine/render.py <工程目录> --events && python engine/audio.py <工程目录> --wav-only
+python engine/audio.py <工程目录>                                    # 报数对上了再合成 final.mp4
+```
+
+判据：
+1. **名字先过白名单**：可合成的名字只有 tick / soft / chord / bloom / rise / thud / tock / stamp / shimmer，外加静音包络 hush；要新音色先在 `EV` 里加函数，再在 film.js 里用。
+2. **未知名不许静默**：出现不在注册表的名字，脚本以 input_error（event_contract）退出 2 并列出名字，不出 wav —— 不是「少一声也能交」。
+3. **报数读实际生效条数**：`score:` 行是「生效条数/登记条数」，两个数不等就说明有事件被丢，先回去改名字。
+4. **前置缺失不是零产出**：事件表不存在、缺 end、JSON 坏，都是 typed error 退出 2，不许当成「这段没声音」继续往下合成。
+5. **退出条件**：`--self-test` 十项全过、`audio.py` 退出 0、报数相等，这一步才算做完；技术门槛里的 `--det` 只管画面，不管声音。
 
 ### 9. 终检
 
