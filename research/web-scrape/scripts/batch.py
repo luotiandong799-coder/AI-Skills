@@ -50,7 +50,7 @@ def _read_urls(args):
 
 def _safe_name(url, index):
     host = url.split("//")[-1].split("/")[0]
-    name = re.sub(r"[^\w\-.]+`, "_", host)
+    name = "".join(ch if (ch.isalnum() or ch in ".-_") else "_" for ch in host)
     return f"{index:03d}_{name}"
 
 
