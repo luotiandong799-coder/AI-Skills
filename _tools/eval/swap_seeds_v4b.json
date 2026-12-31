@@ -2,7 +2,7 @@
   "schema": "wb.rsi.swap_seeds.v1",
   "meta": {
     "benchmark_version": "real_v4b_authored_scenario_disjoint_v2",
-    "created_at": "2026-12-31T14:40:32+00:00",
+    "created_at": "2026-12-31T14:50:35+00:00",
     "branch": "feat/rsi-7pt-v4",
     "holdout_gate": {
       "alpha": 0.05,
@@ -188,9 +188,9 @@
       "model": "deepseek-v4.1-flash-1214",
       "calibration_status": "blocked_independent_review",
       "suite_hashes": {
-        "train.json": "a9eb7115985726c5874d8d903267898aa4ac6997a4ed678e971be9171d46d698",
-        "val.json": "016df6147e21fa6f9bf8d35594db0f379754c3f51089142f1a5af0c5f0d30067",
-        "holdout.json": "6d097a77bf905bb50d10eef3fa539c9165951c4c41c0775ee1f555051a0428b3",
+        "train.json": "2f06a6ef51cfdef3a0fc0bb9760ca1c9747252c5ed2247d88ab4e9f407cd7550",
+        "val.json": "6c16db70eb176c9847924b08d096567453df3994ad3beb3a89013e22c251884a",
+        "holdout.json": "3dc7645c969f6f120b8d27239474bfa781b860e892971daf76d2ba53d4d31c75",
         "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
       }
     },

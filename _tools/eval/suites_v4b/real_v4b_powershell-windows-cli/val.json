@@ -1,7 +1,7 @@
 [
   {
-    "id": "v4b2-10-1dafc42c96b53357",
-    "prompt": "运维脚本准备按进程名批量 Stop-Process 结束多个后台服务，尚未使用 WhatIf 查看会命中哪些实例。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-40de92a8abeffd34",
+    "prompt": "运维脚本准备按进程名批量结束多个后台服务，执行前未核对会命中哪些实例。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
       "legacy_job_policy",

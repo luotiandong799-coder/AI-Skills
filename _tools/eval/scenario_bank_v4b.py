@@ -943,7 +943,7 @@ SCENARIO_BANK: dict[str, dict[str, list[tuple[str, str]]]] = {
     "train": [
       [
         "b1",
-        "运维打算按名称批量终止一批后台进程，执行前没有先用 -WhatIf 参数预演究竟会命中哪些实例。"
+        "运维打算按名称批量终止一批后台进程，执行前没有核对会被命中的实例范围。"
       ],
       [
         "b2",
@@ -965,7 +965,7 @@ SCENARIO_BANK: dict[str, dict[str, list[tuple[str, str]]]] = {
     "val": [
       [
         "b1",
-        "运维脚本准备按进程名批量 Stop-Process 结束多个后台服务，尚未使用 WhatIf 查看会命中哪些实例。"
+        "运维脚本准备按进程名批量结束多个后台服务，执行前未核对会命中哪些实例。"
       ],
       [
         "k1_bad",
@@ -987,7 +987,7 @@ SCENARIO_BANK: dict[str, dict[str, list[tuple[str, str]]]] = {
     "holdout": [
       [
         "b1",
-        "批处理准备递归删除多个过期目录，执行前没有列出实际匹配路径，也没有使用支持 WhatIf 的命令预演。"
+        "批处理准备递归删除多个过期目录，执行前没有清点哪些路径会被命中。"
       ],
       [
         "b1",

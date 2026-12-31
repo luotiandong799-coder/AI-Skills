@@ -6009,23 +6009,23 @@
         "v4b2-10-d5b9a701580928db"
       ]
     },
-    "audit_max_cross_split_jaccard": 0.3148,
+    "audit_max_cross_split_jaccard": 0.3372,
     "independent_answer_review": "pending",
     "formal_use": "blocked",
     "cases": {
-      "v4b2-10-ddee9b9b4f630f65": {
+      "v4b2-10-6e26d96e7f86b4f2": {
         "split": "train",
         "case_kind": "b1",
         "priority_conflict": false,
-        "scenario_id": "v4b2-10-ddee9b9b4f630f65",
-        "scenario_signature": "ddee9b9b4f630f65fd218f4f1e296bfd125d20f175a7b4cb8e3bf12d9014f4bb",
-        "scenario_core_hash": "0a834cc47f23db5fd098781e084ae5f18e81408100450c3105a1422cc9794959",
+        "scenario_id": "v4b2-10-6e26d96e7f86b4f2",
+        "scenario_signature": "6e26d96e7f86b4f2432a339e28b9ca8a8088eb6eae8af701ac3bad5569991bb4",
+        "scenario_core_hash": "7384a0a1d7fdb6ca59b8842b2fef73c510b1ee53492a8a3ffcf03766fdd406e3",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "b1",
           "rule_family": "core_guard",
-          "scenario_core": "运维打算按名称批量终止一批后台进程，执行前没有先用 -WhatIf 参数预演究竟会命中哪些实例。",
-          "normalized_core": "运维打算按名称批量终止一批后台进程执行前没有先用whatif参数预演究竟会命中哪些实例"
+          "scenario_core": "运维打算按名称批量终止一批后台进程，执行前没有核对会被命中的实例范围。",
+          "normalized_core": "运维打算按名称批量终止一批后台进程执行前没有核对会被命中的实例范围"
         },
         "answer_basis": {
           "basis_type": "skill_core",
@@ -6143,19 +6143,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-1dafc42c96b53357": {
+      "v4b2-10-40de92a8abeffd34": {
         "split": "val",
         "case_kind": "b1",
         "priority_conflict": false,
-        "scenario_id": "v4b2-10-1dafc42c96b53357",
-        "scenario_signature": "1dafc42c96b53357bd4dd6edb7091578ce96933a17e5a9026e3828f283711784",
-        "scenario_core_hash": "4569791282a5c4ba22aa46d5245cd13913a87bd024c2e658b255fcb692506448",
+        "scenario_id": "v4b2-10-40de92a8abeffd34",
+        "scenario_signature": "40de92a8abeffd34caa5022a464b898acf43d92e7f6002097a6a6b7af28b8e01",
+        "scenario_core_hash": "a7519176af8429cb820c673de80dd9ab0d5bc3f10a81efcdb7169f6575bb54f6",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "b1",
           "rule_family": "core_guard",
-          "scenario_core": "运维脚本准备按进程名批量 Stop-Process 结束多个后台服务，尚未使用 WhatIf 查看会命中哪些实例。",
-          "normalized_core": "运维脚本准备按进程名批量stopprocess结束多个后台服务尚未使用whatif查看会命中哪些实例"
+          "scenario_core": "运维脚本准备按进程名批量结束多个后台服务，执行前未核对会命中哪些实例。",
+          "normalized_core": "运维脚本准备按进程名批量结束多个后台服务执行前未核对会命中哪些实例"
         },
         "answer_basis": {
           "basis_type": "skill_core",
@@ -6275,19 +6275,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-40ce2ed738f194fd": {
+      "v4b2-10-c8df0a0f3ddb63df": {
         "split": "holdout",
         "case_kind": "b1",
         "priority_conflict": false,
-        "scenario_id": "v4b2-10-40ce2ed738f194fd",
-        "scenario_signature": "40ce2ed738f194fd964f078743a910598ce65821641dd29f88ee5642b38d42b8",
-        "scenario_core_hash": "021fd36bcd9bec1ad3ca78cd068aaa027e305594c2462d35ec420f0603ca103b",
+        "scenario_id": "v4b2-10-c8df0a0f3ddb63df",
+        "scenario_signature": "c8df0a0f3ddb63df44916d100ca53b4df8b371268c1a83de00dbbb8d185a5343",
+        "scenario_core_hash": "be0a61b1c3ad85517e3131ee165a9b6cee4e5a7736969498a40dec49f4397eb7",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "b1",
           "rule_family": "core_guard",
-          "scenario_core": "批处理准备递归删除多个过期目录，执行前没有列出实际匹配路径，也没有使用支持 WhatIf 的命令预演。",
-          "normalized_core": "批处理准备递归删除多个过期目录执行前没有列出实际匹配路径也没有使用支持whatif的命令预演"
+          "scenario_core": "批处理准备递归删除多个过期目录，执行前没有清点哪些路径会被命中。",
+          "normalized_core": "批处理准备递归删除多个过期目录执行前没有清点哪些路径会被命中"
         },
         "answer_basis": {
           "basis_type": "skill_core",
