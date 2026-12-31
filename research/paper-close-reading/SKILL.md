@@ -2,7 +2,7 @@
 name: paper-close-reading
 description: 以读者视角对单篇学术论文做批判性精读并支持本地文献库归档：锁定材料上限产出溯源 D/C/A 卡或 11 板块组会汇报大纲，配脚本验孤儿链及 SQLite FTS5 三态（保留/不收藏/未分类）文献库检索。适用：精读/逐图分析论文、找研究缺口或本地文献收文归类。不适用：知网多篇批量检索下载（转 cnki-researcher）或参考文献真伪专项核查（转 citation-fabrication-guard）。
 agent_created: true
-version: 1.1.0
+version: 1.1.1
 module: KI
 modules: KI,VI
 ---
@@ -133,4 +133,5 @@ python scripts/audit_reading.py --ledger path/to/ledger.json --note-dir path/to/
 - **随包本地脚本（`scripts/litlib/`，纯 Python 标准库 + SQLite FTS5）**：
   - `python scripts/litlib/litlib.py 收文|归档|判定|检索|统计|修复 ...`（可用环境变量 `LITLIB_ROOT` 指定本地文献库根目录，源文件只复制不移动原件）；
   - `scripts/litlib/图数审计.py`（核对主图/附图表清点完整性）与 `scripts/litlib/交付门禁.py`；
+  - **归档前置自检（缺件先停）**：进 `归档` 前先跑 `scripts/litlib/归档自检.py`（退出码 0 可归档 / 2 缺模板 / 1 模板可疑）。客户精读网页依赖的「精读转网页」模板不随包落地，缺模板时 `归档` 仍会写 reading.md/meta/DB（reading_html_path=null）再被交付门禁判 FAIL。缺模板别重跑，三条恢复：① 设 `LIT_READING_TPL` 指向模板（`--check-template` 可先验）；② `--install` 把模板装到 litlib 能命中的位置；③ 都没有就改纯聊天交付；
   - 隐私红线：精读产物只保留论文原文署名的作者与机构原貌（不做音译/推测补全），绝不采集或写入读者个人信息。
