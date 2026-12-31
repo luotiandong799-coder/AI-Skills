@@ -128,6 +128,40 @@ class TestAiFlavorAuditV21(unittest.TestCase):
         self.assertIn("[PASS] 引用编号完全一致", out)
         self.assertIn("[PASS] 原文数值/年份/指标令牌全部保留", out)
 
+    def test_diff_gate_passes_clean_and_fails_on_drift(self) -> None:
+        import diff_gate
+
+        old_p = self._write_temp("测试集 AUC 为 0.8997[2]。\n")
+        drift_p = self._write_temp("测试集 AUC 为 0.8997[2]，说白了确实稳。\n")
+        fails = diff_gate.gate_failures(old_p, drift_p)
+        self.assertTrue(any("口语化漂移" in f for f in fails))
+        self.assertEqual(diff_gate.main([str(old_p), str(old_p)]), 0)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = diff_gate.main([str(old_p), str(drift_p)])
+        self.assertEqual(rc, 2)
+        self.assertIn("GATE FAIL", buf.getvalue())
+
+    def test_diff_gate_cli_exit_code(self) -> None:
+        import subprocess
+        import sys
+
+        old_p = self._write_temp("测试集 AUC 为 0.8997[2]。\n")
+        drift_p = self._write_temp("测试集 AUC 为 0.8997[2]，说白了确实稳。\n")
+        script = Path(__file__).resolve().parent / "diff_gate.py"
+        r_bad = subprocess.run(
+            [sys.executable, str(script), str(old_p), str(drift_p)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r_bad.returncode, 2)
+        self.assertIn("GATE FAIL", r_bad.stdout)
+        r_ok = subprocess.run(
+            [sys.executable, str(script), str(old_p), str(old_p)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r_ok.returncode, 0)
+        self.assertIn("GATE PASS", r_ok.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
