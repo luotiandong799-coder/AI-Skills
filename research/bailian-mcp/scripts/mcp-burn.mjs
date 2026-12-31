@@ -21,20 +21,26 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 
+// 端点可用环境变量改指本地 mock（test_mcp_burn.py 离线自测用），不设时走线上地址
 const SERVICES = {
-  EnhancedSearch: 'https://dashscope.aliyuncs.com/api/v1/mcps/EnhancedSearch/mcp',
-  WebFetch: 'https://dashscope.aliyuncs.com/api/v1/mcps/WebFetch/mcp',
+  EnhancedSearch: process.env.MCP_BURN_SEARCH_URL || 'https://dashscope.aliyuncs.com/api/v1/mcps/EnhancedSearch/mcp',
+  WebFetch: process.env.MCP_BURN_FETCH_URL || 'https://dashscope.aliyuncs.com/api/v1/mcps/WebFetch/mcp',
 }
 const PROTOCOL = '2025-06-18'
 
 function arg(name, dflt) {
   const i = process.argv.indexOf('--' + name)
-  return i === -1 ? dflt : process.argv[i + 1]
+  if (i === -1) return dflt
+  const v = process.argv[i + 1]
+  return v === undefined || v.startsWith('--') ? dflt : v
 }
 const keyFile = arg('key-file', '')
-const out = path.resolve(arg('out', 'process.env.WB_DATA_ROOT ? path.join(process.env.WB_DATA_ROOT, 'yt/tmp/mcp-burn') : path.resolve(os.tmpdir(), 'mcp-burn')'))
+const defaultOut = process.env.WB_DATA_ROOT
+  ? path.join(process.env.WB_DATA_ROOT, 'yt/tmp/mcp-burn')
+  : path.resolve(os.tmpdir(), 'mcp-burn')
+const out = path.resolve(arg('out', defaultOut))
 const maxSearches = Number(arg('searches', 10))
 const maxFetches = Number(arg('fetches', 101))
 const conc = Number(arg('conc', 3))
@@ -64,17 +70,18 @@ class Mcp {
     return h
   }
 
-  /** 解析响应：可能是裸 JSON，也可能是 SSE 帧（data: {...}），还可能多帧 */
+  /** 解析响应：可能是裸 JSON，也可能是 SSE 帧（data: {...}），还可能多帧（兼容 CRLF） */
   static parse(text) {
     if (!text) return null
-    if (text.ltrimStart().startsWith('{')) { try { return JSON.parse(text) } catch {} }
-    const events = text.split('\n\n').map(b => {
-      const line = b.split('\n').find(l => l.startsWith('data:'))
-      if (!line) return null
-      try { return JSON.parse(line.slice(5).trim()) } catch { return null }
+    const raw = String(text).replace(/\r\n/g, '\n')
+    if (raw.trimStart().startsWith('{')) { try { return JSON.parse(raw) } catch {} }
+    const events = raw.split('\n\n').map(b => {
+      const data = b.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('\n')
+      if (!data) return null
+      try { return JSON.parse(data) } catch { return null }
     }).filter(Boolean)
     // 取最后一个带 result/error 的帧
-    return events.reverse().find(e => e && (e.result || e.error)) ?? events[0] ?? { raw: text.slice(0, 2000) }
+    return events.reverse().find(e => e && (e.result || e.error)) ?? events[0] ?? { raw: raw.slice(0, 2000) }
   }
 
   async send(method, params, isNotification = false) {
@@ -104,6 +111,7 @@ class Mcp {
   }
 
   async connect() {
+    this.sid = null                                    // 新 initialize 绝不带旧会话头（规范 MUST）
     const init = await this.send('initialize', {
       protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'mcp-burn', version: '2' },
     })
@@ -120,6 +128,12 @@ class Mcp {
       if (!cursor) break
     }
     return init?.result?.serverInfo ?? null
+  }
+
+  /** 会话过期后重开：并发 worker 同时撞 404 时只重连一次 */
+  async reconnect() {
+    if (!this._reconnecting) this._reconnecting = this.connect().finally(() => { this._reconnecting = null })
+    return this._reconnecting
   }
 
   async call(name, args, requestId = randomUUID()) {
@@ -147,7 +161,7 @@ function pickArgName(tools, want) {
   return { tool: t?.name, field: hit ?? props[0], required: t?.inputSchema?.required ?? [] }
 }
 
-async function pool(items, size, worker) {
+async function pool(items, size, worker, reconnect) {
   const queue = items.map((v, i) => ({ v, i }))
   const results = new Array(items.length)
   let fails = 0
@@ -157,7 +171,11 @@ async function pool(items, size, worker) {
       for (let attempt = 0; attempt < 2; attempt++) {
         try { results[i] = await worker(v, i); break }
         catch (e) {
-          if (e.sessionExpired && attempt === 0) { await new Promise(r => setTimeout(r, 300)); continue }  // 重连一次
+          if (e.sessionExpired && attempt === 0) {   // 会话 404：先真重连（新 initialize 不带旧会话头）再重试一次
+            await new Promise(r => setTimeout(r, 300))
+            try { await reconnect?.() } catch (re) { console.error('reconnect failed:', re.message || re) }
+            continue
+          }
           results[i] = { error: String(e.message || e).slice(0, 300) }; fails++; break
         }
       }
@@ -199,18 +217,20 @@ fs.writeFileSync(path.join(out, 'tools.json'), JSON.stringify({
 console.log('negotiated protocol:', search.protocol, fetcher.protocol)
 const sSel = pickArgName(search.tools, ['query', 'keyword', 'text', 'q'])
 const fSel = pickArgName(fetcher.tools, ['url', 'uri', 'link'])
+if (!sSel.tool || !sSel.field) { console.error('SCHEMA: EnhancedSearch tools/list 没给出可调用的搜索工具/参数名'); process.exit(3) }
+if (!fSel.tool || !fSel.field) { console.error('SCHEMA: WebFetch tools/list 没给出可调用的解析工具/参数名'); process.exit(3) }
 console.log('search tool:', sSel.tool, 'field:', sSel.field, '| fetch tool:', fSel.tool, 'field:', fSel.field)
 log({ kind: 'meta', sSel, fSel, sInfo, fInfo, protocol: search.protocol })
 
 // ---- 1. 搜索（额度 1：EnhancedSearch）
 const sRun = await pool(queries, conc, async (q) => {
   const r = await search.call(sSel.tool, { [sSel.field]: q })
-  const file = path.join(out, `search-${Buffer.from(q).toString('hex').slice(0, 16)}.md`)
+  const file = path.join(out, `search-${createHash('sha256').update(q).digest('hex').slice(0, 16)}.md`)   // 全串哈希：中文查询共享前 2-3 字时旧的 16 位 hex 前缀会撞名互相覆盖
   fs.writeFileSync(file, `# ${q}\n\n${r.text}\n`)
   log({ kind: 'search', q, chars: r.text.length, isError: r.isError, structured: r.structured, nonText: r.nonText })
   if (r.isError) throw new Error('tool reported isError')
   return r.text
-})
+}, () => search.reconnect())
 console.log(`searches ok=${sRun.results.filter(x => x && !x.error).length}/${queries.length} fails=${sRun.fails}`)
 
 // ---- 2. 收集 URL
@@ -231,7 +251,7 @@ const fRun = await pool(toFetch, conc, async (u, i) => {
   log({ kind: 'fetch', url: u, chars: r.text.length, isError: r.isError, structured: r.structured, nonText: r.nonText })
   if (r.isError) throw new Error('tool reported isError')
   return { url: u, chars: r.text.length }
-})
+}, () => fetcher.reconnect())
 const ok = fRun.results.filter(x => x && !x.error)
 console.log(`fetches ok=${ok.length}/${toFetch.length} fails=${fRun.fails} bytes=${ok.reduce((a, b) => a + (b.chars || 0), 0)}`)
 await Promise.all([search.close(), fetcher.close()])
