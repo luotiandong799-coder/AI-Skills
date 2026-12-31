@@ -1,6 +1,6 @@
 # 模块记忆｜VI 验证｜事实/正确性/完成度
 
-> 实体位置（D 盘）：`ph_6li9nl3te4eh\ph_c3w7lh9tanm7\module-memory\VI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_01b96d85d464\ph_e6f0389cca86\module-memory\VI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/vi-fact-verification`
 > - `engineering/wb-agent-evaluation`
 > - `engineering/wb-artifact-verification`
@@ -305,3 +305,4 @@
 - ｜2026-12-28｜engineering/vi-fact-verification v1.86.0（r1643A）｜注册报告 RR：Stage 1 在数据收集前评审方案→原则性接受 IPA→Stage 2 只审是否遵循方案与结论是否受数据支撑；IPA 仅可因质量保证失败/未遵循方案/不可解决的报告清晰风格问题撤销，不得因结果 surprising/counterintuitive/unappealing 拒稿；验收权前移，禁止事后按结论方向改判｜证据：cos.io/initiatives/registered-reports 逐字＋DOI 10.14218/MRP.2021.134＋tul.blog.ntu.edu.tw/?p=27650；落 references/r1643A_注册报告RegisteredReports.md → SKILL §r1643A 独点1
 - ｜2026-12-28｜engineering/vi-fact-verification v1.86.0（r1643A）｜RR 两条最低条件＝评议先于看到结果＋不得基于结果本身拒稿；不限制探索分析但须把预注册确认性与 `Exploratory Analyses` 分栏，条件化分析可预注册决策树（If A→A1/If B→B1）；仅适合假说驱动研究，描述/发现型无增益；把探索包装成事前假设即 HARKing｜证据：同上＋科学网 20179271556144144908；落 §r1643A 独点2
 - ｜2026-12-28｜engineering/vi-fact-verification v1.86.0（r1643A）｜RR 与 §r1626A 设定曲线/§r1632A p-curve/§r1634A 循环分析正交＝本条管发表与验收闸门的结果无关性；COS 称 >300 期刊采用、Stage 1 平均约 9 周；预注册不修混杂与设计缺陷、不等于结论正确。落地四件＝事前协议冻结、不可改判验收口径、确认/探索分栏、偏离逐条登记并降级｜证据：同上；落 §r1643A 独点3；豆包自留地 0 落地
+- ｜2027-01-01｜wb-preflight-gate｜高成本/多步操作动手前双闸：闸一数学天花板预检（验收数字对真实数据算理论上界，不可达即停并报池上限/目标/缺口三数交裁决）；闸二最小真跑冒烟（全链跑通/管线零错/算子可赢/成本可承四验收点全过才放大，冒烟只给 go/no-go 不碰真身）。｜D:\rsi_rt_v4\online_logs\S1_summary.json + D:\rsi_rt_v4\live\smoke4\smoke4_summary.json

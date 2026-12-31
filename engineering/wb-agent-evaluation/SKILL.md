@@ -7,6 +7,9 @@ modules: VI
 ---
 # wb-agent-evaluation（Agent 评估与复盘）
 定位：优化提升层。让 Agent 具备自评能力，源自 DeepLearning.AI「Agent Evaluation」模块。与 wb-artifact-verification 分工：那条管「生成物对不对」，本条管「执行过程与整体完成质量」。
+## 相邻路由
+高成本/多步评测（swap/基准/批处理/迁移）动手前先过 wb-preflight-gate 双闸：闸一先算数学天花板，闸二再跑最小真跑冒烟，放行后再放大；评测门禁与统计口径仍归本技能。
+
 ## 一、评估对象二分（全文见 references/knowledge-base.md）
 ## 二、复盘清单（对真实 WB 任务）（全文见 references/knowledge-base.md）
 ## 三、核心能力（全文见 references/knowledge-base.md）
