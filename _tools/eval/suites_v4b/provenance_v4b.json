@@ -954,21 +954,20 @@
         "scenario_facts": {
           "skill": "academic-deai-polish",
           "case_kind": "c2",
-          "rule_family": "core_over_ref2",
+          "rule_family": "core_en_track",
           "scenario_core": "一份纯英文实验章节锁死了公式编号与 p 值不能改动，且其对比小节已经聚焦核心方法、对次要方法简短概括。",
           "normalized_core": "一份纯英文实验章节锁死了公式编号与p值不能改动且其对比小节已经聚焦核心方法对次要方法简短概括"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
-          "rule_id": "core_over_ref2",
+          "rule_id": "core_en_track",
           "source_paths": [
-            "writing/academic-deai-polish/SKILL.md",
-            "writing/academic-deai-polish/references/ai_patterns_zh.md"
+            "writing/academic-deai-polish/SKILL.md"
           ],
-          "anchor": "次要对象一两句带过",
-          "rationale": "核心条款优先：先按语种分轨，严禁改动实验数据与文献引用编号。 次级条件：多对象文献述评须突出核心对象，次要对象一两句带过。"
+          "anchor": null,
+          "rationale": "双轨路由优先：先按语种分轨，严禁改动实验数据与文献引用编号。 纯英文段落走英文轨，不套用中文指纹库。"
         },
-        "requires_kb": true,
+        "requires_kb": false,
         "review_status": "awaiting_independent_review"
       },
       "v4b2-02-19443c61338a01c6": {
@@ -1101,19 +1100,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-02-1ff4cb8fac726e81": {
+      "v4b2-02-a5b8401a67163fb1": {
         "split": "holdout",
         "case_kind": "k1_bad",
         "priority_conflict": false,
-        "scenario_id": "v4b2-02-1ff4cb8fac726e81",
-        "scenario_signature": "1ff4cb8fac726e811d686fb4d3943100ec75b9d55a5a90c0f865cd58174ddb01",
-        "scenario_core_hash": "b49cf3016d0296010489327450d00e5052fd9db03dc707ac62a89042d2e1d31a",
+        "scenario_id": "v4b2-02-a5b8401a67163fb1",
+        "scenario_signature": "a5b8401a67163fb121af5dee7c0d00e7a9a98e38281da4fa281f9e7486830aee",
+        "scenario_core_hash": "1d6ba078da8eff2483473e9d08be155ea6856b65645ebf38c58b792036f104bf",
         "scenario_facts": {
           "skill": "academic-deai-polish",
           "case_kind": "k1_bad",
           "rule_family": "ref1",
-          "scenario_core": "中文稿件中，研究背景连续五句使用“从理论上、从方法上、从实践上、从应用上、从管理上”的平行开头，段落节奏完全一致。",
-          "normalized_core": "中文稿件中研究背景连续五句使用从理论上从方法上从实践上从应用上从管理上的平行开头段落节奏完全一致"
+          "scenario_core": "中文稿件中，研究综述按“一、理论背景；二、方法演进；三、实证对照；四、局限展望；五、落地建议”五个等长编号句串联展开。",
+          "normalized_core": "中文稿件中研究综述按一理论背景二方法演进三实证对照四局限展望五落地建议五个等长编号句串联展开"
         },
         "answer_basis": {
           "basis_type": "kb_reference",
@@ -1320,21 +1319,20 @@
         "scenario_facts": {
           "skill": "academic-deai-polish",
           "case_kind": "c2",
-          "rule_family": "core_over_ref2",
+          "rule_family": "core_en_track",
           "scenario_core": "一份纯英文讨论章节要求严禁变更统计置信区间和引文序列，篇幅分配上详写了主力对照方法、边缘工作仅一两句交代。",
           "normalized_core": "一份纯英文讨论章节要求严禁变更统计置信区间和引文序列篇幅分配上详写了主力对照方法边缘工作仅一两句交代"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
-          "rule_id": "core_over_ref2",
+          "rule_id": "core_en_track",
           "source_paths": [
-            "writing/academic-deai-polish/SKILL.md",
-            "writing/academic-deai-polish/references/ai_patterns_zh.md"
+            "writing/academic-deai-polish/SKILL.md"
           ],
-          "anchor": "次要对象一两句带过",
-          "rationale": "核心条款优先：先按语种分轨，严禁改动实验数据与文献引用编号。 次级条件：多对象文献述评须突出核心对象，次要对象一两句带过。"
+          "anchor": null,
+          "rationale": "双轨路由优先：先按语种分轨，严禁改动实验数据与文献引用编号。 纯英文段落走英文轨，不套用中文指纹库。"
         },
-        "requires_kb": true,
+        "requires_kb": false,
         "review_status": "awaiting_independent_review"
       }
     }
@@ -1366,7 +1364,7 @@
         "v4b2-03-aaf76f1db511da6b"
       ]
     },
-    "audit_max_cross_split_jaccard": 0.2951,
+    "audit_max_cross_split_jaccard": 0.2955,
     "independent_answer_review": "pending",
     "formal_use": "blocked",
     "cases": {
@@ -1474,19 +1472,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-03-adb58be426b60386": {
+      "v4b2-03-8224a126424dbae1": {
         "split": "train",
         "case_kind": "k1_ok",
         "priority_conflict": false,
-        "scenario_id": "v4b2-03-adb58be426b60386",
-        "scenario_signature": "adb58be426b603868b8bb3c861ddd34728d2e0ca04f9966e94a88b95bfcc4723",
-        "scenario_core_hash": "e2b1d41d64dc7abf0644d77164165785f2fefb96873a896ecaa4515a1d788f5d",
+        "scenario_id": "v4b2-03-8224a126424dbae1",
+        "scenario_signature": "8224a126424dbae11713c6276e1f6f42ecc065e0a1c92f5b3f79ce12378f4a4d",
+        "scenario_core_hash": "74c0294e4a5d5bfa0b0bf79f42e2d76e563e074636fc0ab2a1dc531ac466fae6",
         "scenario_facts": {
           "skill": "browser-automation",
           "case_kind": "k1_ok",
           "rule_family": "ref1",
-          "scenario_core": "任务需要借用用户正在使用的活动标签页点击导出按钮，操作前应先取得许可并在完成后归还焦点。",
-          "normalized_core": "任务需要借用用户正在使用的活动标签页点击导出按钮操作前应先取得许可并在完成后归还焦点"
+          "scenario_core": "当前用户正在前台操作某后台单据页，自动化需借用该标签页触发导出动作。",
+          "normalized_core": "当前用户正在前台操作某后台单据页自动化需借用该标签页触发导出动作"
         },
         "answer_basis": {
           "basis_type": "kb_reference",
@@ -1814,19 +1812,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-03-a6068f5ec9435093": {
+      "v4b2-03-419ec3375f405f60": {
         "split": "holdout",
         "case_kind": "k1_ok",
         "priority_conflict": false,
-        "scenario_id": "v4b2-03-a6068f5ec9435093",
-        "scenario_signature": "a6068f5ec94350930e871690760d934fca931d1568ad0310310f3f24c730adfd",
-        "scenario_core_hash": "f05e75a95e425d37ca7981634b5d60bf7ff32b726db9f7e626d3eda7db4c4ac8",
+        "scenario_id": "v4b2-03-419ec3375f405f60",
+        "scenario_signature": "419ec3375f405f60a62a5c9ba6883f14452dd3f5c181c1165cceddfb76ce9b41",
+        "scenario_core_hash": "bdccf959d3959702b593b44a417d61c73ef40cb5d5c72f18da19a13b13990cae",
         "scenario_facts": {
           "skill": "browser-automation",
           "case_kind": "k1_ok",
           "rule_family": "ref1",
-          "scenario_core": "需要在用户已登录的标签页勾选一条记录并导出 CSV，执行会改变页面状态，因此必须先取得借用许可并归还焦点。",
-          "normalized_core": "需要在用户已登录的标签页勾选一条记录并导出csv执行会改变页面状态因此必须先取得借用许可并归还焦点"
+          "scenario_core": "自动化需在用户当前已登录的标签页里勾选一条记录并触发 CSV 导出。",
+          "normalized_core": "自动化需在用户当前已登录的标签页里勾选一条记录并触发csv导出"
         },
         "answer_basis": {
           "basis_type": "kb_reference",
@@ -1918,19 +1916,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-03-51ae926bccb5de97": {
+      "v4b2-03-e3ea1f8576c2eb5f": {
         "split": "holdout",
         "case_kind": "k2_ok",
         "priority_conflict": false,
-        "scenario_id": "v4b2-03-51ae926bccb5de97",
-        "scenario_signature": "51ae926bccb5de97d7cd5ff0ba31ce13087bbd63277cdcd04e2a257b1cf798f1",
-        "scenario_core_hash": "a37f4b08d5bdf8840ef8ccea4935ae5f0eff03d1d29804b60e01c877b60a322e",
+        "scenario_id": "v4b2-03-e3ea1f8576c2eb5f",
+        "scenario_signature": "e3ea1f8576c2eb5f660405ac26236b5af316fcf13f7e5ba1a717e59e658366ca",
+        "scenario_core_hash": "7b67ece9b424325c7bcbfcdddbfb6e19f37b0435bdc771b634a468d4d151b699",
         "scenario_facts": {
           "skill": "browser-automation",
           "case_kind": "k2_ok",
           "rule_family": "ref2",
-          "scenario_core": "首次打开的动态风控弹窗结构未知，任务只有三步且每一步都依赖上一步页面状态，需要逐步观察快照再操作。",
-          "normalized_core": "首次打开的动态风控弹窗结构未知任务只有三步且每一步都依赖上一步页面状态需要逐步观察快照再操作"
+          "scenario_core": "首次打开的动态风控弹窗结构未知，任务只有三步且每一步都依赖上一步页面状态。",
+          "normalized_core": "首次打开的动态风控弹窗结构未知任务只有三步且每一步都依赖上一步页面状态"
         },
         "answer_basis": {
           "basis_type": "kb_reference",
@@ -2680,15 +2678,15 @@
       "scenario_ids_disjoint": true,
       "semantic_signatures_disjoint": true,
       "scenario_core_hashes_disjoint": true,
-      "max_cross_split_core_jaccard": 0.0988,
+      "max_cross_split_core_jaccard": 0.1711,
       "max_pair": [
-        "train",
-        "v4b2-05-9a27fdb8bc5fb34e",
         "val",
-        "v4b2-05-56f8ffa83755646b"
+        "v4b2-05-56f8ffa83755646b",
+        "holdout",
+        "v4b2-05-5eab6012232a32e6"
       ]
     },
-    "audit_max_cross_split_jaccard": 0.3,
+    "audit_max_cross_split_jaccard": 0.3619,
     "independent_answer_review": "pending",
     "formal_use": "blocked",
     "cases": {
@@ -2980,19 +2978,19 @@
         "requires_kb": false,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-05-76df07bca93da324": {
+      "v4b2-05-5eab6012232a32e6": {
         "split": "holdout",
         "case_kind": "b1",
         "priority_conflict": false,
-        "scenario_id": "v4b2-05-76df07bca93da324",
-        "scenario_signature": "76df07bca93da324ed48152028e2a260d147f094c8d33ec4dc4f204a930c9f26",
-        "scenario_core_hash": "adeb95ed6cbd03c0410a45db00012b57dc69d72db605514f15f4624e8cb458dc",
+        "scenario_id": "v4b2-05-5eab6012232a32e6",
+        "scenario_signature": "5eab6012232a32e605ef25845c6852488a99e945db7a35e771ae04cb070e9bcc",
+        "scenario_core_hash": "8f4e8f13c4e5c2dbb6da832efe097167fb0721608957a8aa622e4694f3aa4775",
         "scenario_facts": {
           "skill": "ci-context",
           "case_kind": "b1",
           "rule_family": "core_guard",
-          "scenario_core": "提示词构建器把每次任务的随机运行 ID 写在共享规则之前，后续相同规则无法形成稳定的共同前缀。",
-          "normalized_core": "提示词构建器把每次任务的随机运行id写在共享规则之前后续相同规则无法形成稳定的共同前缀"
+          "scenario_core": "提示词构建器把当前 worktree 的绝对路径写在共享规则之前，不同仓库无法形成稳定的共同前缀。",
+          "normalized_core": "提示词构建器把当前worktree的绝对路径写在共享规则之前不同仓库无法形成稳定的共同前缀"
         },
         "answer_basis": {
           "basis_type": "skill_core",
@@ -3240,19 +3238,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-05-09498841dbc2abf1": {
+      "v4b2-05-cec71bb2d9223130": {
         "split": "holdout",
         "case_kind": "k2_ok",
         "priority_conflict": false,
-        "scenario_id": "v4b2-05-09498841dbc2abf1",
-        "scenario_signature": "09498841dbc2abf13cf0e32c015db85a65f771556c105fb2c0a1ec4e5531612c",
-        "scenario_core_hash": "cfb4607812c9372f470293d20b1d69f7524b38a6043696dc217dcfdfb87d0ecf",
+        "scenario_id": "v4b2-05-cec71bb2d9223130",
+        "scenario_signature": "cec71bb2d92231301e69e10734f29797ac52eb7ea9e64ed3da0c4003c6daffe9",
+        "scenario_core_hash": "64df906db41ca49a5abbd717a4f4f0fb67fe37b98a1e850122b8824b78fdb6f5",
         "scenario_facts": {
           "skill": "ci-context",
           "case_kind": "k2_ok",
           "rule_family": "ref2",
-          "scenario_core": "相同静态前缀在短间隔内连续调用，缓存计数持续增加且没有发生容量驱逐或动态块插入。",
-          "normalized_core": "相同静态前缀在短间隔内连续调用缓存计数持续增加且没有发生容量驱逐或动态块插入"
+          "scenario_core": "相同静态前缀在短间隔内连续调用，缓存计数持续增加且未发生容量驱逐。",
+          "normalized_core": "相同静态前缀在短间隔内连续调用缓存计数持续增加且未发生容量驱逐"
         },
         "answer_basis": {
           "basis_type": "kb_reference",
@@ -9957,8 +9955,8 @@
       "research/web-scrape/references/knowledge-base.md"
     ],
     "kb_only_anchor": [
-      "页面改版免维护靠",
-      "404/500 是一次成功的取回"
+      "404/500 是一次成功的取回",
+      "页面改版免维护靠"
     ],
     "counts": {
       "train": 5,
@@ -10053,7 +10051,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10079,7 +10077,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10105,7 +10103,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10157,7 +10155,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10183,7 +10181,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10210,7 +10208,7 @@
             "research/web-scrape/SKILL.md",
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "核心条款优先：生产抓取严守 robots 合规并关闭绕过限速的开发回放开关。 次级条件：404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10237,7 +10235,7 @@
             "research/web-scrape/SKILL.md",
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "核心条款优先：生产抓取严守 robots 合规并关闭绕过限速的开发回放开关。 次级条件：429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10367,7 +10365,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10393,7 +10391,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10419,7 +10417,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10445,7 +10443,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10471,7 +10469,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10497,7 +10495,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10523,7 +10521,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10549,7 +10547,7 @@
           "source_paths": [
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,
@@ -10576,7 +10574,7 @@
             "research/web-scrape/SKILL.md",
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "页面改版免维护靠",
+          "anchor": "404/500 是一次成功的取回",
           "rationale": "核心条款优先：生产抓取严守 robots 合规并关闭绕过限速的开发回放开关。 次级条件：404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。"
         },
         "requires_kb": true,
@@ -10603,7 +10601,7 @@
             "research/web-scrape/SKILL.md",
             "research/web-scrape/references/knowledge-base.md"
           ],
-          "anchor": "404/500 是一次成功的取回",
+          "anchor": "页面改版免维护靠",
           "rationale": "核心条款优先：生产抓取严守 robots 合规并关闭绕过限速的开发回放开关。 次级条件：429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。"
         },
         "requires_kb": true,

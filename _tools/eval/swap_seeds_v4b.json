@@ -2,7 +2,7 @@
   "schema": "wb.rsi.swap_seeds.v1",
   "meta": {
     "benchmark_version": "real_v4b_authored_scenario_disjoint_v2",
-    "created_at": "2026-12-31T09:22:07+00:00",
+    "created_at": "2026-12-31T12:32:29+00:00",
     "branch": "feat/rsi-7pt-v4",
     "holdout_gate": {
       "alpha": 0.05,
@@ -46,7 +46,7 @@
       "suite_hashes": {
         "train.json": "01ce7ef4c45fd10f65124e658c750b27d5cb6b918d60992c0e20d1b717c29893",
         "val.json": "e6efb4eb3a77746eb7970d5e21443d28e064cbf79d8f8a28cbd337c944b4c003",
-        "holdout.json": "c815b0524706a4be597ec8765bc1a87b358dd71cf1c34e0932e46ad6037811b3",
+        "holdout.json": "0c80f9cafa31417d91f310778d05c1b9a21e76d9746701df98d53d66ed0a5ca9",
         "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
       }
     },
@@ -62,9 +62,9 @@
       "model": "deepseek-v4.1-flash-1214",
       "calibration_status": "blocked_independent_review",
       "suite_hashes": {
-        "train.json": "cb2daa0f80c0df12186c33e35d4328508d96905c95023fc83d85b0edd61cf354",
+        "train.json": "1e1df9ef62997828eb9c26f48c8d5c9941db796275c32c59faf25e29f623be98",
         "val.json": "f66b8f569795ddb5645288b65c48bc10cb1df891f1fc623b583c76ee1a712da5",
-        "holdout.json": "af5d89ba46a94ae3e412d28cd5c381ffb087cafc5afba225d2474bb49bb1b4a6",
+        "holdout.json": "3ee84dbdcdb379b8423c2b993c20e15d7786b5efcb6fd9739dff6f7168ea3972",
         "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
       }
     },
@@ -100,7 +100,7 @@
       "suite_hashes": {
         "train.json": "9445cee1415a2c7f3b3909922fb5d27bfcadc149d54b23a1d1eccfa67a66bd21",
         "val.json": "325d6beda402cc4655d4ed8f354abce25db8d54e0a59bb97cf34460307fff057",
-        "holdout.json": "47e240ccfd78bdc0cfb79a85acabd62d319e280130de99c4adedccf4335ff5cb",
+        "holdout.json": "f0329e9f90a3b84beb0c9a43a9145fd9da9cd0fb567262c85b8dac5b6fde84a2",
         "spec.json": "82fb71515a07016e82522ece8f266b88b28544e7f3733c584cb57f83f268a43b"
       }
     },

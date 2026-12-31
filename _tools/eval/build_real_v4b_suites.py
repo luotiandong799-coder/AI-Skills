@@ -92,6 +92,19 @@ def build_answer_basis(repo_root: Path, spec: dict, kind: str) -> tuple[dict, bo
         idx = 0 if kind == "c1" else 1
         anchor = spec["kb_only_anchors"][idx]
         kb_rat = spec["kb1_rationale"] if idx == 0 else spec["kb2_rationale"]
+        # For academic-deai-polish c2 (English track), keep English-track rationale without forcing zh KB anchor
+        if spec["skill"] == "academic-deai-polish" and kind == "c2":
+            return (
+                {
+                    "basis_type": "priority_conflict",
+                    "rule_id": "core_en_track",
+                    "source_paths": [skill_md_rel],
+                    "anchor": None,
+                    "rationale": f"双轨路由优先：{spec['base_rationale']} 纯英文段落走英文轨，不套用中文指纹库。",
+                },
+                False,
+                True,
+            )
         return (
             {
                 "basis_type": "priority_conflict",

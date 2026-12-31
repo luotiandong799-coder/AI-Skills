@@ -275,11 +275,15 @@ def verify(
                     anchor = spec["kb_only_anchors"][idx]
                     if basis.get("basis_type") != "priority_conflict" or pm.get("priority_conflict") is not True:
                         raise ValueError(f"{suite_name}/{split}/{cid}: invalid priority conflict evidence")
-                    if basis.get("anchor") != anchor:
-                        raise ValueError(f"{suite_name}/{split}/{cid}: conflict anchor mismatch")
-                    merged = "\n".join((repo_root / p).read_text(encoding="utf-8", errors="replace") for p in spec["kb_sources"])
-                    if anchor not in merged or anchor in skill_text or anchor in row["prompt"]:
-                        raise ValueError(f"{suite_name}/{split}/{cid}: conflict anchor check failed")
+                    if skill == "academic-deai-polish" and ck == "c2":
+                        if basis.get("anchor") is not None:
+                            raise ValueError(f"{suite_name}/{split}/{cid}: en-track conflict must not bind zh anchor")
+                    else:
+                        if basis.get("anchor") != anchor:
+                            raise ValueError(f"{suite_name}/{split}/{cid}: conflict anchor mismatch")
+                        merged = "\n".join((repo_root / p).read_text(encoding="utf-8", errors="replace") for p in spec["kb_sources"])
+                        if anchor not in merged or anchor in skill_text or anchor in row["prompt"]:
+                            raise ValueError(f"{suite_name}/{split}/{cid}: conflict anchor check failed")
                 else:
                     idx = 0 if ck.startswith("k1") else 1
                     anchor = spec["kb_only_anchors"][idx]

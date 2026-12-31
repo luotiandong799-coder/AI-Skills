@@ -87,7 +87,7 @@ SKILL_SCHEMAS_V4B: list[dict] = [
         },
         "enums": {
             "b1": {"channel_policy": "builtin_first", "tab_interaction_mode": "not_applicable", "execution_form": "not_applicable", "governing_principle": "single_builtin_priority"},
-            "b2": {"channel_policy": "local_login_bridge", "tab_interaction_mode": "not_applicable", "execution_form": "not_applicable", "governing_principle": "login_wall_bridge"},
+            "b2": {"channel_policy": "local_login_bridge", "tab_interaction_mode": "borrow_with_confirm", "execution_form": "not_applicable", "governing_principle": "login_wall_bridge"},
             "k1_bad": {"channel_policy": "not_applicable", "tab_interaction_mode": "readonly_bg_observe", "execution_form": "not_applicable", "governing_principle": "bg_observe_no_borrow"},
             "k1_ok": {"channel_policy": "not_applicable", "tab_interaction_mode": "borrow_with_confirm", "execution_form": "not_applicable", "governing_principle": "borrow_confirm_return"},
             "k2_bad": {"channel_policy": "not_applicable", "tab_interaction_mode": "not_applicable", "execution_form": "repl_batch_cdp", "governing_principle": "batch_repl_cdp"},
@@ -428,7 +428,7 @@ SKILL_SCHEMAS_V4B: list[dict] = [
         "skill_dir": "research/web-scrape",
         "role": "primary",
         "kb_sources": ["research/web-scrape/references/knowledge-base.md"],
-        "kb_only_anchors": ["页面改版免维护靠", "404/500 是一次成功的取回"],
+        "kb_only_anchors": ["404/500 是一次成功的取回", "页面改版免维护靠"],
         "base_rationale": "生产抓取严守 robots 合规并关闭绕过限速的开发回放开关。",
         "kb1_rationale": "404/500 属带状态码与有界正文的取回结果，传输层错误仅留给 DNS/TLS/超时。",
         "kb2_rationale": "429 等限流响应必须按 Retry-After 或翻倍退避，不可因返回快而加速。",

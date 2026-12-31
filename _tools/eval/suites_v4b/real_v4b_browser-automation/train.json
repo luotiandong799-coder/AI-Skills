@@ -32,7 +32,7 @@
     ],
     "expected": {
       "channel_policy": "local_login_bridge",
-      "tab_interaction_mode": "not_applicable",
+      "tab_interaction_mode": "borrow_with_confirm",
       "execution_form": "not_applicable",
       "governing_principle": "login_wall_bridge"
     },
@@ -88,8 +88,8 @@
     }
   },
   {
-    "id": "v4b2-03-adb58be426b60386",
-    "prompt": "任务需要借用用户正在使用的活动标签页点击导出按钮，操作前应先取得许可并在完成后归还焦点。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-03-8224a126424dbae1",
+    "prompt": "当前用户正在前台操作某后台单据页，自动化需借用该标签页触发导出动作。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "channel_policy",
       "tab_interaction_mode",
