@@ -17,6 +17,7 @@ if str(EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_DIR))
 
 import calibrate_v4_holdout  # noqa: E402
+import pack_neon_review_v4  # noqa: E402
 import rsi_eval  # noqa: E402
 import swap_runner  # noqa: E402
 import verify_carbon_signoff  # noqa: E402
@@ -397,6 +398,121 @@ class TestRsi7PtPatches(unittest.TestCase):
             self.assertTrue(summary["target_met"])
             self.assertEqual(summary["locked_count"], 1)
             self.assertAlmostEqual(summary["per_suite"][0]["pass_rate"], 6 / 14, places=3)
+
+    def test_load_model_cfg_expands_env_placeholder_and_apikey_env(self):
+        with tempfile.TemporaryDirectory(prefix="t_mcfg_") as td:
+            cfg_path = Path(td) / "models_live.json"
+            cfg_path.write_text(
+                json.dumps(
+                    {
+                        "models": [
+                            {
+                                "id": "deepseek-v4.1-flash-1214",
+                                "url": "https://provider.example/v1",
+                                "apiKey": "${RSI_TEST_FAKE_KEY}",
+                                "apiKeyEnv": "RSI_TEST_FAKE_KEY",
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with mock.patch.dict(
+                os.environ,
+                {"RSI_MODELS_JSON": str(cfg_path), "RSI_TEST_FAKE_KEY": "ph_fake_resolved_val"},
+                clear=False,
+            ):
+                cfg = rsi_eval.load_model_cfg("deepseek-v4.1-flash-1214")
+                self.assertEqual(cfg["apiKey"], "ph_fake_resolved_val")
+
+    def test_pack_neon_review_bundle_offline_blocked_and_online_ready(self):
+        # 1) Offline state on current repo must report 24 hashes & ready_for_neon_pass=False
+        off_bundle = pack_neon_review_v4.build_neon_bundle(
+            repo_root=REPO_ROOT,
+            live_seeds_path=Path(r"D:\rsi_rt_v4\__nonexistent_seeds__.json"),
+            swap_report_path=Path(r"D:\rsi_rt_v4\__nonexistent_report__.md"),
+            swap_ledger_dir=Path(r"D:\rsi_rt_v4\__nonexistent_ledger__"),
+            carbon_signoff_path=Path(r"D:\rsi_rt_v4\__nonexistent_signoff__.json"),
+        )
+        self.assertEqual(off_bundle["hash_count"], 24)
+        self.assertTrue(off_bundle["git"]["frozen_baseline_clean"])
+        self.assertFalse(off_bundle["ready_for_neon_pass"])
+        self.assertIn("d4-2_NOT_READY", off_bundle["blockers"])
+        self.assertIn("CARBON_LIVE_PASS_MISSING", off_bundle["blockers"])
+
+        # 2) Mocked complete online artifacts must produce ready_for_neon_pass=True
+        with tempfile.TemporaryDirectory(prefix="t_neon_ok_") as td:
+            root = Path(td)
+            live_seeds = root / "swap_seeds_v4_live.json"
+            live_seeds.write_text(
+                json.dumps(
+                    {
+                        "calibration_summary": {
+                            "locked_count": 16,
+                            "target_met": True,
+                            "model": "deepseek-v4.1-flash-1214",
+                            "window": [0.3, 0.6],
+                            "per_suite": [{"errors": 0}],
+                        },
+                        "seeds": [{"seed_id": f"s{i}"} for i in range(16)],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            swap_rep = root / "swap_v4_report_live.md"
+            swap_rep.write_text("# Live Swap Report\nVerdict: ADOPT_V2\n", encoding="utf-8")
+            swap_led = root / "ledger"
+            swap_led.mkdir(parents=True, exist_ok=True)
+            (swap_led / "experiments.jsonl").write_text(
+                json.dumps({"arm": "V2", "model": "deepseek-v4.1-flash-1214", "error": None}) + "\n",
+                encoding="utf-8",
+            )
+            mock_v2 = {
+                "graduated": True,
+                "applied_consecutive": 3,
+                "chain_breaks": [{"experiment_id": "old-break", "reason": "human_revision"}],
+                "independent_pass_chain": [
+                    {"experiment_id": "e1", "skill": "a", "human_revision": False, "candidate_sha256": "h1", "applied_sha256": "h1"},
+                    {"experiment_id": "e2", "skill": "b", "human_revision": False, "candidate_sha256": "h2", "applied_sha256": "h2"},
+                    {"experiment_id": "e3", "skill": "c", "human_revision": False, "candidate_sha256": "h3", "applied_sha256": "h3"},
+                ],
+            }
+            live_signoff = root / "carbon_signoff_v4_live.json"
+            live_signoff.write_text(
+                json.dumps(
+                    {
+                        "referee": "Carbon",
+                        "branch": "feat/rsi-7pt-v4",
+                        "verdict": "PASS",
+                        "mode": "online_release_audit",
+                        "checked_hashes": verify_carbon_signoff.compute_frozen_hash_entries(REPO_ROOT),
+                        "chain_check": {
+                            "graduated": True,
+                            "consecutive_independent_passes": 3,
+                            "active_chain_human_breaks": [],
+                            "historical_breaks_count": 1,
+                            "sha_parity_ok": True,
+                            "same_responder_model": True,
+                        },
+                        "violations": [],
+                        "blocking_items": [],
+                        "signed_at": "2027-01-07T02:00:00+01:00",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            ok_bundle = pack_neon_review_v4.build_neon_bundle(
+                repo_root=REPO_ROOT,
+                live_seeds_path=live_seeds,
+                swap_report_path=swap_rep,
+                swap_ledger_dir=swap_led,
+                carbon_signoff_path=live_signoff,
+                live_v2_status=mock_v2,
+            )
+            self.assertTrue(ok_bundle["ready_for_neon_pass"], f"unexpected blockers: {ok_bundle['blockers']}")
+            md_txt = pack_neon_review_v4.render_neon_markdown(ok_bundle)
+            self.assertIn("ready_for_neon_pass = True", md_txt)
+            self.assertIn("NEON 最高档终审提示词", md_txt)
 
 
 if __name__ == "__main__":

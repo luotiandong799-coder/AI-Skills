@@ -962,8 +962,24 @@ def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
                     first_b = backups[0]
                     if isinstance(first_b, dict) and first_b.get("url"):
                         cfg["url"] = first_b["url"]
-                        if first_b.get("api_key"):
-                            cfg["api_key"] = first_b["api_key"]
+                        b_key = first_b.get("apiKey") or first_b.get("api_key")
+                        if b_key:
+                            cfg["apiKey"] = b_key
+                            cfg["api_key"] = b_key
+                if not cfg.get("apiKey") and cfg.get("api_key"):
+                    cfg["apiKey"] = cfg["api_key"]
+                key_env = str(cfg.get("apiKeyEnv") or "").strip()
+                raw_key = cfg.get("apiKey")
+                if isinstance(raw_key, str):
+                    em = re.fullmatch(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", raw_key.strip())
+                    if em:
+                        env_val = os.environ.get(em.group(1), "").strip()
+                        if env_val:
+                            cfg["apiKey"] = env_val
+                if key_env and (not cfg.get("apiKey") or str(cfg.get("apiKey")).strip().startswith("${")):
+                    env_val = os.environ.get(key_env, "").strip()
+                    if env_val:
+                        cfg["apiKey"] = env_val
                 return cfg
     if last_err is not None:
         raise KeyError(f"model id {model_id} not found in {candidates[-1]} (last_err={last_err})")
