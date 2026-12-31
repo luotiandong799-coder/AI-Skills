@@ -1383,6 +1383,10 @@ def integrate_one(args, state_dir: Path, repo: Path, cid: str) -> dict:
                 src_mm = (mm_real / mod / "MEMORY.md") if mm_real else None
                 if src_mm and src_mm.exists():
                     shutil.copyfile(src_mm, dst_mm)
+                elif (wt / "module-memory" / mod / "MEMORY.md").exists():
+                    # 防覆盖（2026-12-31 r1652 事故）：真身目录不可达（如在临时 worktree 里跑脚本）时，
+                    # 以 origin/main 基线为准追加，绝不从空文件重建把旧记忆抹掉
+                    shutil.copyfile(wt / "module-memory" / mod / "MEMORY.md", dst_mm)
                 else:
                     dst_mm.write_text(f"# 模块记忆｜{mod}\n\n## 规则与经验\n", encoding="utf-8", newline="\n")
                 apply_module_memory_entries(es, mm_stage_tmp)
