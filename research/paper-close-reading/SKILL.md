@@ -2,7 +2,7 @@
 name: paper-close-reading
 description: 以读者视角对单篇学术论文做批判性精读并支持本地文献库归档：锁定材料上限产出溯源 D/C/A 卡或 11 板块组会汇报大纲，配脚本验孤儿链及 SQLite FTS5 三态（保留/不收藏/未分类）文献库检索。适用：精读/逐图分析论文、找研究缺口或本地文献收文归类。不适用：知网多篇批量检索下载（转 cnki-researcher）或参考文献真伪专项核查（转 citation-fabrication-guard）。
 agent_created: true
-version: 1.1.0
+version: 1.1.1
 module: KI
 modules: KI,VI
 ---
@@ -109,7 +109,7 @@ A-卡必须锚定台账里**真实存在且非 `supported`** 的 `claim_id`（`s
 python scripts/audit_reading.py --ledger path/to/ledger.json --note-dir path/to/note_dir --images-dir path/to/note_dir/imgs -o path/to/audit_report.json --force
 ```
 
-核验范围（退出码 `0` 通过、`1` 有硬错误、`2` 用法或文件异常）：
+核验范围（退出码 `0` 通过、`1` 有硬错误）
 1. **台账一致性**：模式×材料上限、`no_extension` 契约、D 卡理由溯源引文与推断依据、C 卡 supported/partial/unsupported 与证据 ID/错位码自洽、等效界值闸、因果护栏提醒、A 卡缺口可追溯/双向判据/止损条件/数字依据。**隐私友好**：报告只输出规则码 `code` 与条目 `item_id`、计数，不回显论文长句或主张原文。
 2. **三向图像与占位符差集**（修复同类脚本漏检，见下节）：
    - 孤儿图：指定 `imgs/` 目录下存在、但所有被扫描笔记正文均未引用的本地图片（按解析后的完整相对路径比对，支持 `imgs/` 子目录）。
@@ -133,4 +133,9 @@ python scripts/audit_reading.py --ledger path/to/ledger.json --note-dir path/to/
 - **随包本地脚本（`scripts/litlib/`，纯 Python 标准库 + SQLite FTS5）**：
   - `python scripts/litlib/litlib.py 收文|归档|判定|检索|统计|修复 ...`（可用环境变量 `LITLIB_ROOT` 指定本地文献库根目录，源文件只复制不移动原件）；
   - `scripts/litlib/图数审计.py`（核对主图/附图表清点完整性）与 `scripts/litlib/交付门禁.py`；
+  - **影响因子匹配红线（`scripts/litlib/jcr_helper.py`）**：只认「正式刊名 / 去虚词词序列 / 常见 NLM 缩写展开 / 同词数截断词唯一命中」四种命中；缩写有歧义或无解一律返回未命中并进 `未匹配` 清单待人工补，**宁可空着也不许凭猜测或表内短键（CELL/MED/SCI/CHEM/META 等）填 IF/分区**——错配会把别刊的 IF/分区/中科院大类安到这篇论文头上，污染 `影响因子` 筛选、统计与仪表盘。改动匹配逻辑后先跑离线回归（退出码 0 才准用）：
+
+    ```bash
+    python3 research/paper-close-reading/scripts/litlib/test_jcr_helper.py
+    ```
   - 隐私红线：精读产物只保留论文原文署名的作者与机构原貌（不做音译/推测补全），绝不采集或写入读者个人信息。
