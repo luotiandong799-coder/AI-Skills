@@ -1,0 +1,42 @@
+{
+  "referee": "Carbon",
+  "branch": "feat/rsi-7pt-v4",
+  "verdict": "REJECT",
+  "mode": "offline_audit",
+  "checked_hashes": [
+    {
+      "path": "_tools/eval/suites_v4/integrity_v4.json",
+      "expected_sha256": "d8fb1fe6edd150fd9d811b6706cfd70974e0550f902f2795b24816049fbd8469",
+      "actual_sha256": "d8fb1fe6edd150fd9d811b6706cfd70974e0550f902f2795b24816049fbd8469",
+      "matched": true
+    }
+  ],
+  "chain_check": {
+    "graduated": false,
+    "consecutive_independent_passes": 0,
+    "human_revision_breaks": [
+      "V2-EXP-B-CAIGOU-1798433849",
+      "V2-EXP-C-DEDUP-R2-1798434302"
+    ],
+    "sha_parity_ok": true,
+    "same_responder_model": true
+  },
+  "violations": [
+    {
+      "code": "HUMAN_REVISION_BREAK",
+      "severity": "BLOCKER",
+      "detail": "v2_milestone_status() reports graduated=False and 2 human_revision chain breaks (V2-EXP-B-CAIGOU-1798433849, V2-EXP-C-DEDUP-R2-1798434302)."
+    },
+    {
+      "code": "OFFLINE_PRELOCK_AS_LIVE",
+      "severity": "BLOCKER",
+      "detail": "d4-2 holdout calibration, d2-2 live 3-skill graduation, and d3-1 16-seed live L3 swap lack online model API ledger evidence."
+    }
+  ],
+  "blocking_items": [
+    "d4-2",
+    "d2-2",
+    "d3-1"
+  ],
+  "signed_at": "2026-12-31T04:12:00+01:00"
+}
