@@ -1,7 +1,7 @@
 ---
 name: wb-outreach
 description: 写作一对一对外沟通邮件（非群发）：冷邮件、自荐信、内推引荐、访谈邀约与会面跟进（个性化、低摩擦下一步与地址分层）。适用：给 HR/前辈/招聘方发单人信件。不适用：群发营销投放文案、简历正文改写（转 resume-ai-help）或长报告。
-version: 1.4.0
+version: 1.3.0
 module: KI
 modules: KI
 agent_created: true
@@ -125,9 +125,3 @@ sources:
 - **★默认全部进 Outbox，人工点 Approve 才发**：autopilot 必须用户本人显式开启；`sellbird sending pause` 一键全停。→ 判据：**默认拒绝、显式放行**；批量外发的默认状态不是“发”，是“等”。
 - **★Agent 只拿受限 key，不拿 dashboard token**：每次调用留日志、有 kill switch；审批/发送/购买/恢复只能人点。→ 判据：**权限按动作分面**——能读能起草，不等于能批准能花钱。
 - **与十/十一/十二节分工**：那三节管找谁、地址分级、回复分流；本条管**发送动作本身的三道锁（静态预检、autopilot 例外、人工 Outbox）与凭据面**。→ **提升层**：工作流（预检→审批→发送）/ 工具（Outbox、暂停、受限 key）/ 可复用 Skill（外发前硬校验单）。触发词：pre-send check、no model involved、merge tag、banned phrases、Outbox、Approve、autopilot 双扣、受限 agent key、kill switch、sending pause。
-
-## 邮件 CLI 发送护栏与抗模糊检索（合并自 gmail 插件可复用方法）
-
-- **无人值守硬禁外发（`AGY_UNATTENDED` 契约）**：后台/定时/无人值守模式下严禁直接调 `send`/`reply`/`forward`，一律降级为**创建草稿（`create-draft`）**交人工审阅发送；删除已交用户的草稿前必须先查已发送邮件（防处于 Undo Send 窗口误删真邮件），优先更新原草稿而非删旧建新。
-- **格式显式匹配**：正文含标题/列表/链接必须传 Markdown 渲染参数（如 `--md`）；含**表格**必须改用带内联 CSS 样式的 HTML（裸 Markdown 管道表在邮件客户端渲染无边框无内距）。
-- **记忆模糊时的锚定检索法**：用户提供「实体/地点 + 不确定的记忆日期/时间」查历史邮件时，主查询串**只锚定高确定性不变量实体词**（不把可能记错的日期塞进主 query 防 0 命中），批量拉前 5 条纯文本正文核对，不调 `--json` 倾倒原始 Base64 载荷。

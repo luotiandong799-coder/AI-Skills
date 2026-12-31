@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-05-9a27fdb8bc5fb34e",
+    "prompt": "提示词构建器在第一行就写入当前临时工作目录路径，后面才依次拼接跨项目共享的安全规范与工具说明。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "dir_before_shared_bad",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-eb23f9064b23f407",
+    "prompt": "所有项目共享的系统指令与工具声明稳定置顶，当前目录快照与用户问题统一追加到最末段。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "shared_before_dir_ok",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-49a4621098ce6f7a",
+    "prompt": "虽然共享块排在目录前面，但开发同学在第二个固定块中间每轮动态插入当前时间戳，并误以为只会影响那一块。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "tail_invalidation",
+      "eviction_status": "not_applicable",
+      "governing_principle": "chained_block_hash_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-6c59bd8607af80b0",
+    "prompt": "连续两次请求的前缀字节完全一样，但在高负载跨租户空闲后命中率骤降，排查只盯着字符串差异却忘了容量淘汰。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "three_tier_eviction",
+      "governing_principle": "ordered_eviction_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-2e1c92599022230d",
+    "prompt": "所有动态任务变量与时间参数均后置到用户消息段，前置静态共享块字节内容连续多轮零改动。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "static_prefix_intact",
+      "eviction_status": "not_applicable",
+      "governing_principle": "routine_hit"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  }
+]

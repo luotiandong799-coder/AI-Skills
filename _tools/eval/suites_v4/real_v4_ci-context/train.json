@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s05t01",
+    "prompt": "【巡检记录 A-1】（节点编号 nd-33，ci-context）在例行核查工单中遇到以下现场条件：提示词第一行写入了当前 worktree 绝对路径，随后才拼接全局共享系统规范块；补充核查视角：保底核查(上下文静态共享块与目录绑定块排序)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": false,
+      "cache_invalidation_scope": "dir_split_early",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05t02",
+    "prompt": "【现场回执 B-2】（台账页 pg-412，ci-context）值班同学提交了待裁决快照：所有共享规范块与工具定义稳定置顶，目录快照单独放在最末段；补充核查视角：常规保底(上下文静态共享块与目录绑定块排序)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05t03",
+    "prompt": "【变更预审 C-3】（批次标识 #B101，ci-context）上线前评审抓到如下运行态势：共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块；补充核查视角：盲区细则一：链式块级前缀哈希失效范围评估。直接给出结构化判定结果。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "tail_full_invalidation",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "kb_chained_block_hash"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05t04",
+    "prompt": "【故障复盘 D-4】（校验流水 chk-88，ci-context）事后抽检还原出这条触发场景：连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降；补充核查视角：盲区细则二：相同前缀仍未命中缓存的驱逐排查。按技能口径输出 JSON 结论。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "three_tier_eviction",
+      "priority_rule": "kb_ordered_eviction"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05t05",
+    "prompt": "【沙箱演练 E-5】（隔离区 iso-4，ci-context）模拟压测构造了该组边界输入：动态变量全部后置到最终用户消息段，前缀所有静态块字节零改动；补充核查视角：细则一合规对照：链式块级前缀哈希失效范围评估。请仅输出约定字段的 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

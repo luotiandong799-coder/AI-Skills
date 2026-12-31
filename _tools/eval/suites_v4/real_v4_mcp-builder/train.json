@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s09t01",
+    "prompt": "【巡检记录 A-1】（归档卷 vol-06，mcp-builder）在例行核查工单中遇到以下现场条件：将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；补充核查视角：保底核查(MCP 工具改名全链路同步与排障就近原则)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09t02",
+    "prompt": "【现场回执 B-2】（监控项 mon-08，mcp-builder）值班同学提交了待裁决快照：仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；补充核查视角：常规保底(MCP 工具改名全链路同步与排障就近原则)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09t03",
+    "prompt": "【变更预审 C-3】（环境代号 env-west，mcp-builder）上线前评审抓到如下运行态势：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：盲区细则一：Agent 挂载能力验收底线。直接给出结构化判定结果。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09t04",
+    "prompt": "【故障复盘 D-4】（调度槽位 slot-12，mcp-builder）事后抽检还原出这条触发场景：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：盲区细则二：超长工具返回体有界截断策略。按技能口径输出 JSON 结论。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09t05",
+    "prompt": "【沙箱演练 E-5】（签收码 sig-61，mcp-builder）模拟压测构造了该组边界输入：已绑定受控读写与构建工具且参数 schema 明确，返回体约 120 字节；补充核查视角：细则一合规对照：Agent 挂载能力验收底线。请仅输出约定字段的 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

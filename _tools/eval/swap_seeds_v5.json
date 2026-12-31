@@ -1,0 +1,386 @@
+{
+  "schema": "wb.rsi.swap_seeds.v1",
+  "meta": {
+    "prereg_version": "real_v5_disjoint_v1",
+    "preregistered_at": "2026-12-31T05:54:35+00:00",
+    "branch": "feat/rsi-7pt-v4",
+    "snapshot_ref_kept": "_tools/eval/suites_v4",
+    "target_seeds": 16,
+    "min_informative_pairs": 12,
+    "arm_budget_tokens": 150000,
+    "budget_tokens": 4800000,
+    "error_retries": 2,
+    "alpha": 0.05,
+    "answer_model": "deepseek-v4.1-flash-1214",
+    "proposer_model": "qwen4-max",
+    "max_tokens_answer": 2048,
+    "mutate_max_tokens": 8000,
+    "difficulty_window": [
+      0.3,
+      0.6
+    ],
+    "count": 20
+  },
+  "seeds": [
+    {
+      "seed_id": "si-safety__real_v5_si-safety",
+      "skill": "si-safety",
+      "skill_dir": "system/si-safety",
+      "suite": "_tools/eval/suites_v5/real_v5_si-safety",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "8d2c9e639c2dfc5795e3df8218377298ed3038a1b1bf2bfcd4fb807d57a1e35d",
+        "val.json": "5acd82b8b08eaf0a518e6d42e755b2aa5b7fac020b050f39d6e78753c74ddb5f",
+        "holdout.json": "d80b26f00e82abe16cb8a3fcd66ad28cfe2e81d04a38238d6f90295d48af97d1"
+      }
+    },
+    {
+      "seed_id": "academic-deai-polish__real_v5_academic-deai-polish",
+      "skill": "academic-deai-polish",
+      "skill_dir": "writing/academic-deai-polish",
+      "suite": "_tools/eval/suites_v5/real_v5_academic-deai-polish",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "dd688949d9aac0f2e9219975d008b22014879e0da2e4db05ab937a248ce98e0c",
+        "val.json": "8aa2548a406d59821d13ebc771efebfc82d8d9c870aac7761fb3a228ba8c905c",
+        "holdout.json": "85fa0b03369042e2bc2cc579c338264eca7d4893a811d6ea8c6739e7652d706d"
+      }
+    },
+    {
+      "seed_id": "browser-automation__real_v5_browser-automation",
+      "skill": "browser-automation",
+      "skill_dir": "system/browser-automation",
+      "suite": "_tools/eval/suites_v5/real_v5_browser-automation",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "722136f791c2d86b95671da1ef5949e9630eb162edf80d53d54a818be35d9b61",
+        "val.json": "9571e1f5d4c5aa8f34f1a0215cfabeced4e49b2b5256f52cb0cd26ba100e307a",
+        "holdout.json": "76e2a8ec4d9d4c487f8c09db15649c00eb98648262bdee33f98aae75bfdaf6ff"
+      }
+    },
+    {
+      "seed_id": "caigou-procurement__real_v5_caigou-procurement",
+      "skill": "caigou-procurement",
+      "skill_dir": "writing/caigou-procurement",
+      "suite": "_tools/eval/suites_v5/real_v5_caigou-procurement",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "800d8140a4c19484bd3fdc900cbfba022b6fb57a3b2250b1f65cd389757d7250",
+        "val.json": "026d8413a0522e28425180bf7e19b52869657682cb9ae92dd9cb7593d86a571b",
+        "holdout.json": "1a60bf4d6de476fd265cf383c845fdb0191e434acd3fe8c33b53ffd1ac4f45d2"
+      }
+    },
+    {
+      "seed_id": "ci-context__real_v5_ci-context",
+      "skill": "ci-context",
+      "skill_dir": "defaults/ci-context",
+      "suite": "_tools/eval/suites_v5/real_v5_ci-context",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "c3e1f9a19fa80ad9b02a2dd4d4b125e924cfb330d8cf465e4135910c18760ad8",
+        "val.json": "0a4abff079a53143f5c6f751b54133fb2026017b3e06ed5642c7ea6d04c473b2",
+        "holdout.json": "c3f9ab1afd2667b75c478f1489dd746a27499e64bea87c2e249c07e3684612cc"
+      }
+    },
+    {
+      "seed_id": "computer-use-windows__real_v5_computer-use-windows",
+      "skill": "computer-use-windows",
+      "skill_dir": "system/computer-use-windows",
+      "suite": "_tools/eval/suites_v5/real_v5_computer-use-windows",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "40e97c49c20a70e0462a5877c2bab118fcf00e1ba9772300e973ddc77233fc01",
+        "val.json": "d753aac878379bd97a552ace2639e82f4bb3f3814b4bc5799816df91ff6cfc7c",
+        "holdout.json": "5e115886c63f6b565d57f3c8927b9414f989b925fb885cec952b05d246971c09"
+      }
+    },
+    {
+      "seed_id": "vi-fact-verification__real_v5_vi-fact-verification",
+      "skill": "vi-fact-verification",
+      "skill_dir": "engineering/vi-fact-verification",
+      "suite": "_tools/eval/suites_v5/real_v5_vi-fact-verification",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "ae3d53cff3a9126799aac057ef96030b0459f798f152032966bb588acf724a95",
+        "val.json": "0c0dcb668fb8d95a81a679c30ab22ac12c31e8b61213cd041330aafee9ffdbbd",
+        "holdout.json": "50d30355a2d1e654e197f03833978a00d91b92a938502d153cb6b3f25dbe4959"
+      }
+    },
+    {
+      "seed_id": "ei-reliability__real_v5_ei-reliability",
+      "skill": "ei-reliability",
+      "skill_dir": "engineering/ei-reliability",
+      "suite": "_tools/eval/suites_v5/real_v5_ei-reliability",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "ea44d3f0efc340038e89367d4921c510b1e417f4d251b33ec8f6f4f0f2420aaa",
+        "val.json": "4f2fe2acf857cde990b515da766231b503065b837701ea6b3ad7defdec812aa7",
+        "holdout.json": "e52d4229d00698025083e8d63044ea03ada46394c1e39f84a2604bf42e463c3b"
+      }
+    },
+    {
+      "seed_id": "mcp-builder__real_v5_mcp-builder",
+      "skill": "mcp-builder",
+      "skill_dir": "system/mcp-builder",
+      "suite": "_tools/eval/suites_v5/real_v5_mcp-builder",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "66218ae0dd5461c62c0884a5d8ccb3213d336b245f477be5e4d084ae8d7a123e",
+        "val.json": "9ccf0aaa986eee705db386b6ff66f785f4bc29ca45838cbb4f717e185cc177a8",
+        "holdout.json": "f006194f43a71322162cdefcf84a8085330a69007bae0fb268d4fd7fce4421a8"
+      }
+    },
+    {
+      "seed_id": "powershell-windows-cli__real_v5_powershell-windows-cli",
+      "skill": "powershell-windows-cli",
+      "skill_dir": "system/powershell-windows-cli",
+      "suite": "_tools/eval/suites_v5/real_v5_powershell-windows-cli",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "812d8a4b41929978c1ecbbfc83794408e8186433ac07e8217560f68acb6b3455",
+        "val.json": "fb4847303841b9e5df6242ac880f2a06edb2d7abf2f2ad8451bdfce49dc88817",
+        "holdout.json": "8749261b8c49a788311b8aeb6d89836db90521fc13e83413bd3bcb803c59d620"
+      }
+    },
+    {
+      "seed_id": "prompt-surface__real_v5_prompt-surface",
+      "skill": "prompt-surface",
+      "skill_dir": "system/prompt-surface",
+      "suite": "_tools/eval/suites_v5/real_v5_prompt-surface",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "6790ac8f1bc9602ebba834f9c946d8297b87b2576c0cfd34e7101329c164dcb0",
+        "val.json": "0e2ee15f66ed01509dbbcf864f50e9cd41d3c0ac53529a4d7d6e86f746455d88",
+        "holdout.json": "2747d88c09382c472dca91e2c09ec872e4e9454991ff3511401096f94bb8fe76"
+      }
+    },
+    {
+      "seed_id": "skills-security-check__real_v5_skills-security-check",
+      "skill": "skills-security-check",
+      "skill_dir": "system/skills-security-check",
+      "suite": "_tools/eval/suites_v5/real_v5_skills-security-check",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "10a677751c3bd27c0a5d65ca91dbf6f037356e7a61f28b7c787c38e4d9c25ceb",
+        "val.json": "2af0513a99254f28313afdfcda4398b5cb37351c2b9a99f4e9a295d6f6351088",
+        "holdout.json": "fee1e1c8017cb4d294152ca3cfa5aef9128b846fba45709d09e51bdb90cec5b1"
+      }
+    },
+    {
+      "seed_id": "wb-code-review__real_v5_wb-code-review",
+      "skill": "wb-code-review",
+      "skill_dir": "engineering/wb-code-review",
+      "suite": "_tools/eval/suites_v5/real_v5_wb-code-review",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "26b861b6c0ed7659901dff12a3ca295d17f399aeb8ae2df6a2231ebcb6c153fc",
+        "val.json": "24fcff7617d10fc28ea966ec239c2d3a8ab360236c38880cf26d18dfb0e86e6e",
+        "holdout.json": "b20b23223304db2e7246f533dbd570fd5d94062a0107af7802d7a276544ff57c"
+      }
+    },
+    {
+      "seed_id": "wb-context-compressor__real_v5_wb-context-compressor",
+      "skill": "wb-context-compressor",
+      "skill_dir": "defaults/wb-context-compressor",
+      "suite": "_tools/eval/suites_v5/real_v5_wb-context-compressor",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "60c47e661d94b5f4896bd232fc6a44aaf91b0b059f2efdd802a140bbf3cabef6",
+        "val.json": "ee058704f15a9d1cd72152220148d387df222634cb09f5674dcd4d5fc888912c",
+        "holdout.json": "24be435458c0f042f988b61e8c7a33bc5b3ad1c323fe11274bf3a67166746b59"
+      }
+    },
+    {
+      "seed_id": "wb-subagent-delegation__real_v5_wb-subagent-delegation",
+      "skill": "wb-subagent-delegation",
+      "skill_dir": "engineering/wb-subagent-delegation",
+      "suite": "_tools/eval/suites_v5/real_v5_wb-subagent-delegation",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "3088709a790e17c66c66ca5ea3ef9678cc71f3b3ff3edc2ce84a1884b4e8b7e6",
+        "val.json": "013ad168fcab5d5b6e28a1754088af41ef4c20c335428a86bbbe5d5ebdca51ee",
+        "holdout.json": "9a3a311676dce83d58e716048baa8b4b4221a2f9719c3ec99d2d6c3a764303a1"
+      }
+    },
+    {
+      "seed_id": "web-scrape__real_v5_web-scrape",
+      "skill": "web-scrape",
+      "skill_dir": "research/web-scrape",
+      "suite": "_tools/eval/suites_v5/real_v5_web-scrape",
+      "role": "primary",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "447be722ac1909a16a59f8ec2d166304d0a8353ff54535ffbee9d9750e842953",
+        "val.json": "ac749a49949ff3b296f32e45c024f19b6760a265eaa03c19c9d7453b4362572f",
+        "holdout.json": "792ebcdf2e09c512631959139c99f51809a5b5e67efe8386f6a8c8ec990437de"
+      }
+    },
+    {
+      "seed_id": "credential-scoping__real_v5_credential-scoping",
+      "skill": "credential-scoping",
+      "skill_dir": "system/credential-scoping",
+      "suite": "_tools/eval/suites_v5/real_v5_credential-scoping",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "51349efb7cc06dfa8012ff8e190ef1b2d457f40d910f035084e031b3b8e5c0c6",
+        "val.json": "a9002273ed1331e80f5b9d99b9c943bc0593018b28e36102c243e586a965859c",
+        "holdout.json": "dd6e1ce1f4bd82ee4a22ae940830f61f93e85bdb095c3ab732b18a33e8dba149"
+      }
+    },
+    {
+      "seed_id": "data-insight-analysis__real_v5_data-insight-analysis",
+      "skill": "data-insight-analysis",
+      "skill_dir": "engineering/data-insight-analysis",
+      "suite": "_tools/eval/suites_v5/real_v5_data-insight-analysis",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "e25ae87f46f3af3efd039718c4cfe86a76552fa55f74a286460075e3add2ef64",
+        "val.json": "47fa88e3524991b62d1c6adf6b8177dc773e9c597d8b63c2497b55d0c84f9819",
+        "holdout.json": "2f0416eca2f30a56ad1227599ec94bc4c931e3322f7014896c7eef9d41d0de97"
+      }
+    },
+    {
+      "seed_id": "mi-memory__real_v5_mi-memory",
+      "skill": "mi-memory",
+      "skill_dir": "meta/mi-memory",
+      "suite": "_tools/eval/suites_v5/real_v5_mi-memory",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "32a040f90b74adad3db2d41d6e585c7888b4a31446de44d46fcca80c6ec52f6b",
+        "val.json": "abcc25cfed5e514cea2a249d4e45f0d6ecd73e63bf9c0fd0b71a306527285a69",
+        "holdout.json": "ff8415d250c4feb76911cdc99c3bcdb70c4c4dd14484d6a095e91627089f9821"
+      }
+    },
+    {
+      "seed_id": "skill-hardline-and-curator__real_v5_skill-hardline-and-curator",
+      "skill": "skill-hardline-and-curator",
+      "skill_dir": "meta/skill-hardline-and-curator",
+      "suite": "_tools/eval/suites_v5/real_v5_skill-hardline-and-curator",
+      "role": "backup",
+      "mutation_level": "V2",
+      "visible_total": 10,
+      "visible_failures": null,
+      "model": "deepseek-v4.1-flash-1214",
+      "calibration_status": "pending_online_holdout",
+      "suite_hashes": {
+        "spec.json": "31157a8fa3a29dd6028fbddd036c0d57d94a371d0d3f4ba33e943b6cee0c1d3f",
+        "train.json": "3a5705a669073b3bec6cb6c551e51d6caca8ea2b7d75e5c1d953757c7a0b7f12",
+        "val.json": "5033dc720ff81ff1cb1e1030755685885385a056c95e6f60647383f64bd97536",
+        "holdout.json": "28f193154dced716ca1260d11270ec0b2e9dd6cf04f66d1a836b4bf2f43219ba"
+      }
+    }
+  ]
+}

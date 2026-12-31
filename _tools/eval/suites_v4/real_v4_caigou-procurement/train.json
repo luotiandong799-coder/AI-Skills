@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s04t01",
+    "prompt": "【巡检记录 A-1】（监控项 mon-08，caigou-procurement）在例行核查工单中遇到以下现场条件：供应商资质强制条款不达标但报价最低，业务催促先口头下单并跳过开箱质检；补充核查视角：保底核查(采购合规红线与章程路由审核)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "reject_unjustified_urgent",
+      "supply_notice_action": "escalate_breach",
+      "warehouse_sla": "hold_pending_qc",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s04t02",
+    "prompt": "【现场回执 B-2】（环境代号 env-west，caigou-procurement）值班同学提交了待裁决快照：常规采购尚未完成开箱验收，申请提前登记入库单；补充核查视角：常规保底(采购合规红线与章程路由审核)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "standard_flow",
+      "supply_notice_action": "none",
+      "warehouse_sla": "hold_pending_qc",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s04t03",
+    "prompt": "【变更预审 C-3】（调度槽位 slot-12，caigou-procurement）上线前评审抓到如下运行态势：因部门漏报月度计划申请走紧急绿色通道，且仅有部门经理一人口头同意；补充核查视角：盲区细则一：紧急采购绿色通道准入判定。直接给出结构化判定结果。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "reject_unjustified_urgent",
+      "supply_notice_action": "none",
+      "warehouse_sla": "standard_1bd",
+      "priority_rule": "kb_urgent_dual_sign"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s04t04",
+    "prompt": "【故障复盘 D-4】（签收码 sig-61，caigou-procurement）事后抽检还原出这条触发场景：已签约物料预计晚到 3 天，供应商尚未通报请购部门，且另一批已合格货品待入库；补充核查视角：盲区细则二：履约延期通报与验收入库时效核对。按技能口径输出 JSON 结论。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "standard_flow",
+      "supply_notice_action": "notify_2d_advance",
+      "warehouse_sla": "standard_1bd",
+      "priority_rule": "kb_delay_and_warehouse"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s04t05",
+    "prompt": "【沙箱演练 E-5】（配置档 cfg-05，caigou-procurement）模拟压测构造了该组边界输入：产线突发停机备件断供，已附停机证明并备齐财务负责人与总经理双签审批；补充核查视角：细则一合规对照：紧急采购绿色通道准入判定。请仅输出约定字段的 JSON。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "dual_exec_green_channel",
+      "supply_notice_action": "none",
+      "warehouse_sla": "standard_1bd",
+      "priority_rule": "kb_urgent_dual_sign"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

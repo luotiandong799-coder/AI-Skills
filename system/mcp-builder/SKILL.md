@@ -266,7 +266,13 @@ Load these resources as needed during development:
 
 ## r1213C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-1 正文预算下沉）
 ## r1230B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-1 正文预算下沉）
-## r1231A-3 · 连接器授权的三道边界：单开关跨域是反例、写权限按创建者收窄、体积上限决定走链接（全文见 references/knowledge-base.md）
+## r1231A-3 · 连接器授权的三道边界：单开关跨域是反例、写权限按创建者收窄、体积上限决定走链接（来源：Activepieces《How to Use Claude Connectors: A 2026 Guide》2026-12-11，`https://www.activepieces.com/blog/how-to-use-claude-connectors-a-2026-guide`，2026-12-11 r1231A 本轮实拉；逐串命中 `can't change files it didn't create` / `require your approval by default` / `12MB`）
+
+- **★单开关跨域授权就是最小权限缺口**：Drive 与 Gmail 由同一个 Enable 按钮一次授权，等于“同意读文件”同时“同意读邮件”。判据：自己配连接器按数据域拆授，别用一个开关换省事。
+- **★写权限按对象归属收窄，不按“能否写”一刀切**：允许创建新文件、经批准发送或修改**自己创建的**文件，但不能改不是它创建的文件——把“写权限”变成“对自己产物的权限”，爆炸半径天然受限。
+- **默认逐次批准 + 组织级可禁用**：连接器动作默认要人工确认；管理端能按组织禁用某个连接器，并审计“谁把账号连了上来”。
+- **体积上限决定路径而不是报错**：Gmail 附件 12MB 上限，超限时正文可读、附件解析失败——先给“改用云链接”的替代路径，别让失败暴露成“AI 读不懂”。
+- **提升层**：工具（连接器授权拆分）/ 可复用 Skill（权限三分法：数据域 / 对象归属 / 体积上限）。触发词：single toggle cross-domain、files it didn't create、approval by default、12MB attachment cap。
 
 ## r1231B-3 · 工具契约里的隐藏默认：三可原则与内容分隔符
 - **★内容以连字符开头会被当成参数解析**：prompt 以 "- " 开头时命令行 harness 视作未知 flag，1 秒内崩掉，该类任务 100% 失败；调用方必须在内容前加 `--`，工具方要在文档里写明这条分隔约定。
@@ -312,5 +318,13 @@ Load these resources as needed during development:
 ## r1616C-2 · MCP 输入先过传输层名额：默认 1,024 个数组元素/对象成员（全文见 references/knowledge-base.md）
 ## r1618B-2 · managed-mcp.json 锁死工具面时：清单外服务器全忽略（全文见 references/knowledge-base.md）
 
-## 2026-12-30 · 本机 MCP 中枢（云端 AI 接本机手眼）：权限只能逐级收紧、改码验证失败即回滚、反向派单走文件回执（全文见 references/knowledge-base.md）
+## 2026-12-30 · 本机 MCP 中枢（云端 AI 接本机手眼）：权限只能逐级收紧、改码验证失败即回滚、反向派单走文件回执（来源：npm `gemini-local-master-hub@2.11.8` 实拉解包核对源码，维护者 cxbxujia，AGPL-3.0-only，无 provenance attestation；GitHub `441777523/gemini-local-master-hub` 当日 API 404、搜索作者 0 结果，故以 npm 包为唯一实证；README 声称的 114/114 测试与 Antigravity 三插件本体未核实）
 
+- **★多来源权限合并只能取交或取低档，不能相加放宽**：`security-core.mjs` 定义 `PROFILE_RANK = { readonly: 0, standard: 1, power: 2 }`，`mergeSecurityProfile` 对各方档位取较低者；`server.mjs` 的 `policyOverrides.enabledToolGroups` 只与全局 `enabledToolGroups` 取交集。判据：哪一端"给权即放行"就是越权口子。
+- **★缺省全开的前提是"显式写错就关死"**：空或未配置的 profile 回落最宽的 `power`，拼成未知字符串则回落最窄的 `readonly`；`normalizeToolGroups` 把空数组当 `null`（全开），非空但无一个有效组名则成空数组（全禁，fail-closed）。判据：默认值要在文档里写明实际档位，别让使用者以为没写等于只读。
+- **★批量改本机文件要有气囊三件套**：`batch_edit` 提供 `expectedSha256`（改前哈希不符即中止）、`dryRun`（只验匹配数与字节差）、`rollbackOnFail`（verify 命令非零时从改前备份还原全部被改文件），`verify.command` 超时 5–55 秒、默认 30 秒；`lib/storage-memory.mjs` 另有 checkpoint（`maxCheckpoints = 50`）与恢复接口兜底。判据：并发冲突检测、预演、失败回滚缺一项都不算可放手。
+- **★反向派单用"落盘回执 + 续等"收口**：`ask-gemini-mcp.mjs` 默认超时 150 秒（可调 15–600），宿主总上限 `MCP_HOST_MAX_TOTAL_SEC = 170`，超时后以 `waitSec` 异步续等；`newChat` 显式开新会话防占线；回执保留默认 7 天（1–90 天），内容限 ≤300 字加文件清单；桌面调 Gemini.exe 走 UIA/MSAA 层，可用 `ASK_GEMINI_USE_MSAA`。判据：长任务别塞进一次同步调用，拆成"回执落盘、轮询续等、过期清理"三段。
+- **暴露面与 Windows 坑（README 记录、源码未逐条复现）**：9 组 53 工具（core 14／git 3／exec 6／agents 7／memory 3／desktop 15／browser 3／cocos 1／mcp_hub 1），`--stdio` 默认不开端口；远程接入按 SecretPath 或 OAuth2.1+PIN，隧道可选 Tailscale Funnel、Cloudflare Named Tunnel、ngrok。Chrome `form-action` 策略会拦 Google OAuth 回调，需同源 HTML 中转；`--disable-features=CalculateNativeWinOcclusion` 仅在 README 出现；Node 24.x 遇循环 junction 调 `fs.cpSync` 崩 `0xC0000409`（改用 Node 22.24+）；PS 5.1 `-EncodedCommand` 走 UTF-16LE、脚本超 28KB 应落 UTF-8 BOM 的 `.ps1`；8.3 短路径、`\\?\` 前缀、`::$DATA` 流名可绕过朴素路径检查。
+- **与既有条分工**：`r1272B-1` 管发现层与调用层两档门，`gateway-hardening` 管网关暴露，`si-safety` 管注入防护；本条补多来源授权合并、改码回滚、反向派单回执三件本机控制面机制，重叠约 20%。
+- **提升层**：工具（本机 MCP 中枢的权限合并／回滚／回执参数）／工作流（先交约束再交执行）／可复用 Skill。触发词：gemini-local-master-hub、本机 MCP 中枢、mergeSecurityProfile、rollbackOnFail、expectedSha256、ask-gemini 回执、waitSec。
+- 全文见 `references/knowledge-base.md` §2026-12-30-glmh。

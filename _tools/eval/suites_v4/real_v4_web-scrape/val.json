@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s16v01",
+    "prompt": "【门禁拦截 F-6】（评审号 rev-66，web-scrape）自动闸门截获一笔待判请求：第一，生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；第二，同时现场也伴随「站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s16v02",
+    "prompt": "【灰度观察 G-7】（机架组 R-17，web-scrape）小流量灰度记录到下述事实：第一，合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；第二，同时现场也伴随「目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s16v03",
+    "prompt": "【合规抽查 H-8】（归档卷 vol-06，web-scrape）内审抽样拿到这条执行参数：第一，生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；第二，同时现场也伴随「站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s16v04",
+    "prompt": "【交接清单 I-9】（监控项 mon-08，web-scrape）跨班次交接单写明了当前状态：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：复核盲区一变体：HTTP 状态码结果与传输错误二分。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16v05",
+    "prompt": "【夜间值守 J-10】（环境代号 env-west，web-scrape）自动化告警触发了以下上下文：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：复核盲区二变体：被拦自适应退避与改版特征重定位。直接以 JSON 格式作答。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

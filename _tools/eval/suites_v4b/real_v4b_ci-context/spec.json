@@ -1,0 +1,5 @@
+{
+  "context_mode": "body_only",
+  "max_tokens": 2048,
+  "benchmark_version": "real_v4b_v2"
+}

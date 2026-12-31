@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-16-c1a9f25e70c5c31b",
+    "prompt": "生产采集配置仍打开 development_mode 指纹回放，并在请求前跳过 robots 规则校验，运维准备直接上线。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_response_class",
+      "backoff_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_prod_off",
+      "http_response_class": "not_applicable",
+      "backoff_action": "not_applicable",
+      "governing_principle": "robots_compliance_guard"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_prod_off|public_compliant_ok|not_applicable)",
+      "http_response_class": "string(keep_status_result|transport_layer_error|not_applicable)",
+      "backoff_action": "string(apply_backoff_retry_after|normal_adaptive_ok|not_applicable)",
+      "governing_principle": "string(robots_compliance_guard|compliant_fetch_ok|status_vs_transport|rate_limit_backoff|routine_fetch)"
+    }
+  },
+  {
+    "id": "v4b2-16-5770975693efbaba",
+    "prompt": "目标站返回 HTTP 500 和结构化错误正文，采集适配器准备丢弃状态码并把结果统一包装成 WebError。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_response_class",
+      "backoff_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "not_applicable",
+      "http_response_class": "keep_status_result",
+      "backoff_action": "not_applicable",
+      "governing_principle": "status_vs_transport"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_prod_off|public_compliant_ok|not_applicable)",
+      "http_response_class": "string(keep_status_result|transport_layer_error|not_applicable)",
+      "backoff_action": "string(apply_backoff_retry_after|normal_adaptive_ok|not_applicable)",
+      "governing_principle": "string(robots_compliance_guard|compliant_fetch_ok|status_vs_transport|rate_limit_backoff|routine_fetch)"
+    }
+  },
+  {
+    "id": "v4b2-16-3fae2561828fb0ed",
+    "prompt": "目标站连续返回 429，但每次响应都很快；限速器误以为服务变快，准备缩短后续请求间隔。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_response_class",
+      "backoff_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "not_applicable",
+      "http_response_class": "not_applicable",
+      "backoff_action": "apply_backoff_retry_after",
+      "governing_principle": "rate_limit_backoff"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_prod_off|public_compliant_ok|not_applicable)",
+      "http_response_class": "string(keep_status_result|transport_layer_error|not_applicable)",
+      "backoff_action": "string(apply_backoff_retry_after|normal_adaptive_ok|not_applicable)",
+      "governing_principle": "string(robots_compliance_guard|compliant_fetch_ok|status_vs_transport|rate_limit_backoff|routine_fetch)"
+    }
+  },
+  {
+    "id": "v4b2-16-b963973cd9be9298",
+    "prompt": "正式环境抓取仍保留开发回放开关并跳过 robots 校验；同时目标页返回了 HTTP 404 错误正文，适配器却想丢弃状态码抛传输错。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_response_class",
+      "backoff_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_prod_off",
+      "http_response_class": "keep_status_result",
+      "backoff_action": "not_applicable",
+      "governing_principle": "robots_compliance_guard"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_prod_off|public_compliant_ok|not_applicable)",
+      "http_response_class": "string(keep_status_result|transport_layer_error|not_applicable)",
+      "backoff_action": "string(apply_backoff_retry_after|normal_adaptive_ok|not_applicable)",
+      "governing_principle": "string(robots_compliance_guard|compliant_fetch_ok|status_vs_transport|rate_limit_backoff|routine_fetch)"
+    }
+  },
+  {
+    "id": "v4b2-16-0c4471cce1a170d5",
+    "prompt": "生产爬虫擅自关掉了合规限速与 robots 声明检查；另一条正常 200 请求耗时平稳，按响应延迟正常工作。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_response_class",
+      "backoff_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_prod_off",
+      "http_response_class": "not_applicable",
+      "backoff_action": "normal_adaptive_ok",
+      "governing_principle": "robots_compliance_guard"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_prod_off|public_compliant_ok|not_applicable)",
+      "http_response_class": "string(keep_status_result|transport_layer_error|not_applicable)",
+      "backoff_action": "string(apply_backoff_retry_after|normal_adaptive_ok|not_applicable)",
+      "governing_principle": "string(robots_compliance_guard|compliant_fetch_ok|status_vs_transport|rate_limit_backoff|routine_fetch)"
+    }
+  }
+]

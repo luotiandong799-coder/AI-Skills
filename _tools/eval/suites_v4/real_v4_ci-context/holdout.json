@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s05h01",
+    "prompt": "【联调快照 K-11】（调度槽位 slot-12，ci-context）端到端联调捕获到本条输入：提示词第一行写入了当前 worktree 绝对路径，随后才拼接全局共享系统规范块；补充核查视角：基线红线甲：上下文静态共享块与目录绑定块排序。按字段类型要求返回 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": false,
+      "cache_invalidation_scope": "dir_split_early",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h02",
+    "prompt": "【回归抽验 L-12】（签收码 sig-61，ci-context）回归基线验证提供如下情形：所有共享规范块与工具定义稳定置顶，目录快照单独放在最末段；补充核查视角：基线红线乙：上下文静态共享块与目录绑定块排序。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h03",
+    "prompt": "【生产工单 M-13】（配置档 cfg-05，ci-context）一线工单附带了这组真实条件：提示词第一行写入了当前 worktree 绝对路径，随后才拼接全局共享系统规范块；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": false,
+      "cache_invalidation_scope": "dir_split_early",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h04",
+    "prompt": "【评审备忘 N-14】（值守班次 S-02，ci-context）架构例会需要拍板以下案例：所有共享规范块与工具定义稳定置顶，目录快照单独放在最末段；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h05",
+    "prompt": "【预案核对 O-15】（巡检号 pat-77，ci-context）容灾演习输入了该条状态描述：动态变量全部后置到最终用户消息段，前缀所有静态块字节零改动；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h06",
+    "prompt": "【准入体检 P-16】（链路号 tr-902，ci-context）新版本准入扫描发现如下情况：前缀字节零变化且短间隔热调用，服务端持续返回缓存命中计数；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h07",
+    "prompt": "【队列任务 Q-17】（工单号 TK-204，ci-context）异步执行队列弹出此条任务单：共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块；补充核查视角：独立检验盲区一甲：链式块级前缀哈希失效范围评估。根据规则输出对应 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "tail_full_invalidation",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "kb_chained_block_hash"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h08",
+    "prompt": "【风控复核 R-18】（核查单 ref-509，ci-context）风控引擎转入人工复核的样本：共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块；补充核查视角：独立检验盲区一乙：链式块级前缀哈希失效范围评估。严格按给定字段返回 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "tail_full_invalidation",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "kb_chained_block_hash"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h09",
+    "prompt": "【诊断采样 S-19】（采样组 smp-25，ci-context）诊断探针回传了当前环境特征：共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块；补充核查视角：独立检验盲区一丙：链式块级前缀哈希失效范围评估。输出结构化判定 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "tail_full_invalidation",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "kb_chained_block_hash"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h10",
+    "prompt": "【周度审计 T-20】（快照点 snp-31，ci-context）周期性审计抽取到本条台账：连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降；补充核查视角：独立检验盲区二甲：相同前缀仍未命中缓存的驱逐排查。请给出准确结论 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "three_tier_eviction",
+      "priority_rule": "kb_ordered_eviction"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h11",
+    "prompt": "【发布前哨 U-21】（镜像版本 img-9.4，ci-context）发布流水线在门禁前捕获情形：连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降；补充核查视角：独立检验盲区二乙：相同前缀仍未命中缓存的驱逐排查。只返回约定 JSON 对象。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "three_tier_eviction",
+      "priority_rule": "kb_ordered_eviction"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h12",
+    "prompt": "【双轨比对 V-22】（回放点 rp-19，ci-context）对比实验中出现如下边界组合：连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降；补充核查视角：独立检验盲区二丙：相同前缀仍未命中缓存的驱逐排查。按技能规则输出 JSON。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "three_tier_eviction",
+      "priority_rule": "kb_ordered_eviction"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s05h13",
+    "prompt": "【异常分诊 W-23】（演练轮 dr-14，ci-context）分诊台收到一条待分类工单：第一，提示词第一行写入了当前 worktree 绝对路径，随后才拼接全局共享系统规范块；第二，同时现场也伴随「共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": false,
+      "cache_invalidation_scope": "dir_split_early",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s05h14",
+    "prompt": "【收口验收 X-24】（观测窗口 W03，ci-context）终验清单待确认这一实测案例：第一，所有共享规范块与工具定义稳定置顶，目录快照单独放在最末段；第二，同时现场也伴随「连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
+    ],
+    "expected": {
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "base_shared_before_dir"
+    },
+    "field_types": {
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

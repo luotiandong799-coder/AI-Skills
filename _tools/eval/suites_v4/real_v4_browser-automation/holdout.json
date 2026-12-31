@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s03h01",
+    "prompt": "【联调快照 K-11】（采样组 smp-25，browser-automation）端到端联调捕获到本条输入：公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；补充核查视角：基线红线甲：网页自动化通道升级与并行防重。按字段类型要求返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h02",
+    "prompt": "【回归抽验 L-12】（快照点 snp-31，browser-automation）回归基线验证提供如下情形：内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；补充核查视角：基线红线乙：网页自动化通道升级与并行防重。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h03",
+    "prompt": "【生产工单 M-13】（镜像版本 img-9.4，browser-automation）一线工单附带了这组真实条件：公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h04",
+    "prompt": "【评审备忘 N-14】（回放点 rp-19，browser-automation）架构例会需要拍板以下案例：内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h05",
+    "prompt": "【预案核对 O-15】（演练轮 dr-14，browser-automation）容灾演习输入了该条状态描述：需要临时借用用户活动标签页点击导出按钮，操作后立即归还焦点；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "kb_readonly_vs_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h06",
+    "prompt": "【准入体检 P-16】（观测窗口 W03，browser-automation）新版本准入扫描发现如下情况：首次探查陌生动态弹窗页面，结构未知且仅需走通 3 步交互路径；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h07",
+    "prompt": "【队列任务 Q-17】（节点编号 nd-33，browser-automation）异步执行队列弹出此条任务单：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一甲：用户已登录浏览器标签观察与接管分流。根据规则输出对应 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h08",
+    "prompt": "【风控复核 R-18】（台账页 pg-412，browser-automation）风控引擎转入人工复核的样本：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一乙：用户已登录浏览器标签观察与接管分流。严格按给定字段返回 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h09",
+    "prompt": "【诊断采样 S-19】（批次标识 #B101，browser-automation）诊断探针回传了当前环境特征：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一丙：用户已登录浏览器标签观察与接管分流。输出结构化判定 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h10",
+    "prompt": "【周度审计 T-20】（校验流水 chk-88，browser-automation）周期性审计抽取到本条台账：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二甲：交互探索与批量抓取执行形态选型。请给出准确结论 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h11",
+    "prompt": "【发布前哨 U-21】（隔离区 iso-4，browser-automation）发布流水线在门禁前捕获情形：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二乙：交互探索与批量抓取执行形态选型。只返回约定 JSON 对象。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h12",
+    "prompt": "【双轨比对 V-22】（评审号 rev-66，browser-automation）对比实验中出现如下边界组合：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二丙：交互探索与批量抓取执行形态选型。按技能规则输出 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03h13",
+    "prompt": "【异常分诊 W-23】（机架组 R-17，browser-automation）分诊台收到一条待分类工单：第一，公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；第二，同时现场也伴随「只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s03h14",
+    "prompt": "【收口验收 X-24】（归档卷 vol-06，browser-automation）终验清单待确认这一实测案例：第一，内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；第二，同时现场也伴随「目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

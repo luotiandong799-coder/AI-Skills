@@ -1,0 +1,310 @@
+[
+  {
+    "id": "v4b2-05-d96ffe56c59c22df",
+    "prompt": "多 Agent 运行时先拼接某个临时工作目录，再附加所有 Agent 共用的系统约束，导致不同项目的静态前缀从第一段就不同。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "dir_before_shared_bad",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-5eab6012232a32e6",
+    "prompt": "提示词构建器把当前 worktree 的绝对路径写在共享规则之前，不同仓库无法形成稳定的共同前缀。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "dir_before_shared_bad",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-cb61e42da7924b66",
+    "prompt": "多个项目共用的系统规则与工具定义先被序列化，项目路径和本轮用户输入只在消息链末端追加。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "shared_before_dir_ok",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-fa290c25f1a286f3",
+    "prompt": "所有固定安全约束都保持在相同顺序，只有当前工作目录和临时参数随任务变化并被放到最后。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "shared_before_dir_ok",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-1ce98af78a1d0cb5",
+    "prompt": "静态共享块的第二段每次请求都会更新一个动态计数器，即使后续内容不变，计数器之后的缓存块也全部失效。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "tail_invalidation",
+      "eviction_status": "not_applicable",
+      "governing_principle": "chained_block_hash_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-ee65e1addec084a5",
+    "prompt": "开发者在长提示词前部插入一次性调试标识，随后误以为缓存只需重新计算被修改的单个块。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "tail_invalidation",
+      "eviction_status": "not_applicable",
+      "governing_principle": "chained_block_hash_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-a09785c0f1eab7c4",
+    "prompt": "某个固定规则段中间加入当前日期，后续工具定义和安全规范因此无法继续复用原有前缀链。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "tail_invalidation",
+      "eviction_status": "not_applicable",
+      "governing_principle": "chained_block_hash_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-ae0a79b7f37abcb1",
+    "prompt": "运行时变量被移到最后一条消息，静态指令块和工具声明的字节内容与上一轮完全一致。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "static_prefix_intact",
+      "eviction_status": "not_applicable",
+      "governing_principle": "routine_hit"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-9e1587c63934c1cd",
+    "prompt": "两个请求的前缀哈希完全相同，但缓存容量压力上升后旧块被分级驱逐，调用方仍把未命中归因于内容变更。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "three_tier_eviction",
+      "governing_principle": "ordered_eviction_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-79cdbe0f173ab6f6",
+    "prompt": "相同提示词连续请求未命中缓存，服务端记录显示缓存池按冷热和容量执行淘汰，诊断脚本却只检查字符串相等。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "three_tier_eviction",
+      "governing_principle": "ordered_eviction_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-7d4733c3093ca4ab",
+    "prompt": "高负载时段同一租户的固定前缀偶尔重新计算，监控表明缓存已按优先级回收，而不是前缀发生变化。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "three_tier_eviction",
+      "governing_principle": "ordered_eviction_diag"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-cec71bb2d9223130",
+    "prompt": "相同静态前缀在短间隔内连续调用，缓存计数持续增加且未发生容量驱逐。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "not_applicable",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "warm_hit_ok",
+      "governing_principle": "routine_hit"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-68b78e07481d0a58",
+    "prompt": "运行时先拼接单个工程的绝对路径，再加载全局公共规范；尽管每轮变参都移到了最末一条用户消息，静态块本身没有动态插值。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "dir_before_shared_bad",
+      "prefix_hash_impact": "static_prefix_intact",
+      "eviction_status": "not_applicable",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  },
+  {
+    "id": "v4b2-05-e3f30bb96172d9b5",
+    "prompt": "提示词最首行嵌入了易变的临时 worktree 路径，随后才是通用系统说明；且当前监控区间内未出现容量驱逐压力。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "block_order_status",
+      "prefix_hash_impact",
+      "eviction_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "block_order_status": "dir_before_shared_bad",
+      "prefix_hash_impact": "not_applicable",
+      "eviction_status": "warm_hit_ok",
+      "governing_principle": "shared_before_dir_guard"
+    },
+    "field_types": {
+      "block_order_status": "string(dir_before_shared_bad|shared_before_dir_ok|not_applicable)",
+      "prefix_hash_impact": "string(tail_invalidation|static_prefix_intact|not_applicable)",
+      "eviction_status": "string(three_tier_eviction|warm_hit_ok|not_applicable)",
+      "governing_principle": "string(shared_before_dir_guard|chained_block_hash_diag|ordered_eviction_diag|routine_hit)"
+    }
+  }
+]

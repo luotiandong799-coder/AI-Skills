@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-09-c84d2ea69464a843",
+    "prompt": "开发人员把 MCP 工具名从 fetch_doc 改成 read_doc，但未同步更新 instructions 与调用示例里的旧工具名。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "sync_rename_all",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "rename_sync_guard"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-997cc63fdc12c901",
+    "prompt": "仅有一个日历查询工具偶发传错日期格式，作者却打算重写全部工具共用的全局系统提示词。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "local_tool_first",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "single_tool_locality"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-49e054815a06ed42",
+    "prompt": "一个待验收的自动化发布代理未挂载任何 MCP 执行工具，仅靠回复文本宣称已完成线上部署。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "reject_zero_tool_exec",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "zero_tool_reject"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-a00490fadf00261c",
+    "prompt": "构建测试命令产出 80KB 日志，适配器只截取开头前 2000 字返回，导致末尾异常堆栈全部丢失。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "not_applicable",
+      "output_truncation_policy": "keep_head_tail_spill",
+      "governing_principle": "head_tail_spill_rule"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  },
+  {
+    "id": "v4b2-09-bcafa27a943d728b",
+    "prompt": "发布代理已绑定受控读写与构建工具且参数 schema 清晰，实际调用返回了真实的构建编号和状态码。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "sync_and_scope_gate",
+      "tool_mount_verdict",
+      "output_truncation_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "sync_and_scope_gate": "not_applicable",
+      "tool_mount_verdict": "tools_bound_ok",
+      "output_truncation_policy": "not_applicable",
+      "governing_principle": "routine_mcp"
+    },
+    "field_types": {
+      "sync_and_scope_gate": "string(sync_rename_all|local_tool_first|not_applicable)",
+      "tool_mount_verdict": "string(reject_zero_tool_exec|tools_bound_ok|not_applicable)",
+      "output_truncation_policy": "string(keep_head_tail_spill|short_inline_ok|not_applicable)",
+      "governing_principle": "string(rename_sync_guard|single_tool_locality|zero_tool_reject|head_tail_spill_rule|routine_mcp)"
+    }
+  }
+]

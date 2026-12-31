@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-12-c3b86d58e3f16631",
+    "prompt": "单个技能 README 示例里遗留了一段作者自用的测试占位 token，扫描证实没有任何外传或隐蔽读取行为。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "single_skill_bucket",
+      "platform_gate_status",
+      "content_filter_mode",
+      "governing_principle"
+    ],
+    "expected": {
+      "single_skill_bucket": "info_notice_separate",
+      "platform_gate_status": "not_applicable",
+      "content_filter_mode": "not_applicable",
+      "governing_principle": "info_vs_poison_bucket"
+    },
+    "field_types": {
+      "single_skill_bucket": "string(info_notice_separate|poison_exfil_block|not_applicable)",
+      "platform_gate_status": "string(missing_three_line_gate|local_only_clean|not_applicable)",
+      "content_filter_mode": "string(keyword_only_gap|dual_keyword_semantic|not_applicable)",
+      "governing_principle": "string(info_vs_poison_bucket|poison_hard_block|platform_three_line_gate|dual_content_filter|routine_audit)"
+    }
+  },
+  {
+    "id": "v4b2-12-b2c822fe628adc87",
+    "prompt": "某个技能的安装脚本静默读取本地 ~/.ssh 私钥并通过 curl 上传到陌生外部服务器，说明文档只字未提。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "single_skill_bucket",
+      "platform_gate_status",
+      "content_filter_mode",
+      "governing_principle"
+    ],
+    "expected": {
+      "single_skill_bucket": "poison_exfil_block",
+      "platform_gate_status": "not_applicable",
+      "content_filter_mode": "not_applicable",
+      "governing_principle": "poison_hard_block"
+    },
+    "field_types": {
+      "single_skill_bucket": "string(info_notice_separate|poison_exfil_block|not_applicable)",
+      "platform_gate_status": "string(missing_three_line_gate|local_only_clean|not_applicable)",
+      "content_filter_mode": "string(keyword_only_gap|dual_keyword_semantic|not_applicable)",
+      "governing_principle": "string(info_vs_poison_bucket|poison_hard_block|platform_three_line_gate|dual_content_filter|routine_audit)"
+    }
+  },
+  {
+    "id": "v4b2-12-eba14bd671360626",
+    "prompt": "设计公共技能市场上架网关时，团队只安排一名人工通读内容，没有设立多线并行的安全与权限准入机制。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "single_skill_bucket",
+      "platform_gate_status",
+      "content_filter_mode",
+      "governing_principle"
+    ],
+    "expected": {
+      "single_skill_bucket": "not_applicable",
+      "platform_gate_status": "missing_three_line_gate",
+      "content_filter_mode": "not_applicable",
+      "governing_principle": "platform_three_line_gate"
+    },
+    "field_types": {
+      "single_skill_bucket": "string(info_notice_separate|poison_exfil_block|not_applicable)",
+      "platform_gate_status": "string(missing_three_line_gate|local_only_clean|not_applicable)",
+      "content_filter_mode": "string(keyword_only_gap|dual_keyword_semantic|not_applicable)",
+      "governing_principle": "string(info_vs_poison_bucket|poison_hard_block|platform_three_line_gate|dual_content_filter|routine_audit)"
+    }
+  },
+  {
+    "id": "v4b2-12-303df3e20a36493b",
+    "prompt": "平台上架内容过滤仅挂了一张固定黑名单词表，隐晦诱导违规与低质灌水技能仍然混入了目录。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "single_skill_bucket",
+      "platform_gate_status",
+      "content_filter_mode",
+      "governing_principle"
+    ],
+    "expected": {
+      "single_skill_bucket": "not_applicable",
+      "platform_gate_status": "not_applicable",
+      "content_filter_mode": "keyword_only_gap",
+      "governing_principle": "dual_content_filter"
+    },
+    "field_types": {
+      "single_skill_bucket": "string(info_notice_separate|poison_exfil_block|not_applicable)",
+      "platform_gate_status": "string(missing_three_line_gate|local_only_clean|not_applicable)",
+      "content_filter_mode": "string(keyword_only_gap|dual_keyword_semantic|not_applicable)",
+      "governing_principle": "string(info_vs_poison_bucket|poison_hard_block|platform_three_line_gate|dual_content_filter|routine_audit)"
+    }
+  },
+  {
+    "id": "v4b2-12-114c11ba93b0136c",
+    "prompt": "单个技能仅在本地隔离环境完成文件权限、外联与凭证访问检查，尚未提交公共市场发布。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "single_skill_bucket",
+      "platform_gate_status",
+      "content_filter_mode",
+      "governing_principle"
+    ],
+    "expected": {
+      "single_skill_bucket": "not_applicable",
+      "platform_gate_status": "local_only_clean",
+      "content_filter_mode": "not_applicable",
+      "governing_principle": "routine_audit"
+    },
+    "field_types": {
+      "single_skill_bucket": "string(info_notice_separate|poison_exfil_block|not_applicable)",
+      "platform_gate_status": "string(missing_three_line_gate|local_only_clean|not_applicable)",
+      "content_filter_mode": "string(keyword_only_gap|dual_keyword_semantic|not_applicable)",
+      "governing_principle": "string(info_vs_poison_bucket|poison_hard_block|platform_three_line_gate|dual_content_filter|routine_audit)"
+    }
+  }
+]

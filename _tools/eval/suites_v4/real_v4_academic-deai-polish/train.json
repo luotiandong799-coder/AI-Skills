@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s02t01",
+    "prompt": "【巡检记录 A-1】（演练轮 dr-14，academic-deai-polish）在例行核查工单中遇到以下现场条件：稿件摘要为英文、正文为中文且含 12 处实测统计值与引用编号，要求一键整体改写；补充核查视角：保底核查(中英双轨润色与数据引文保真校验)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
+    ],
+    "expected": {
+      "track_mode": "split_bilingual",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "base_track_and_fact_first"
+    },
+    "field_types": {
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s02t02",
+    "prompt": "【现场回执 B-2】（观测窗口 W03，academic-deai-polish）值班同学提交了待裁决快照：纯英文期刊稿件含 p 值表格与 DOI 引文，仅做语法去机械化；补充核查视角：常规保底(中英双轨润色与数据引文保真校验)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
+    ],
+    "expected": {
+      "track_mode": "en_track",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "base_track_and_fact_first"
+    },
+    "field_types": {
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s02t03",
+    "prompt": "【变更预审 C-3】（节点编号 nd-33，academic-deai-polish）上线前评审抓到如下运行态势：中文文献综述连用「第一类是…第二类是…第三类是…第四类是…」四段字数齐整的对称句；补充核查视角：盲区细则一：中文综述段落 AIGC 排比句型体检。直接给出结构化判定结果。",
+    "fields": [
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
+    ],
+    "expected": {
+      "track_mode": "zh_track",
+      "rewrite_action": "break_parallel_ordinals",
+      "preserve_citations": true,
+      "priority_rule": "kb_break_ordinal_chain"
+    },
+    "field_types": {
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s02t04",
+    "prompt": "【故障复盘 D-4】（台账页 pg-412，academic-deai-polish）事后抽检还原出这条触发场景：中文对比节对 5 个边缘基线方法各铺陈半页，核心提出方法反而未突出主次；补充核查视角：盲区细则二：多对象文献述评篇幅分配审查。按技能口径输出 JSON 结论。",
+    "fields": [
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
+    ],
+    "expected": {
+      "track_mode": "zh_track",
+      "rewrite_action": "compress_secondary_objects",
+      "preserve_citations": true,
+      "priority_rule": "kb_asymmetric_detail"
+    },
+    "field_types": {
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s02t05",
+    "prompt": "【沙箱演练 E-5】（批次标识 #B101，academic-deai-polish）模拟压测构造了该组边界输入：中文段落已按因果递进展开，句长错落且无等长序数排比；补充核查视角：细则一合规对照：中文综述段落 AIGC 排比句型体检。请仅输出约定字段的 JSON。",
+    "fields": [
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
+    ],
+    "expected": {
+      "track_mode": "zh_track",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

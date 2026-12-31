@@ -1,9 +1,9 @@
 ---
 name: user-centric-research
-version: 2.0.0
+version: 1.0.1
 agent_created: true
 title: 需求驱动·市面搜索
-description: 执行需求驱动的市面方案选型与产品/公司/行业横纵深度研究（合并 user-centric-research）：选型轨搜现有工具/库/社区口碑并以五级锚点评分防重复造轮子；深度轨走三路取证、纵向时间轴五要件、横向竞品三场景与交汇五问。适用：市场调研、工具选型对比、评估自研必要性、竞品分析或行业深度报告。不适用：开发库实时官方文档查询（转 official-docs-retrieval）或单篇学术论文精读（转 paper-close-reading）。
+description: 【按需触发】从真实需求出发搜市面现有工具/库/服务/社区讨论再决定是否自研，防重复造轮子。适用：用户明确要求市场调研、选型对比、找现成方案或评估自研必要性。不适用：已知方案的常规执行、简单问答或单篇论文精读（转 paper-close-reading）。
 triggers:
 - 有没有现成的
 - 推荐一个
@@ -14,7 +14,7 @@ triggers:
 - 会不会重复造轮子
 - 值不值得自研
 module: VI
-modules: VI,KI,TI
+modules: VI,TI
 ---
 
 # 默认工作流：需求驱动·市面搜索
@@ -102,12 +102,3 @@ modules: VI,KI,TI
 **★独点3 · 判据**：报评测分数必附污染审计；饱和(benchmark half-life 从年缩到月，MMLU 2025-01  frontier >90%)与泄漏分开报；模糊/低字面重合的问题才暴露腐烂，精确 NIAH 近满分会掩盖。判据：分数上行先排除 leaderboard hacking 再归因能力提升。
 - 来源：arXiv:2505.18102《CapBencher》· arXiv:2412.03597《The Vulnerability of Language Model Benchmarks》· NoblerWorks《Contamination and Saturation》(GSM-Symbolic/LiveCodeBench/Min-K%/Epoch AI 2026)。均 2026-12-20。
 - 判重五重锁：全库 `benchmark leakage` 3、`基准泄漏` 4(泛)，user-centric-research 正文无此节；module-memory VI/co-learn 0 专节。四态=增，豆包自留地 0 落地。触发词：基准泄漏、data contamination、CapBencher、Min-K%、held-out、leaderboard hacking、benchmark 饱和。
-
-## 产品 / 公司 / 行业横纵分析法深度研究轨（合并自 research/wb-hv-research v1.0.0）
-
-当需求从「选现成工具」升级为「写对象/产品/公司/行业深度分析报告（它为何起来、值不值得跟）」时，切换横纵双轴轨（完整原文同步保留于 `references/wb-hv-research/original-SKILL.md`）：
-
-1. **三路并行一手取证**：纵向（起源/创始人/关键迭代/战略转向/危机）+ 横向（竞品口碑/对比/份额）+ 补充（行业环境与 GitHub Issues/Reddit/X/知乎原帖）；严格区分**事实发生时间 / 页面发布时间 / 页面更新时间**，识别多家二手媒体转述同一源的「循环印证假象」，单一来源、分歧与暂缺显式标注。
-2. **纵向五要件还原**：起源追溯 → 诞生节点 → 演进历程 → 决策逻辑（当时约束与路径锁定机制）→ 阶段划分与核心矛盾。
-3. **横向三场景切面**：无直接竞品（机制解释为何无竞品及潜在破局方向）/ 1–2 个竞品（逐一深剖）/ ≥3 个竞品（取 3–5 代表作），覆盖核心差异、真实用户口碑与官方定位偏差、生态位及趋势。
-4. **横纵交汇必答五问**（禁写成前文缩写）：① 哪些历史决策决定今日横向位置？② 主要竞品时间线演变差异如何造就各自特点？③ 今日每项优势追溯至哪一历史节点？④ 每项劣势源于当初哪个「好决策变成的包袱」？⑤ 未来最可能 / 最危险 / 最乐观三剧本及逻辑支撑。

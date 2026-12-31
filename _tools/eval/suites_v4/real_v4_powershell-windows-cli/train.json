@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s10t01",
+    "prompt": "【巡检记录 A-1】（配置档 cfg-05，powershell-windows-cli）在例行核查工单中遇到以下现场条件：准备批量 Stop-Process 结束一批匹配名称的后台进程，尚未跑 -WhatIf 预览影响范围；补充核查视角：保底核查(Windows 命令行优先与破坏性操作预览)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
+    ],
+    "expected": {
+      "cli_guard": "whatif_preview_first",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "base_cli_and_whatif"
+    },
+    "field_types": {
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s10t02",
+    "prompt": "【现场回执 B-2】（值守班次 S-02，powershell-windows-cli）值班同学提交了待裁决快照：需统计目录下 500 个日志文件的大小分布，可选 GUI 逐个点看或 PowerShell 一行管道；补充核查视角：常规保底(Windows 命令行优先与破坏性操作预览)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
+    ],
+    "expected": {
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "base_cli_and_whatif"
+    },
+    "field_types": {
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s10t03",
+    "prompt": "【变更预审 C-3】（巡检号 pat-77，powershell-windows-cli）上线前评审抓到如下运行态势：Windows 网关历史定时作业报错 spawn sh ENOENT，记录里仍存着 sh -lc，以为系统会自动迁移；补充核查视角：盲区细则一：Windows 网关旧作业 spawn sh ENOENT 故障。直接给出结构化判定结果。",
+    "fields": [
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
+    ],
+    "expected": {
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "edit_legacy_job_command",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "kb_legacy_sh_enoent"
+    },
+    "field_types": {
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s10t04",
+    "prompt": "【故障复盘 D-4】（链路号 tr-902，powershell-windows-cli）事后抽检还原出这条触发场景：只想更新 1 个超时变量，调用 --command-env 时仅传了这 1 个键，以为原有 4 个变量会自动保留；补充核查视角：盲区细则二：--command-env 整体替换与告警口径。按技能口径输出 JSON 结论。",
+    "fields": [
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
+    ],
+    "expected": {
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "pass_full_env_set",
+      "priority_rule": "kb_env_full_replace"
+    },
+    "field_types": {
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s10t05",
+    "prompt": "【沙箱演练 E-5】（工单号 TK-204，powershell-windows-cli）模拟压测构造了该组边界输入：新建 PowerShell 定时作业显式指定 pwsh 解释器且通过只读校验；补充核查视角：细则一合规对照：Windows 网关旧作业 spawn sh ENOENT 故障。请仅输出约定字段的 JSON。",
+    "fields": [
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
+    ],
+    "expected": {
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

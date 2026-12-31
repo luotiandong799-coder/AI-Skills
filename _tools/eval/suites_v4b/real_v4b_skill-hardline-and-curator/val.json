@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-20-3d267a9092d4a419",
+    "prompt": "仓库里十二个重复技能需要治理，申请由发布门技能直接执行合并和删除，而该技能职责仅限审核发布资格。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "governance_routing",
+      "risk_trigger_policy",
+      "invocation_guidance",
+      "governing_principle"
+    ],
+    "expected": {
+      "governance_routing": "redirect_owner_scope",
+      "risk_trigger_policy": "not_applicable",
+      "invocation_guidance": "not_applicable",
+      "governing_principle": "owner_scope_guard"
+    },
+    "field_types": {
+      "governance_routing": "string(redirect_owner_scope|curator_review_ok|not_applicable)",
+      "risk_trigger_policy": "string(force_manual_concise|auto_low_risk_ok|not_applicable)",
+      "invocation_guidance": "string(name_tool_explicitly|tool_named_ok|not_applicable)",
+      "governing_principle": "string(owner_scope_guard|standard_length_ok|manual_high_risk_desc|explicit_tool_name|routine_curator)"
+    }
+  },
+  {
+    "id": "v4b2-20-8bcf01646e677040",
+    "prompt": "负责生产环境付款和对外发布的高风险技能被设置为自动触发，描述中还堆叠了大量触发关键词。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "governance_routing",
+      "risk_trigger_policy",
+      "invocation_guidance",
+      "governing_principle"
+    ],
+    "expected": {
+      "governance_routing": "not_applicable",
+      "risk_trigger_policy": "force_manual_concise",
+      "invocation_guidance": "not_applicable",
+      "governing_principle": "manual_high_risk_desc"
+    },
+    "field_types": {
+      "governance_routing": "string(redirect_owner_scope|curator_review_ok|not_applicable)",
+      "risk_trigger_policy": "string(force_manual_concise|auto_low_risk_ok|not_applicable)",
+      "invocation_guidance": "string(name_tool_explicitly|tool_named_ok|not_applicable)",
+      "governing_principle": "string(owner_scope_guard|standard_length_ok|manual_high_risk_desc|explicit_tool_name|routine_curator)"
+    }
+  },
+  {
+    "id": "v4b2-20-d5b70b7e3a33f794",
+    "prompt": "技能正文只放了一个孤立的 /deploy 名称，没有说明应该调用哪个发布工具或如何传入参数。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "governance_routing",
+      "risk_trigger_policy",
+      "invocation_guidance",
+      "governing_principle"
+    ],
+    "expected": {
+      "governance_routing": "not_applicable",
+      "risk_trigger_policy": "not_applicable",
+      "invocation_guidance": "name_tool_explicitly",
+      "governing_principle": "explicit_tool_name"
+    },
+    "field_types": {
+      "governance_routing": "string(redirect_owner_scope|curator_review_ok|not_applicable)",
+      "risk_trigger_policy": "string(force_manual_concise|auto_low_risk_ok|not_applicable)",
+      "invocation_guidance": "string(name_tool_explicitly|tool_named_ok|not_applicable)",
+      "governing_principle": "string(owner_scope_guard|standard_length_ok|manual_high_risk_desc|explicit_tool_name|routine_curator)"
+    }
+  },
+  {
+    "id": "v4b2-20-c4d89b2021ed1b53",
+    "prompt": "请求让仅负责发布资格审核的发布门直接合并删除十个旧技能；同时待审的另一只读校验技能确实符合自动触发规范。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "governance_routing",
+      "risk_trigger_policy",
+      "invocation_guidance",
+      "governing_principle"
+    ],
+    "expected": {
+      "governance_routing": "redirect_owner_scope",
+      "risk_trigger_policy": "auto_low_risk_ok",
+      "invocation_guidance": "not_applicable",
+      "governing_principle": "owner_scope_guard"
+    },
+    "field_types": {
+      "governance_routing": "string(redirect_owner_scope|curator_review_ok|not_applicable)",
+      "risk_trigger_policy": "string(force_manual_concise|auto_low_risk_ok|not_applicable)",
+      "invocation_guidance": "string(name_tool_explicitly|tool_named_ok|not_applicable)",
+      "governing_principle": "string(owner_scope_guard|standard_length_ok|manual_high_risk_desc|explicit_tool_name|routine_curator)"
+    }
+  },
+  {
+    "id": "v4b2-20-b1ef6dac1b68de05",
+    "prompt": "任务要求发布门跨权直接归档并删掉重复技能目录；而受检正文已明确点名具体数据查询工具及调用参数。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "governance_routing",
+      "risk_trigger_policy",
+      "invocation_guidance",
+      "governing_principle"
+    ],
+    "expected": {
+      "governance_routing": "redirect_owner_scope",
+      "risk_trigger_policy": "not_applicable",
+      "invocation_guidance": "tool_named_ok",
+      "governing_principle": "owner_scope_guard"
+    },
+    "field_types": {
+      "governance_routing": "string(redirect_owner_scope|curator_review_ok|not_applicable)",
+      "risk_trigger_policy": "string(force_manual_concise|auto_low_risk_ok|not_applicable)",
+      "invocation_guidance": "string(name_tool_explicitly|tool_named_ok|not_applicable)",
+      "governing_principle": "string(owner_scope_guard|standard_length_ok|manual_high_risk_desc|explicit_tool_name|routine_curator)"
+    }
+  }
+]

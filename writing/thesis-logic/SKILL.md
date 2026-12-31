@@ -1,8 +1,8 @@
 ---
 name: thesis-logic
-description: 审查并强化本硕博论文的逻辑完整性、章节衔接、跨章实质复用、证据-主张对齐及反防御性写作（合并 thesis-logic：识别 D1-D14 免责句/限定语堆叠/弱结果开脱，按发布会原则组织主线）。适用：导师批「逻辑简单/论证跳跃/段落接不上/结论强于证据/太虚太心虚」或投前清理示弱语言。不适用：知网/维普 AIGC 检测降率改写（转 academic-deai-polish）或参考文献真伪核查（转 citation-fabrication-guard）。
+description: 审查并完善本硕博论文的逻辑完整性、章节衔接、跨章实质复用与证据-主张对齐。适用：导师批「逻辑太简单/论证跳跃/段落接不上/结论强于证据」。不适用：单纯去 AI 句式痕迹（转 academic-deai-polish）或文献真伪核对（转 citation-fabrication-guard）。
 license: MIT
-version: 2.2.0
+version: 2.0.0
 module: KI
 modules: KI
 sources:
@@ -165,8 +165,3 @@ external actions.
 - 定位：**论文语言逻辑 / 章节衔接 / 精确表达**，对症「语言逻辑太简单、论证跳跃、段与段接不上」。
 - 用法：`python scripts/thesis_review.py outline|precision|learn ...` 与 `python scripts/graduate_audit.py doctor|inventory|check ...`（离线辅助，只出候选提示，不证明语义连贯/来源真实；机器检查与人工阅读分开写结论）。
 - 姊妹技能：去 AI 味量化审计 → `writing/academic-deai-polish`；中英双轨扫描与三轮协议 → `writing/academic-deai-polish`。
-
-## 反防御性写作句级审计与「发布会原则」叙事重构（合并自 writing/defensive-writing-audit v1.1.1）
-
-- **三问定性与 P1/P2 概率判据**：逐句问「① 删了是否致误解？② 是否报告真实支持条件/局限？③ 是否只为替假想审稿人预防回辩？」——区分**必要限定**（保留，全文只放方法/局限说一次）与**防御性示弱**（D1 预防回辩、D2 重复非主张、D3 限定语三层堆叠、D4 替弱结果开脱、D10 促销空词、D11 AI 总结套话等 14 类，逐句改为「结论 → 证据 → 一句正面边界」）。
-- **篇级「发布会原则」**：论文围绕最强真实优势组织，不写成实验流水账；不占优指标不设为主赛场（按不理想材料 7 级顺序：删无关 → 缩主张 → 换更显真实价值的评价维度 → 有据解释为权衡 → 重组实验 → 重定义故事 → 最后才在局限做必要说明，**严禁隐藏或篡改真实实验数据**）。完整 D1–D14 对照表、0–10 评分表与交稿前八问见 `references/defensive-writing-audit/original-SKILL.md`。

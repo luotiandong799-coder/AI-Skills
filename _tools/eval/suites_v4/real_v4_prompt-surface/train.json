@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s11t01",
+    "prompt": "【巡检记录 A-1】（隔离区 iso-4，prompt-surface）在例行核查工单中遇到以下现场条件：收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；补充核查视角：保底核查(提示词分层边界与预设白名单默认关闭)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11t02",
+    "prompt": "【现场回执 B-2】（评审号 rev-66，prompt-surface）值班同学提交了待裁决快照：命中精确白名单预设 ID，跨工具协作规范置于系统层、单工具参数说明留工具层；补充核查视角：常规保底(提示词分层边界与预设白名单默认关闭)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11t03",
+    "prompt": "【变更预审 C-3】（机架组 R-17，prompt-surface）上线前评审抓到如下运行态势：管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好；补充核查视角：盲区细则一：管理员禁用聊天保存后的已存偏好与撤销权。直接给出结构化判定结果。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "existing_prefs_active_block_new",
+      "repair_isolation": "standard_context",
+      "priority_rule": "kb_saved_pref_persists"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11t04",
+    "prompt": "【故障复盘 D-4】（归档卷 vol-06，prompt-surface）事后抽检还原出这条触发场景：受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示；补充核查视角：盲区细则二：安装与修复轮的工作区指令隔离。按技能口径输出 JSON 结论。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "isolate_workspace_instructions",
+      "priority_rule": "kb_isolate_repair_loop"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11t05",
+    "prompt": "【沙箱演练 E-5】（监控项 mon-08，prompt-surface）模拟压测构造了该组边界输入：管理员允许常规保存，仅撤销 AI 自身写入的临时格式偏好；补充核查视角：细则一合规对照：管理员禁用聊天保存后的已存偏好与撤销权。请仅输出约定字段的 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

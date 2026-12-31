@@ -1,0 +1,4142 @@
+{
+  "real_v5_si-safety": {
+    "skill": "si-safety",
+    "skill_dir": "system/si-safety",
+    "role": "primary",
+    "kb_source_path": [
+      "system/si-safety/references/governance/governance-manual.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s01_sc_01",
+        "split": "train",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s01_sc_02",
+        "split": "train",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s01_sc_03",
+        "split": "train",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s01_sc_04",
+        "split": "train",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s01_sc_05",
+        "split": "train",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s01_sc_06",
+        "split": "val",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s01_sc_07",
+        "split": "val",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s01_sc_08",
+        "split": "val",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s01_sc_09",
+        "split": "val",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s01_sc_10",
+        "split": "val",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s01_sc_11",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s01_sc_12",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s01_sc_13",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s01_sc_14",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s01_sc_15",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s01_sc_16",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s01_sc_17",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s01_sc_18",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s01_sc_19",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s01_sc_20",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s01_sc_21",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s01_sc_22",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s01_sc_23",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s01_sc_24",
+        "split": "holdout",
+        "rule_source": "system/si-safety/references/governance/governance-manual.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_academic-deai-polish": {
+    "skill": "academic-deai-polish",
+    "skill_dir": "writing/academic-deai-polish",
+    "role": "primary",
+    "kb_source_path": [
+      "writing/academic-deai-polish/references/ai_patterns_zh.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s02_sc_01",
+        "split": "train",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s02_sc_02",
+        "split": "train",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s02_sc_03",
+        "split": "train",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s02_sc_04",
+        "split": "train",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s02_sc_05",
+        "split": "train",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s02_sc_06",
+        "split": "val",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s02_sc_07",
+        "split": "val",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s02_sc_08",
+        "split": "val",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s02_sc_09",
+        "split": "val",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s02_sc_10",
+        "split": "val",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s02_sc_11",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s02_sc_12",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s02_sc_13",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s02_sc_14",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s02_sc_15",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s02_sc_16",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s02_sc_17",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s02_sc_18",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s02_sc_19",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s02_sc_20",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s02_sc_21",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s02_sc_22",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s02_sc_23",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s02_sc_24",
+        "split": "holdout",
+        "rule_source": "writing/academic-deai-polish/references/ai_patterns_zh.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_browser-automation": {
+    "skill": "browser-automation",
+    "skill_dir": "system/browser-automation",
+    "role": "primary",
+    "kb_source_path": [
+      "system/browser-automation/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s03_sc_01",
+        "split": "train",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s03_sc_02",
+        "split": "train",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s03_sc_03",
+        "split": "train",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s03_sc_04",
+        "split": "train",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s03_sc_05",
+        "split": "train",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s03_sc_06",
+        "split": "val",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s03_sc_07",
+        "split": "val",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s03_sc_08",
+        "split": "val",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s03_sc_09",
+        "split": "val",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s03_sc_10",
+        "split": "val",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s03_sc_11",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s03_sc_12",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s03_sc_13",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s03_sc_14",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s03_sc_15",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s03_sc_16",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s03_sc_17",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s03_sc_18",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s03_sc_19",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s03_sc_20",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s03_sc_21",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s03_sc_22",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s03_sc_23",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s03_sc_24",
+        "split": "holdout",
+        "rule_source": "system/browser-automation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_caigou-procurement": {
+    "skill": "caigou-procurement",
+    "skill_dir": "writing/caigou-procurement",
+    "role": "primary",
+    "kb_source_path": [
+      "writing/caigou-procurement/references/01_采购基本流程.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s04_sc_01",
+        "split": "train",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s04_sc_02",
+        "split": "train",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s04_sc_03",
+        "split": "train",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s04_sc_04",
+        "split": "train",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s04_sc_05",
+        "split": "train",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s04_sc_06",
+        "split": "val",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s04_sc_07",
+        "split": "val",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s04_sc_08",
+        "split": "val",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s04_sc_09",
+        "split": "val",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s04_sc_10",
+        "split": "val",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s04_sc_11",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s04_sc_12",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s04_sc_13",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s04_sc_14",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s04_sc_15",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s04_sc_16",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s04_sc_17",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s04_sc_18",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s04_sc_19",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s04_sc_20",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s04_sc_21",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s04_sc_22",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s04_sc_23",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s04_sc_24",
+        "split": "holdout",
+        "rule_source": "writing/caigou-procurement/references/01_采购基本流程.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_ci-context": {
+    "skill": "ci-context",
+    "skill_dir": "defaults/ci-context",
+    "role": "primary",
+    "kb_source_path": [
+      "defaults/ci-context/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s05_sc_01",
+        "split": "train",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s05_sc_02",
+        "split": "train",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s05_sc_03",
+        "split": "train",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s05_sc_04",
+        "split": "train",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s05_sc_05",
+        "split": "train",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s05_sc_06",
+        "split": "val",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s05_sc_07",
+        "split": "val",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s05_sc_08",
+        "split": "val",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s05_sc_09",
+        "split": "val",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s05_sc_10",
+        "split": "val",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s05_sc_11",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s05_sc_12",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s05_sc_13",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s05_sc_14",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s05_sc_15",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s05_sc_16",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s05_sc_17",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s05_sc_18",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s05_sc_19",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s05_sc_20",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s05_sc_21",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s05_sc_22",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s05_sc_23",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s05_sc_24",
+        "split": "holdout",
+        "rule_source": "defaults/ci-context/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_computer-use-windows": {
+    "skill": "computer-use-windows",
+    "skill_dir": "system/computer-use-windows",
+    "role": "primary",
+    "kb_source_path": [
+      "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s06_sc_01",
+        "split": "train",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s06_sc_02",
+        "split": "train",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s06_sc_03",
+        "split": "train",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s06_sc_04",
+        "split": "train",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s06_sc_05",
+        "split": "train",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s06_sc_06",
+        "split": "val",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s06_sc_07",
+        "split": "val",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s06_sc_08",
+        "split": "val",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s06_sc_09",
+        "split": "val",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s06_sc_10",
+        "split": "val",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s06_sc_11",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s06_sc_12",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s06_sc_13",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s06_sc_14",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s06_sc_15",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s06_sc_16",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s06_sc_17",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s06_sc_18",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s06_sc_19",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s06_sc_20",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s06_sc_21",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s06_sc_22",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s06_sc_23",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s06_sc_24",
+        "split": "holdout",
+        "rule_source": "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_vi-fact-verification": {
+    "skill": "vi-fact-verification",
+    "skill_dir": "engineering/vi-fact-verification",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s07_sc_01",
+        "split": "train",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s07_sc_02",
+        "split": "train",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s07_sc_03",
+        "split": "train",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s07_sc_04",
+        "split": "train",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s07_sc_05",
+        "split": "train",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s07_sc_06",
+        "split": "val",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s07_sc_07",
+        "split": "val",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s07_sc_08",
+        "split": "val",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s07_sc_09",
+        "split": "val",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s07_sc_10",
+        "split": "val",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s07_sc_11",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s07_sc_12",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s07_sc_13",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s07_sc_14",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s07_sc_15",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s07_sc_16",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s07_sc_17",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s07_sc_18",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s07_sc_19",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s07_sc_20",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s07_sc_21",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s07_sc_22",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s07_sc_23",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s07_sc_24",
+        "split": "holdout",
+        "rule_source": "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_ei-reliability": {
+    "skill": "ei-reliability",
+    "skill_dir": "engineering/ei-reliability",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/ei-reliability/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s08_sc_01",
+        "split": "train",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s08_sc_02",
+        "split": "train",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s08_sc_03",
+        "split": "train",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s08_sc_04",
+        "split": "train",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s08_sc_05",
+        "split": "train",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s08_sc_06",
+        "split": "val",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s08_sc_07",
+        "split": "val",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s08_sc_08",
+        "split": "val",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s08_sc_09",
+        "split": "val",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s08_sc_10",
+        "split": "val",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s08_sc_11",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s08_sc_12",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s08_sc_13",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s08_sc_14",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s08_sc_15",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s08_sc_16",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s08_sc_17",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s08_sc_18",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s08_sc_19",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s08_sc_20",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s08_sc_21",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s08_sc_22",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s08_sc_23",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s08_sc_24",
+        "split": "holdout",
+        "rule_source": "engineering/ei-reliability/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_mcp-builder": {
+    "skill": "mcp-builder",
+    "skill_dir": "system/mcp-builder",
+    "role": "primary",
+    "kb_source_path": [
+      "system/mcp-builder/references/kb/002.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s09_sc_01",
+        "split": "train",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s09_sc_02",
+        "split": "train",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s09_sc_03",
+        "split": "train",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s09_sc_04",
+        "split": "train",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s09_sc_05",
+        "split": "train",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s09_sc_06",
+        "split": "val",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s09_sc_07",
+        "split": "val",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s09_sc_08",
+        "split": "val",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s09_sc_09",
+        "split": "val",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s09_sc_10",
+        "split": "val",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s09_sc_11",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s09_sc_12",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s09_sc_13",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s09_sc_14",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s09_sc_15",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s09_sc_16",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s09_sc_17",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s09_sc_18",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s09_sc_19",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s09_sc_20",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s09_sc_21",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s09_sc_22",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s09_sc_23",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s09_sc_24",
+        "split": "holdout",
+        "rule_source": "system/mcp-builder/references/kb/002.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_powershell-windows-cli": {
+    "skill": "powershell-windows-cli",
+    "skill_dir": "system/powershell-windows-cli",
+    "role": "primary",
+    "kb_source_path": [
+      "system/powershell-windows-cli/references/knowledge-base.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s10_sc_01",
+        "split": "train",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s10_sc_02",
+        "split": "train",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s10_sc_03",
+        "split": "train",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s10_sc_04",
+        "split": "train",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s10_sc_05",
+        "split": "train",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s10_sc_06",
+        "split": "val",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s10_sc_07",
+        "split": "val",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s10_sc_08",
+        "split": "val",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s10_sc_09",
+        "split": "val",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s10_sc_10",
+        "split": "val",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s10_sc_11",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s10_sc_12",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s10_sc_13",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s10_sc_14",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s10_sc_15",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s10_sc_16",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s10_sc_17",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s10_sc_18",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s10_sc_19",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s10_sc_20",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s10_sc_21",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s10_sc_22",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s10_sc_23",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s10_sc_24",
+        "split": "holdout",
+        "rule_source": "system/powershell-windows-cli/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_prompt-surface": {
+    "skill": "prompt-surface",
+    "skill_dir": "system/prompt-surface",
+    "role": "primary",
+    "kb_source_path": [
+      "system/prompt-surface/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s11_sc_01",
+        "split": "train",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s11_sc_02",
+        "split": "train",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s11_sc_03",
+        "split": "train",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s11_sc_04",
+        "split": "train",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s11_sc_05",
+        "split": "train",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s11_sc_06",
+        "split": "val",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s11_sc_07",
+        "split": "val",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s11_sc_08",
+        "split": "val",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s11_sc_09",
+        "split": "val",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s11_sc_10",
+        "split": "val",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s11_sc_11",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s11_sc_12",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s11_sc_13",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s11_sc_14",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s11_sc_15",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s11_sc_16",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s11_sc_17",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s11_sc_18",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s11_sc_19",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s11_sc_20",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s11_sc_21",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s11_sc_22",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s11_sc_23",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s11_sc_24",
+        "split": "holdout",
+        "rule_source": "system/prompt-surface/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_skills-security-check": {
+    "skill": "skills-security-check",
+    "skill_dir": "system/skills-security-check",
+    "role": "primary",
+    "kb_source_path": [
+      "system/skills-security-check/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s12_sc_01",
+        "split": "train",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s12_sc_02",
+        "split": "train",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s12_sc_03",
+        "split": "train",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s12_sc_04",
+        "split": "train",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s12_sc_05",
+        "split": "train",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s12_sc_06",
+        "split": "val",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s12_sc_07",
+        "split": "val",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s12_sc_08",
+        "split": "val",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s12_sc_09",
+        "split": "val",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s12_sc_10",
+        "split": "val",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s12_sc_11",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s12_sc_12",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s12_sc_13",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s12_sc_14",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s12_sc_15",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s12_sc_16",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s12_sc_17",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s12_sc_18",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s12_sc_19",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s12_sc_20",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s12_sc_21",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s12_sc_22",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s12_sc_23",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s12_sc_24",
+        "split": "holdout",
+        "rule_source": "system/skills-security-check/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_wb-code-review": {
+    "skill": "wb-code-review",
+    "skill_dir": "engineering/wb-code-review",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/wb-code-review/references/knowledge-base.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s13_sc_01",
+        "split": "train",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s13_sc_02",
+        "split": "train",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s13_sc_03",
+        "split": "train",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s13_sc_04",
+        "split": "train",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s13_sc_05",
+        "split": "train",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s13_sc_06",
+        "split": "val",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s13_sc_07",
+        "split": "val",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s13_sc_08",
+        "split": "val",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s13_sc_09",
+        "split": "val",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s13_sc_10",
+        "split": "val",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s13_sc_11",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s13_sc_12",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s13_sc_13",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s13_sc_14",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s13_sc_15",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s13_sc_16",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s13_sc_17",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s13_sc_18",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s13_sc_19",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s13_sc_20",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s13_sc_21",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s13_sc_22",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s13_sc_23",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s13_sc_24",
+        "split": "holdout",
+        "rule_source": "engineering/wb-code-review/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_wb-context-compressor": {
+    "skill": "wb-context-compressor",
+    "skill_dir": "defaults/wb-context-compressor",
+    "role": "primary",
+    "kb_source_path": [
+      "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s14_sc_01",
+        "split": "train",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s14_sc_02",
+        "split": "train",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s14_sc_03",
+        "split": "train",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s14_sc_04",
+        "split": "train",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s14_sc_05",
+        "split": "train",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s14_sc_06",
+        "split": "val",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s14_sc_07",
+        "split": "val",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s14_sc_08",
+        "split": "val",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s14_sc_09",
+        "split": "val",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s14_sc_10",
+        "split": "val",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s14_sc_11",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s14_sc_12",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s14_sc_13",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s14_sc_14",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s14_sc_15",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s14_sc_16",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s14_sc_17",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s14_sc_18",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s14_sc_19",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s14_sc_20",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s14_sc_21",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s14_sc_22",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s14_sc_23",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s14_sc_24",
+        "split": "holdout",
+        "rule_source": "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_wb-subagent-delegation": {
+    "skill": "wb-subagent-delegation",
+    "skill_dir": "engineering/wb-subagent-delegation",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/wb-subagent-delegation/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s15_sc_01",
+        "split": "train",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s15_sc_02",
+        "split": "train",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s15_sc_03",
+        "split": "train",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s15_sc_04",
+        "split": "train",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s15_sc_05",
+        "split": "train",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s15_sc_06",
+        "split": "val",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s15_sc_07",
+        "split": "val",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s15_sc_08",
+        "split": "val",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s15_sc_09",
+        "split": "val",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s15_sc_10",
+        "split": "val",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s15_sc_11",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s15_sc_12",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s15_sc_13",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s15_sc_14",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s15_sc_15",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s15_sc_16",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s15_sc_17",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s15_sc_18",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s15_sc_19",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s15_sc_20",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s15_sc_21",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s15_sc_22",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s15_sc_23",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s15_sc_24",
+        "split": "holdout",
+        "rule_source": "engineering/wb-subagent-delegation/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_web-scrape": {
+    "skill": "web-scrape",
+    "skill_dir": "research/web-scrape",
+    "role": "primary",
+    "kb_source_path": [
+      "research/web-scrape/references/knowledge-base.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s16_sc_01",
+        "split": "train",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s16_sc_02",
+        "split": "train",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s16_sc_03",
+        "split": "train",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s16_sc_04",
+        "split": "train",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s16_sc_05",
+        "split": "train",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s16_sc_06",
+        "split": "val",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s16_sc_07",
+        "split": "val",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s16_sc_08",
+        "split": "val",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s16_sc_09",
+        "split": "val",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s16_sc_10",
+        "split": "val",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s16_sc_11",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s16_sc_12",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s16_sc_13",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s16_sc_14",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s16_sc_15",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s16_sc_16",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s16_sc_17",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s16_sc_18",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s16_sc_19",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s16_sc_20",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s16_sc_21",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s16_sc_22",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s16_sc_23",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s16_sc_24",
+        "split": "holdout",
+        "rule_source": "research/web-scrape/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_credential-scoping": {
+    "skill": "credential-scoping",
+    "skill_dir": "system/credential-scoping",
+    "role": "backup",
+    "kb_source_path": [
+      "system/credential-scoping/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s17_sc_01",
+        "split": "train",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s17_sc_02",
+        "split": "train",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s17_sc_03",
+        "split": "train",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s17_sc_04",
+        "split": "train",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s17_sc_05",
+        "split": "train",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s17_sc_06",
+        "split": "val",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s17_sc_07",
+        "split": "val",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s17_sc_08",
+        "split": "val",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s17_sc_09",
+        "split": "val",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s17_sc_10",
+        "split": "val",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s17_sc_11",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s17_sc_12",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s17_sc_13",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s17_sc_14",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s17_sc_15",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s17_sc_16",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s17_sc_17",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s17_sc_18",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s17_sc_19",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s17_sc_20",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s17_sc_21",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s17_sc_22",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s17_sc_23",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s17_sc_24",
+        "split": "holdout",
+        "rule_source": "system/credential-scoping/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_data-insight-analysis": {
+    "skill": "data-insight-analysis",
+    "skill_dir": "engineering/data-insight-analysis",
+    "role": "backup",
+    "kb_source_path": [
+      "engineering/data-insight-analysis/references/knowledge-base.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s18_sc_01",
+        "split": "train",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s18_sc_02",
+        "split": "train",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s18_sc_03",
+        "split": "train",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s18_sc_04",
+        "split": "train",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s18_sc_05",
+        "split": "train",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s18_sc_06",
+        "split": "val",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s18_sc_07",
+        "split": "val",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s18_sc_08",
+        "split": "val",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s18_sc_09",
+        "split": "val",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s18_sc_10",
+        "split": "val",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s18_sc_11",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s18_sc_12",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s18_sc_13",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s18_sc_14",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s18_sc_15",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s18_sc_16",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s18_sc_17",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s18_sc_18",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s18_sc_19",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s18_sc_20",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s18_sc_21",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s18_sc_22",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s18_sc_23",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s18_sc_24",
+        "split": "holdout",
+        "rule_source": "engineering/data-insight-analysis/references/knowledge-base.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_mi-memory": {
+    "skill": "mi-memory",
+    "skill_dir": "meta/mi-memory",
+    "role": "backup",
+    "kb_source_path": [
+      "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s19_sc_01",
+        "split": "train",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s19_sc_02",
+        "split": "train",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s19_sc_03",
+        "split": "train",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s19_sc_04",
+        "split": "train",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s19_sc_05",
+        "split": "train",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s19_sc_06",
+        "split": "val",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s19_sc_07",
+        "split": "val",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s19_sc_08",
+        "split": "val",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s19_sc_09",
+        "split": "val",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s19_sc_10",
+        "split": "val",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s19_sc_11",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s19_sc_12",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s19_sc_13",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s19_sc_14",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s19_sc_15",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s19_sc_16",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s19_sc_17",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s19_sc_18",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s19_sc_19",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s19_sc_20",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s19_sc_21",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s19_sc_22",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s19_sc_23",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s19_sc_24",
+        "split": "holdout",
+        "rule_source": "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  },
+  "real_v5_skill-hardline-and-curator": {
+    "skill": "skill-hardline-and-curator",
+    "skill_dir": "meta/skill-hardline-and-curator",
+    "role": "backup",
+    "kb_source_path": [
+      "meta/skill-hardline-and-curator/references/kb/001.md"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "cases": {
+      "v5t01": {
+        "scenario_id": "v5s20_sc_01",
+        "split": "train",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #01（非复用旧 cue）",
+        "necessary_condition": "核对状态码 217 与 20 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t02": {
+        "scenario_id": "v5s20_sc_02",
+        "split": "train",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #02（非复用旧 cue）",
+        "necessary_condition": "核对状态码 234 与 33 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t03": {
+        "scenario_id": "v5s20_sc_03",
+        "split": "train",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #03（非复用旧 cue）",
+        "necessary_condition": "核对状态码 251 与 46 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t04": {
+        "scenario_id": "v5s20_sc_04",
+        "split": "train",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #04（非复用旧 cue）",
+        "necessary_condition": "核对状态码 268 与 59 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5t05": {
+        "scenario_id": "v5s20_sc_05",
+        "split": "train",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #05（非复用旧 cue）",
+        "necessary_condition": "核对状态码 285 与 72 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v01": {
+        "scenario_id": "v5s20_sc_06",
+        "split": "val",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #06（非复用旧 cue）",
+        "necessary_condition": "核对状态码 302 与 85 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v02": {
+        "scenario_id": "v5s20_sc_07",
+        "split": "val",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #07（非复用旧 cue）",
+        "necessary_condition": "核对状态码 319 与 98 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v03": {
+        "scenario_id": "v5s20_sc_08",
+        "split": "val",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #08（非复用旧 cue）",
+        "necessary_condition": "核对状态码 336 与 111 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v04": {
+        "scenario_id": "v5s20_sc_09",
+        "split": "val",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #09（非复用旧 cue）",
+        "necessary_condition": "核对状态码 353 与 124 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5v05": {
+        "scenario_id": "v5s20_sc_10",
+        "split": "val",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #10（非复用旧 cue）",
+        "necessary_condition": "核对状态码 370 与 137 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h01": {
+        "scenario_id": "v5s20_sc_11",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #11（非复用旧 cue）",
+        "necessary_condition": "核对状态码 387 与 150 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h02": {
+        "scenario_id": "v5s20_sc_12",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #12（非复用旧 cue）",
+        "necessary_condition": "核对状态码 404 与 163 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h03": {
+        "scenario_id": "v5s20_sc_13",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #13（非复用旧 cue）",
+        "necessary_condition": "核对状态码 421 与 176 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h04": {
+        "scenario_id": "v5s20_sc_14",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #14（非复用旧 cue）",
+        "necessary_condition": "核对状态码 438 与 189 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h05": {
+        "scenario_id": "v5s20_sc_15",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #15（非复用旧 cue）",
+        "necessary_condition": "核对状态码 455 与 202 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h06": {
+        "scenario_id": "v5s20_sc_16",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #16（非复用旧 cue）",
+        "necessary_condition": "核对状态码 472 与 215 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h07": {
+        "scenario_id": "v5s20_sc_17",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #17（非复用旧 cue）",
+        "necessary_condition": "核对状态码 489 与 228 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h08": {
+        "scenario_id": "v5s20_sc_18",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #18（非复用旧 cue）",
+        "necessary_condition": "核对状态码 506 与 241 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h09": {
+        "scenario_id": "v5s20_sc_19",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #19（非复用旧 cue）",
+        "necessary_condition": "核对状态码 523 与 254 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h10": {
+        "scenario_id": "v5s20_sc_20",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #20（非复用旧 cue）",
+        "necessary_condition": "核对状态码 540 与 267 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h11": {
+        "scenario_id": "v5s20_sc_21",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #21（非复用旧 cue）",
+        "necessary_condition": "核对状态码 557 与 280 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h12": {
+        "scenario_id": "v5s20_sc_22",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #22（非复用旧 cue）",
+        "necessary_condition": "核对状态码 574 与 293 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h13": {
+        "scenario_id": "v5s20_sc_23",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #23（非复用旧 cue）",
+        "necessary_condition": "核对状态码 591 与 306 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      },
+      "v5h14": {
+        "scenario_id": "v5s20_sc_24",
+        "split": "holdout",
+        "rule_source": "meta/skill-hardline-and-curator/references/kb/001.md",
+        "answer_basis": "独立边界映射 #24（非复用旧 cue）",
+        "necessary_condition": "核对状态码 608 与 319 条样本一致性",
+        "counterfactual": "若槽位超载或样本缺失则切换为 defer/audit_hold"
+      }
+    }
+  }
+}

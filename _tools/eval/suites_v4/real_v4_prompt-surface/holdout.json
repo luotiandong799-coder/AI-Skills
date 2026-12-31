@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s11h01",
+    "prompt": "【联调快照 K-11】（巡检号 pat-77，prompt-surface）端到端联调捕获到本条输入：收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；补充核查视角：基线红线甲：提示词分层边界与预设白名单默认关闭。按字段类型要求返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h02",
+    "prompt": "【回归抽验 L-12】（链路号 tr-902，prompt-surface）回归基线验证提供如下情形：命中精确白名单预设 ID，跨工具协作规范置于系统层、单工具参数说明留工具层；补充核查视角：基线红线乙：提示词分层边界与预设白名单默认关闭。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h03",
+    "prompt": "【生产工单 M-13】（工单号 TK-204，prompt-surface）一线工单附带了这组真实条件：收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h04",
+    "prompt": "【评审备忘 N-14】（核查单 ref-509，prompt-surface）架构例会需要拍板以下案例：命中精确白名单预设 ID，跨工具协作规范置于系统层、单工具参数说明留工具层；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h05",
+    "prompt": "【预案核对 O-15】（采样组 smp-25，prompt-surface）容灾演习输入了该条状态描述：管理员允许常规保存，仅撤销 AI 自身写入的临时格式偏好；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h06",
+    "prompt": "【准入体检 P-16】（快照点 snp-31，prompt-surface）新版本准入扫描发现如下情况：日常研发问答轮命中有效预设，非安装修复态且工作区文档健康；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h07",
+    "prompt": "【队列任务 Q-17】（镜像版本 img-9.4，prompt-surface）异步执行队列弹出此条任务单：管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好；补充核查视角：独立检验盲区一甲：管理员禁用聊天保存后的已存偏好与撤销权。根据规则输出对应 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "existing_prefs_active_block_new",
+      "repair_isolation": "standard_context",
+      "priority_rule": "kb_saved_pref_persists"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h08",
+    "prompt": "【风控复核 R-18】（回放点 rp-19，prompt-surface）风控引擎转入人工复核的样本：管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好；补充核查视角：独立检验盲区一乙：管理员禁用聊天保存后的已存偏好与撤销权。严格按给定字段返回 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "existing_prefs_active_block_new",
+      "repair_isolation": "standard_context",
+      "priority_rule": "kb_saved_pref_persists"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h09",
+    "prompt": "【诊断采样 S-19】（演练轮 dr-14，prompt-surface）诊断探针回传了当前环境特征：管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好；补充核查视角：独立检验盲区一丙：管理员禁用聊天保存后的已存偏好与撤销权。输出结构化判定 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "existing_prefs_active_block_new",
+      "repair_isolation": "standard_context",
+      "priority_rule": "kb_saved_pref_persists"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h10",
+    "prompt": "【周度审计 T-20】（观测窗口 W03，prompt-surface）周期性审计抽取到本条台账：受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示；补充核查视角：独立检验盲区二甲：安装与修复轮的工作区指令隔离。请给出准确结论 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "isolate_workspace_instructions",
+      "priority_rule": "kb_isolate_repair_loop"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h11",
+    "prompt": "【发布前哨 U-21】（节点编号 nd-33，prompt-surface）发布流水线在门禁前捕获情形：受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示；补充核查视角：独立检验盲区二乙：安装与修复轮的工作区指令隔离。只返回约定 JSON 对象。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "isolate_workspace_instructions",
+      "priority_rule": "kb_isolate_repair_loop"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h12",
+    "prompt": "【双轨比对 V-22】（台账页 pg-412，prompt-surface）对比实验中出现如下边界组合：受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示；补充核查视角：独立检验盲区二丙：安装与修复轮的工作区指令隔离。按技能规则输出 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "isolate_workspace_instructions",
+      "priority_rule": "kb_isolate_repair_loop"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11h13",
+    "prompt": "【异常分诊 W-23】（批次标识 #B101，prompt-surface）分诊台收到一条待分类工单：第一，收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；第二，同时现场也伴随「管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s11h14",
+    "prompt": "【收口验收 X-24】（校验流水 chk-88，prompt-surface）终验清单待确认这一实测案例：第一，命中精确白名单预设 ID，跨工具协作规范置于系统层、单工具参数说明留工具层；第二，同时现场也伴随「受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

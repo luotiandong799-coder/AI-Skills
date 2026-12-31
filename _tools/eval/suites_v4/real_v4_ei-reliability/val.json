@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s08v01",
+    "prompt": "【门禁拦截 F-6】（环境代号 env-west，ei-reliability）自动闸门截获一笔待判请求：第一，跨服务扣款与发货 Saga 步骤未带幂等键且配置了无限次紧循环重试，无死信队列兜底；第二，同时现场也伴随「镜像同步命令加了内部进程锁后宣称绝对防覆盖，却忽略了不参与该锁的外部编辑器与其他 Gateway 进程」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "require_idempotency_key",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "base_idempotency_and_dlq_first"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s08v02",
+    "prompt": "【灰度观察 G-7】（调度槽位 slot-12，ei-reliability）小流量灰度记录到下述事实：第一，多步编排每步已带 sagaId:stepName 幂等键、持久化检查点与有界抖动退避及 DLQ；第二，同时现场也伴随「心跳探针显示通道连接健康且出站回复正常，但持久 ingress 队列启动失败导致入站全丢，告警却报全绿」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "base_idempotency_and_dlq_first"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s08v03",
+    "prompt": "【合规抽查 H-8】（签收码 sig-61，ei-reliability）内审抽样拿到这条执行参数：第一，跨服务扣款与发货 Saga 步骤未带幂等键且配置了无限次紧循环重试，无死信队列兜底；第二，同时现场也伴随「镜像同步命令加了内部进程锁后宣称绝对防覆盖，却忽略了不参与该锁的外部编辑器与其他 Gateway 进程」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "require_idempotency_key",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "base_idempotency_and_dlq_first"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s08v04",
+    "prompt": "【交接清单 I-9】（配置档 cfg-05，ei-reliability）跨班次交接单写明了当前状态：心跳探针显示通道连接健康且出站回复正常，但持久 ingress 队列启动失败导致入站全丢，告警却报全绿；补充核查视角：复核盲区一变体：传输健康与持久入站准入双失败域分离。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "split_transport_vs_ingress",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "kb_transport_vs_ingress"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s08v05",
+    "prompt": "【夜间值守 J-10】（值守班次 S-02，ei-reliability）自动化告警触发了以下上下文：镜像同步命令加了内部进程锁后宣称绝对防覆盖，却忽略了不参与该锁的外部编辑器与其他 Gateway 进程；补充核查视角：复核盲区二变体：并发文件锁的锁外写者边界声明。直接以 JSON 格式作答。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "warn_external_writers",
+      "priority_rule": "kb_writers_outside_lock"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

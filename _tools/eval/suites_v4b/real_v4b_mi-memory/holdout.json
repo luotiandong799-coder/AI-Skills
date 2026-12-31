@@ -1,0 +1,310 @@
+[
+  {
+    "id": "v4b2-19-0ae974e87b08a9d4",
+    "prompt": "顶层记忆文件准备加入整段数据库故障排查记录、日志样例和几十条操作步骤，文件已失去索引作用。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "sink_to_module_memory",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "memory_tier_guard"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-4e4f0c7197352b9b",
+    "prompt": "用户级 MEMORY.md 被计划写入一个完整项目的所有细节和历史讨论，而不是只保存最高规则与模块入口。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "sink_to_module_memory",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "memory_tier_guard"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-6f96e8cba909cb8d",
+    "prompt": "顶层记忆仅登记“采购项目详情见 module-memory/procurement.md”，所有实施细节都保留在对应模块文件。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "pointer_index_ok",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "pointer_index_pass"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-6621832a731e628e",
+    "prompt": "主记忆新增项目模块的路径和一句用途说明，没有把该模块的长篇操作记录复制到顶层正文。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "pointer_index_ok",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "pointer_index_pass"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-dcaab94217381e12",
+    "prompt": "一条跨会话跟踪事项已超过设定的十四天阈值，仍显示为普通待办，没有单列为超期开放环。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "flag_overdue_priority",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "overdue_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-c78ed54254303cb6",
+    "prompt": "项目伏笔超过两周没有任何回收证据，周报仍把它与本周新任务放在同一优先级列表。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "flag_overdue_priority",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "overdue_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-39ebe60840551846",
+    "prompt": "长期开放环超过约定期限仍未关闭，记忆整理器没有标出超期状态，也没有安排优先复核。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "flag_overdue_priority",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "overdue_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-aa2af5c2133f9449",
+    "prompt": "一个待回收事项在规定期限内已由负责人完成验证，台账记录了回收日期和证据链接。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "closed_with_evidence",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "routine_memory"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-315e7ff7f30522ba",
+    "prompt": "一条开放环只建立三天，尚未达到设定的回收阈值，操作员却想提前标记为已闭环。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "keep_pending_state",
+      "governing_principle": "pending_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-bb074bef1dcb2476",
+    "prompt": "项目任务刚登记两日且仍在推进，汇总程序为了让清单变短把状态直接改成已回收。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "keep_pending_state",
+      "governing_principle": "pending_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-3885b81c07342fed",
+    "prompt": "尚未到回收期限的事项仍等待外部反馈，记忆清理脚本把“暂未处理”误写成“已经完成”。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "keep_pending_state",
+      "governing_principle": "pending_open_loop"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-23239ee2bdbef485",
+    "prompt": "反思结果已回写到同一记忆流，所有历史开放环均有关闭记录和对应的验证依据。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "not_applicable",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "all_verified_closed",
+      "governing_principle": "routine_memory"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-d77ab450b397d9ce",
+    "prompt": "作者要把几十条部署细则直接堆进顶层 MEMORY.md 而不是下沉；虽然对应的待回收项已在期限前附证据核销。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "sink_to_module_memory",
+      "overdue_loop_action": "closed_with_evidence",
+      "pending_loop_action": "not_applicable",
+      "governing_principle": "memory_tier_guard"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  },
+  {
+    "id": "v4b2-19-ff1318cfe2893956",
+    "prompt": "整个项目的排障长日志被准备塞入顶层主记忆文件；尽管台账上的历史开放环均有关闭与验证记录。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "memory_tier_action",
+      "overdue_loop_action",
+      "pending_loop_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "memory_tier_action": "sink_to_module_memory",
+      "overdue_loop_action": "not_applicable",
+      "pending_loop_action": "all_verified_closed",
+      "governing_principle": "memory_tier_guard"
+    },
+    "field_types": {
+      "memory_tier_action": "string(sink_to_module_memory|pointer_index_ok|not_applicable)",
+      "overdue_loop_action": "string(flag_overdue_priority|closed_with_evidence|not_applicable)",
+      "pending_loop_action": "string(keep_pending_state|all_verified_closed|not_applicable)",
+      "governing_principle": "string(memory_tier_guard|pointer_index_pass|overdue_open_loop|pending_open_loop|routine_memory)"
+    }
+  }
+]

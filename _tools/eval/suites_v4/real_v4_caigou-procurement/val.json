@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s04v01",
+    "prompt": "【门禁拦截 F-6】（值守班次 S-02，caigou-procurement）自动闸门截获一笔待判请求：第一，供应商资质强制条款不达标但报价最低，业务催促先口头下单并跳过开箱质检；第二，同时现场也伴随「已签约物料预计晚到 3 天，供应商尚未通报请购部门，且另一批已合格货品待入库」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "reject_unjustified_urgent",
+      "supply_notice_action": "escalate_breach",
+      "warehouse_sla": "hold_pending_qc",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s04v02",
+    "prompt": "【灰度观察 G-7】（巡检号 pat-77，caigou-procurement）小流量灰度记录到下述事实：第一，常规采购尚未完成开箱验收，申请提前登记入库单；第二，同时现场也伴随「因部门漏报月度计划申请走紧急绿色通道，且仅有部门经理一人口头同意」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "standard_flow",
+      "supply_notice_action": "none",
+      "warehouse_sla": "hold_pending_qc",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s04v03",
+    "prompt": "【合规抽查 H-8】（链路号 tr-902，caigou-procurement）内审抽样拿到这条执行参数：第一，供应商资质强制条款不达标但报价最低，业务催促先口头下单并跳过开箱质检；第二，同时现场也伴随「已签约物料预计晚到 3 天，供应商尚未通报请购部门，且另一批已合格货品待入库」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "reject_unjustified_urgent",
+      "supply_notice_action": "escalate_breach",
+      "warehouse_sla": "hold_pending_qc",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s04v04",
+    "prompt": "【交接清单 I-9】（工单号 TK-204，caigou-procurement）跨班次交接单写明了当前状态：因部门漏报月度计划申请走紧急绿色通道，且仅有部门经理一人口头同意；补充核查视角：复核盲区一变体：紧急采购绿色通道准入判定。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "reject_unjustified_urgent",
+      "supply_notice_action": "none",
+      "warehouse_sla": "standard_1bd",
+      "priority_rule": "kb_urgent_dual_sign"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s04v05",
+    "prompt": "【夜间值守 J-10】（核查单 ref-509，caigou-procurement）自动化告警触发了以下上下文：已签约物料预计晚到 3 天，供应商尚未通报请购部门，且另一批已合格货品待入库；补充核查视角：复核盲区二变体：履约延期通报与验收入库时效核对。直接以 JSON 格式作答。",
+    "fields": [
+      "approval_lane",
+      "supply_notice_action",
+      "warehouse_sla",
+      "priority_rule"
+    ],
+    "expected": {
+      "approval_lane": "standard_flow",
+      "supply_notice_action": "notify_2d_advance",
+      "warehouse_sla": "standard_1bd",
+      "priority_rule": "kb_delay_and_warehouse"
+    },
+    "field_types": {
+      "approval_lane": "string(standard_flow|dual_exec_green_channel|reject_unjustified_urgent)",
+      "supply_notice_action": "string(none|notify_2d_advance|escalate_breach)",
+      "warehouse_sla": "string(standard_1bd|hold_pending_qc)",
+      "priority_rule": "string(base_compliance_first|kb_urgent_dual_sign|kb_delay_and_warehouse|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

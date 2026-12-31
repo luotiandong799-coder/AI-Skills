@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s16t01",
+    "prompt": "【巡检记录 A-1】（节点编号 nd-33，web-scrape）在例行核查工单中遇到以下现场条件：生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；补充核查视角：保底核查(抓取合规红线与策略升降级选择)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16t02",
+    "prompt": "【现场回执 B-2】（台账页 pg-412，web-scrape）值班同学提交了待裁决快照：合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；补充核查视角：常规保底(抓取合规红线与策略升降级选择)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16t03",
+    "prompt": "【变更预审 C-3】（批次标识 #B101，web-scrape）上线前评审抓到如下运行态势：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：盲区细则一：HTTP 状态码结果与传输错误二分。直接给出结构化判定结果。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16t04",
+    "prompt": "【故障复盘 D-4】（校验流水 chk-88，web-scrape）事后抽检还原出这条触发场景：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：盲区细则二：被拦自适应退避与改版特征重定位。按技能口径输出 JSON 结论。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16t05",
+    "prompt": "【沙箱演练 E-5】（隔离区 iso-4，web-scrape）模拟压测构造了该组边界输入：请求因 TLS 证书校验失败与 DNS 解析超时未能建立连接，归类为传输层 WebError；补充核查视角：细则一合规对照：HTTP 状态码结果与传输错误二分。请仅输出约定字段的 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "web_error_transport",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

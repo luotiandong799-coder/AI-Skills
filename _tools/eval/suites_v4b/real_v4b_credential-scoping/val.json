@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-17-ed92d65a026f4ef7",
+    "prompt": "业务模块要求直接读取密钥仓库中的完整 API token，并自行拼接目标主机的 Authorization 请求头。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "no_raw_token_guard"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential)"
+    }
+  },
+  {
+    "id": "v4b2-17-ff2ed849befe5f89",
+    "prompt": "次级运行档位没有找到专属凭据配置，代码准备回退读取进程级 os.environ 中的默认档密钥。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "block_env_fallback",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "forbid_env_fallback"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential)"
+    }
+  },
+  {
+    "id": "v4b2-17-eac28f12c32fda2f",
+    "prompt": "白名单文件暂时无法读取，程序把配置缺失当成无限制访问并静默放开默认权限。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "deny_on_missing_list",
+      "governing_principle": "deny_missing_allowlist"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential)"
+    }
+  },
+  {
+    "id": "v4b2-17-d253d55668c1168b",
+    "prompt": "消费方申请直接取走明文 API token 字符串自行发请求；尽管当前 staging 作用域已精确命中专属配置未回落环境变量。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "env_fallback_policy": "scope_matched_ok",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "no_raw_token_guard"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential)"
+    }
+  },
+  {
+    "id": "v4b2-17-d31a0ff5401ab91a",
+    "prompt": "业务脚本请求直接导出存储库原始令牌并写入日志；与此同时目标白名单可读且明确匹配了允许的主机范围。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "explicit_match_ok",
+      "governing_principle": "no_raw_token_guard"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential)"
+    }
+  }
+]

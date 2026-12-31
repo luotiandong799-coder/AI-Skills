@@ -106,7 +106,7 @@ the CLI only adds atomicity and an audit trail.
 - **机检**：CRLF / STRAY_CR / FFFD；description 上限分层：本库门禁由本仓 `_tools/audit_skill_budget.py` / `_tools/skill_gap_audit.py` 执行 ≤320 字符（推荐≤260）；上方旧托管脚本 `skill_eval.py` 阈值仍为 1024（待同步）。异常即 LF 化修复（repo 与 live 同步），修后重跑 sha256。
 - **重叠处置**：运行时治理 vs 编写期 ≠ 重复保留；同功能层 Jaccard>0.6 才列合并/淘汰候选。**淘汰/合并属 L2，须用户确认才执行，不擅自强删。**
 - **调度**：不另建自动化；作为本学习技能的职责，随现有学习循环（agent-guild 上下文）每次运行附带或周期性触发。
-- 参考方法：wb-skill-authoring（评估/去重合并）、meta/skill-hardline-and-curator（重叠/归档）、agent-evolution（生命周期治理）。
+- 参考方法：wb-skill-authoring（评估/去重合并）、meta/knowledge-governance（重叠/归档）、agent-evolution（生命周期治理）。
 
 <!-- 2026-09-30 r336B 下沉：r186 审计落地（#5 · 0 净新）整段 → references/knowledge-base.md §r336B -->
 

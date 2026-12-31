@@ -1,7 +1,7 @@
 ---
 name: wb-doc-file-intel
 description: 识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页等文件类型并路由至对应解析、转换、整理或生成技能。适用：接收混合文件、批量解析提取或不确定用哪个文件工具。不适用：直接重做已有专用工具覆盖的单格式任务（直接走对应技能）。
-version: 1.25.0
+version: 1.24.6
 agent_created: true
 module: KI
 modules: KI
@@ -151,9 +151,3 @@ modules: KI
 ## r1573B-1 · 编码不合规的源文件一律拒收，不许"写个替换字符凑过去（全文见 references/knowledge-base.md）
 ## r1576C-4 · 按条目删文本时以"段落/分隔符"为止点，先预览共享条目（全文见 references/knowledge-base.md）
 ## r1577C-4 · 按 ID 生成文件名的导出/删除会死循环：先做字符安全化，再做动作（全文见 references/knowledge-base.md）
-
-## PDF 专项处理与表单填充细则（合并自 document-skills 插件）
-
-- **基础页级操作（`pypdf`）**：合并、按页/区间拆分、页面旋转（`page.rotate(90)`）、元数据读取与加解密优先用纯标准 Python `pypdf`（`PdfReader` / `PdfWriter`），详见 `references/pdf-reference.md`。
-- **版面文本与表格提取（`pdfplumber`）**：带坐标文本与结构化表格抽取优先走 `pdfplumber`；扫描件无文本层时转 `engineering/multimodal-intelligence` 走离线 RapidOCR。
-- **可填写 PDF 表单（AcroForm）**：填写前先枚举字段域与类型，严格按 `references/pdf-forms.md` 校验字段名与渲染扁平化结果；Windows PowerShell 调用带引号的虚拟环境 Python 路径时必须在行首加 `&` 调用运算符，复杂 JSON 配置写文件后经参数传入。

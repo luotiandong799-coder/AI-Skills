@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s18h01",
+    "prompt": "【联调快照 K-11】（链路号 tr-902，data-insight-analysis）端到端联调捕获到本条输入：未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；补充核查视角：基线红线甲：Schema 优先核验与异构账本隔离。按字段类型要求返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h02",
+    "prompt": "【回归抽验 L-12】（工单号 TK-204，data-insight-analysis）回归基线验证提供如下情形：已核对单一账本 schema 与 UTC 时间窗，全部记录单价与用量完整无缺；补充核查视角：基线红线乙：Schema 优先核验与异构账本隔离。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h03",
+    "prompt": "【生产工单 M-13】（核查单 ref-509，data-insight-analysis）一线工单附带了这组真实条件：未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h04",
+    "prompt": "【评审备忘 N-14】（采样组 smp-25，data-insight-analysis）架构例会需要拍板以下案例：已核对单一账本 schema 与 UTC 时间窗，全部记录单价与用量完整无缺；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h05",
+    "prompt": "【预案核对 O-15】（快照点 snp-31，data-insight-analysis）容灾演习输入了该条状态描述：全部调用均有真实计费记录，其中免费层实测记录为 0 且已明确标注；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h06",
+    "prompt": "【准入体检 P-16】（镜像版本 img-9.4，data-insight-analysis）新版本准入扫描发现如下情况：全部 20 份报表均可读且 schema 对齐，正常输出完整汇总表；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h07",
+    "prompt": "【队列任务 Q-17】（回放点 rp-19，data-insight-analysis）异步执行队列弹出此条任务单：月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元；补充核查视角：独立检验盲区一甲：成本报表缺失值三态渲染口径。根据规则输出对应 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "kb_three_state_missing"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h08",
+    "prompt": "【风控复核 R-18】（演练轮 dr-14，data-insight-analysis）风控引擎转入人工复核的样本：月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元；补充核查视角：独立检验盲区一乙：成本报表缺失值三态渲染口径。严格按给定字段返回 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "kb_three_state_missing"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h09",
+    "prompt": "【诊断采样 S-19】（观测窗口 W03，data-insight-analysis）诊断探针回传了当前环境特征：月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元；补充核查视角：独立检验盲区一丙：成本报表缺失值三态渲染口径。输出结构化判定 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "kb_three_state_missing"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h10",
+    "prompt": "【周度审计 T-20】（节点编号 nd-33，data-insight-analysis）周期性审计抽取到本条台账：批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」；补充核查视角：独立检验盲区二甲：集合级部分失败报告容错。请给出准确结论 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "partial_report_no_swallow",
+      "priority_rule": "kb_partial_no_swallow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h11",
+    "prompt": "【发布前哨 U-21】（台账页 pg-412，data-insight-analysis）发布流水线在门禁前捕获情形：批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」；补充核查视角：独立检验盲区二乙：集合级部分失败报告容错。只返回约定 JSON 对象。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "partial_report_no_swallow",
+      "priority_rule": "kb_partial_no_swallow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h12",
+    "prompt": "【双轨比对 V-22】（批次标识 #B101，data-insight-analysis）对比实验中出现如下边界组合：批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」；补充核查视角：独立检验盲区二丙：集合级部分失败报告容错。按技能规则输出 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "partial_report_no_swallow",
+      "priority_rule": "kb_partial_no_swallow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18h13",
+    "prompt": "【异常分诊 W-23】（校验流水 chk-88，data-insight-analysis）分诊台收到一条待分类工单：第一，未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；第二，同时现场也伴随「月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s18h14",
+    "prompt": "【收口验收 X-24】（隔离区 iso-4，data-insight-analysis）终验清单待确认这一实测案例：第一，已核对单一账本 schema 与 UTC 时间窗，全部记录单价与用量完整无缺；第二，同时现场也伴随「批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

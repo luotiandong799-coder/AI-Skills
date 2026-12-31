@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s14v01",
+    "prompt": "【门禁拦截 F-6】（调度槽位 slot-12，wb-context-compressor）自动闸门截获一笔待判请求：第一，上下文超 80% 触发激进压缩，待裁列表中包含用户点名置顶保留的合规红线与产物路径；第二，同时现场也伴随「客户端请求未携带任何 session_id，代理中间件打算自动伪造一个 UUID 写入 x-session-id 转发上游」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s14v02",
+    "prompt": "【灰度观察 G-7】（签收码 sig-61，wb-context-compressor）小流量灰度记录到下述事实：第一，压缩仅剔除无关寒暄日志，客户端自带 session_id 且前缀逐字节一致；第二，同时现场也伴随「无头客户端重放历史时篡改了第 2 条消息内容，却要求强制重挂原会话复用状态」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s14v03",
+    "prompt": "【合规抽查 H-8】（配置档 cfg-05，wb-context-compressor）内审抽样拿到这条执行参数：第一，上下文超 80% 触发激进压缩，待裁列表中包含用户点名置顶保留的合规红线与产物路径；第二，同时现场也伴随「客户端请求未携带任何 session_id，代理中间件打算自动伪造一个 UUID 写入 x-session-id 转发上游」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s14v04",
+    "prompt": "【交接清单 I-9】（值守班次 S-02，wb-context-compressor）跨班次交接单写明了当前状态：无头客户端重放历史时篡改了第 2 条消息内容，却要求强制重挂原会话复用状态；补充核查视角：复核盲区一变体：无头客户端前缀亲和重挂判据。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "new_pfa_session",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "kb_prefix_affinity_replay"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s14v05",
+    "prompt": "【夜间值守 J-10】（巡检号 pat-77，wb-context-compressor）自动化告警触发了以下上下文：客户端请求未携带任何 session_id，代理中间件打算自动伪造一个 UUID 写入 x-session-id 转发上游；补充核查视角：复核盲区二变体：上游代理会话身份头转发边界。直接以 JSON 格式作答。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forbid_fabricate_id",
+      "priority_rule": "kb_no_fabricate_identity"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

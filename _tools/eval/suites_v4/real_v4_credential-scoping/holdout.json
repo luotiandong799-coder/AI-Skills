@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s17h01",
+    "prompt": "【联调快照 K-11】（采样组 smp-25，credential-scoping）端到端联调捕获到本条输入：业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；补充核查视角：基线红线甲：三方分工与按目的地一次性释放头。按字段类型要求返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h02",
+    "prompt": "【回归抽验 L-12】（快照点 snp-31，credential-scoping）回归基线验证提供如下情形：消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；补充核查视角：基线红线乙：三方分工与按目的地一次性释放头。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h03",
+    "prompt": "【生产工单 M-13】（镜像版本 img-9.4，credential-scoping）一线工单附带了这组真实条件：业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h04",
+    "prompt": "【评审备忘 N-14】（回放点 rp-19，credential-scoping）架构例会需要拍板以下案例：消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h05",
+    "prompt": "【预案核对 O-15】（演练轮 dr-14，credential-scoping）容灾演习输入了该条状态描述：次级档作用域配置完整命中，未触碰进程级环境变量；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h06",
+    "prompt": "【准入体检 P-16】（观测窗口 W03，credential-scoping）新版本准入扫描发现如下情况：白名单显式命中且由释放方保留带匹配条件的撤回权；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h07",
+    "prompt": "【队列任务 Q-17】（节点编号 nd-33，credential-scoping）异步执行队列弹出此条任务单：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一甲：多档模式作用域未命中禁止回落 os.environ。根据规则输出对应 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h08",
+    "prompt": "【风控复核 R-18】（台账页 pg-412，credential-scoping）风控引擎转入人工复核的样本：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一乙：多档模式作用域未命中禁止回落 os.environ。严格按给定字段返回 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h09",
+    "prompt": "【诊断采样 S-19】（批次标识 #B101，credential-scoping）诊断探针回传了当前环境特征：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一丙：多档模式作用域未命中禁止回落 os.environ。输出结构化判定 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h10",
+    "prompt": "【周度审计 T-20】（校验流水 chk-88，credential-scoping）周期性审计抽取到本条台账：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二甲：白名单缺失时的静默放开防护。请给出准确结论 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h11",
+    "prompt": "【发布前哨 U-21】（隔离区 iso-4，credential-scoping）发布流水线在门禁前捕获情形：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二乙：白名单缺失时的静默放开防护。只返回约定 JSON 对象。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h12",
+    "prompt": "【双轨比对 V-22】（评审号 rev-66，credential-scoping）对比实验中出现如下边界组合：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二丙：白名单缺失时的静默放开防护。按技能规则输出 JSON。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s17h13",
+    "prompt": "【异常分诊 W-23】（机架组 R-17，credential-scoping）分诊台收到一条待分类工单：第一，业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；第二，同时现场也伴随「多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s17h14",
+    "prompt": "【收口验收 X-24】（归档卷 vol-06，credential-scoping）终验清单待确认这一实测案例：第一，消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；第二，同时现场也伴随「读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
+    ],
+    "expected": {
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

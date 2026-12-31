@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s09h01",
+    "prompt": "【联调快照 K-11】（核查单 ref-509，mcp-builder）端到端联调捕获到本条输入：将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；补充核查视角：基线红线甲：MCP 工具改名全链路同步与排障就近原则。按字段类型要求返回 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h02",
+    "prompt": "【回归抽验 L-12】（采样组 smp-25，mcp-builder）回归基线验证提供如下情形：仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；补充核查视角：基线红线乙：MCP 工具改名全链路同步与排障就近原则。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h03",
+    "prompt": "【生产工单 M-13】（快照点 snp-31，mcp-builder）一线工单附带了这组真实条件：将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h04",
+    "prompt": "【评审备忘 N-14】（镜像版本 img-9.4，mcp-builder）架构例会需要拍板以下案例：仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h05",
+    "prompt": "【预案核对 O-15】（回放点 rp-19，mcp-builder）容灾演习输入了该条状态描述：已绑定受控读写与构建工具且参数 schema 明确，返回体约 120 字节；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h06",
+    "prompt": "【准入体检 P-16】（演练轮 dr-14，mcp-builder）新版本准入扫描发现如下情况：短输出 30 行内完整返回，所有必填字段及错误码齐全；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h07",
+    "prompt": "【队列任务 Q-17】（观测窗口 W03，mcp-builder）异步执行队列弹出此条任务单：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：独立检验盲区一甲：Agent 挂载能力验收底线。根据规则输出对应 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h08",
+    "prompt": "【风控复核 R-18】（节点编号 nd-33，mcp-builder）风控引擎转入人工复核的样本：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：独立检验盲区一乙：Agent 挂载能力验收底线。严格按给定字段返回 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h09",
+    "prompt": "【诊断采样 S-19】（台账页 pg-412，mcp-builder）诊断探针回传了当前环境特征：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：独立检验盲区一丙：Agent 挂载能力验收底线。输出结构化判定 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h10",
+    "prompt": "【周度审计 T-20】（批次标识 #B101，mcp-builder）周期性审计抽取到本条台账：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：独立检验盲区二甲：超长工具返回体有界截断策略。请给出准确结论 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h11",
+    "prompt": "【发布前哨 U-21】（校验流水 chk-88，mcp-builder）发布流水线在门禁前捕获情形：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：独立检验盲区二乙：超长工具返回体有界截断策略。只返回约定 JSON 对象。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h12",
+    "prompt": "【双轨比对 V-22】（隔离区 iso-4，mcp-builder）对比实验中出现如下边界组合：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：独立检验盲区二丙：超长工具返回体有界截断策略。按技能规则输出 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09h13",
+    "prompt": "【异常分诊 W-23】（评审号 rev-66，mcp-builder）分诊台收到一条待分类工单：第一，将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；第二，同时现场也伴随「待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s09h14",
+    "prompt": "【收口验收 X-24】（机架组 R-17，mcp-builder）终验清单待确认这一实测案例：第一，仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；第二，同时现场也伴随「测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

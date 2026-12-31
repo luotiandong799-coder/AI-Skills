@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s13v01",
+    "prompt": "【门禁拦截 F-6】（环境代号 env-west，wb-code-review）自动闸门截获一笔待判请求：第一，同一类空指针解析错误本月已是第 3 次被评审打回，作者只打算在 README 里补一行提醒；第二，同时现场也伴随「修改了 JSON 反序列化字段顺序，评审人只跑了 grep 查调用方未执行真代码测试就宣称零风险」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "structural_upgrade",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s13v02",
+    "prompt": "【灰度观察 G-7】（调度槽位 slot-12，wb-code-review）小流量灰度记录到下述事实：第一，首次偶发拼写笔误且已有单元测试运行通过，无需新建 lint 规则；第二，同时现场也伴随「新增了一层仅被 1 处调用、原样透传参数且无第二实现的 ServiceAdapter，删掉它复杂度直接消失」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s13v03",
+    "prompt": "【合规抽查 H-8】（签收码 sig-61，wb-code-review）内审抽样拿到这条执行参数：第一，同一类空指针解析错误本月已是第 3 次被评审打回，作者只打算在 README 里补一行提醒；第二，同时现场也伴随「修改了 JSON 反序列化字段顺序，评审人只跑了 grep 查调用方未执行真代码测试就宣称零风险」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "structural_upgrade",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s13v04",
+    "prompt": "【交接清单 I-9】（配置档 cfg-05，wb-code-review）跨班次交接单写明了当前状态：新增了一层仅被 1 处调用、原样透传参数且无第二实现的 ServiceAdapter，删掉它复杂度直接消失；补充核查视角：复核盲区一变体：薄封装透传层删除判据。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "inline_passthrough",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "kb_inline_passthrough"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s13v05",
+    "prompt": "【夜间值守 J-10】（值守班次 S-02，wb-code-review）自动化告警触发了以下上下文：修改了 JSON 反序列化字段顺序，评审人只跑了 grep 查调用方未执行真代码测试就宣称零风险；补充核查视角：复核盲区二变体：小 Diff 爆炸半径五级证据定级。直接以 JSON 格式作答。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "mark_unproven_until_run",
+      "priority_rule": "kb_unproven_without_run"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

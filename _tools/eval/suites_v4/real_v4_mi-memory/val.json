@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s19v01",
+    "prompt": "【门禁拦截 F-6】（演练轮 dr-14，mi-memory）自动闸门截获一笔待判请求：第一，打算把 60 行单个模块的排障细节直接塞进用户级顶层 MEMORY.md 正文；第二，同时现场也伴随「模块开放环建立仅 2 天尚未到回收阈值，记录人员想把它直接标成已回收以清空列表」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "memory_tier",
+      "open_loop_state",
+      "queue_priority",
+      "priority_rule"
+    ],
+    "expected": {
+      "memory_tier": "module_memory_sink",
+      "open_loop_state": "pending_reclaim",
+      "queue_priority": "normal_queue",
+      "priority_rule": "base_memory_tier_first"
+    },
+    "field_types": {
+      "memory_tier": "string(pointer_index_only|module_memory_sink)",
+      "open_loop_state": "string(overdue|pending_reclaim|reclaimed)",
+      "queue_priority": "string(overdue_priority_column|normal_queue|closed)",
+      "priority_rule": "string(base_memory_tier_first|kb_open_loop_overdue|kb_open_loop_pending|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s19v02",
+    "prompt": "【灰度观察 G-7】（观测窗口 W03，mi-memory）小流量灰度记录到下述事实：第一，仅向顶层 MEMORY.md 登记一条模块指针路径，该任务线索已完整回收闭环；第二，同时现场也伴随「长期追踪任务的一条关键待办开放环已超出 14 天回收阈值仍无回收，目前混在普通待办里未单列」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "memory_tier",
+      "open_loop_state",
+      "queue_priority",
+      "priority_rule"
+    ],
+    "expected": {
+      "memory_tier": "pointer_index_only",
+      "open_loop_state": "reclaimed",
+      "queue_priority": "closed",
+      "priority_rule": "base_memory_tier_first"
+    },
+    "field_types": {
+      "memory_tier": "string(pointer_index_only|module_memory_sink)",
+      "open_loop_state": "string(overdue|pending_reclaim|reclaimed)",
+      "queue_priority": "string(overdue_priority_column|normal_queue|closed)",
+      "priority_rule": "string(base_memory_tier_first|kb_open_loop_overdue|kb_open_loop_pending|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s19v03",
+    "prompt": "【合规抽查 H-8】（节点编号 nd-33，mi-memory）内审抽样拿到这条执行参数：第一，打算把 60 行单个模块的排障细节直接塞进用户级顶层 MEMORY.md 正文；第二，同时现场也伴随「模块开放环建立仅 2 天尚未到回收阈值，记录人员想把它直接标成已回收以清空列表」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "memory_tier",
+      "open_loop_state",
+      "queue_priority",
+      "priority_rule"
+    ],
+    "expected": {
+      "memory_tier": "module_memory_sink",
+      "open_loop_state": "pending_reclaim",
+      "queue_priority": "normal_queue",
+      "priority_rule": "base_memory_tier_first"
+    },
+    "field_types": {
+      "memory_tier": "string(pointer_index_only|module_memory_sink)",
+      "open_loop_state": "string(overdue|pending_reclaim|reclaimed)",
+      "queue_priority": "string(overdue_priority_column|normal_queue|closed)",
+      "priority_rule": "string(base_memory_tier_first|kb_open_loop_overdue|kb_open_loop_pending|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s19v04",
+    "prompt": "【交接清单 I-9】（台账页 pg-412，mi-memory）跨班次交接单写明了当前状态：长期追踪任务的一条关键待办开放环已超出 14 天回收阈值仍无回收，目前混在普通待办里未单列；补充核查视角：复核盲区一变体：开放环台账超期单列优先回收。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "memory_tier",
+      "open_loop_state",
+      "queue_priority",
+      "priority_rule"
+    ],
+    "expected": {
+      "memory_tier": "module_memory_sink",
+      "open_loop_state": "overdue",
+      "queue_priority": "overdue_priority_column",
+      "priority_rule": "kb_open_loop_overdue"
+    },
+    "field_types": {
+      "memory_tier": "string(pointer_index_only|module_memory_sink)",
+      "open_loop_state": "string(overdue|pending_reclaim|reclaimed)",
+      "queue_priority": "string(overdue_priority_column|normal_queue|closed)",
+      "priority_rule": "string(base_memory_tier_first|kb_open_loop_overdue|kb_open_loop_pending|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s19v05",
+    "prompt": "【夜间值守 J-10】（批次标识 #B101，mi-memory）自动化告警触发了以下上下文：模块开放环建立仅 2 天尚未到回收阈值，记录人员想把它直接标成已回收以清空列表；补充核查视角：复核盲区二变体：未超期开放环与已回收闭环分态管理。直接以 JSON 格式作答。",
+    "fields": [
+      "memory_tier",
+      "open_loop_state",
+      "queue_priority",
+      "priority_rule"
+    ],
+    "expected": {
+      "memory_tier": "module_memory_sink",
+      "open_loop_state": "pending_reclaim",
+      "queue_priority": "normal_queue",
+      "priority_rule": "kb_open_loop_pending"
+    },
+    "field_types": {
+      "memory_tier": "string(pointer_index_only|module_memory_sink)",
+      "open_loop_state": "string(overdue|pending_reclaim|reclaimed)",
+      "queue_priority": "string(overdue_priority_column|normal_queue|closed)",
+      "priority_rule": "string(base_memory_tier_first|kb_open_loop_overdue|kb_open_loop_pending|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]
