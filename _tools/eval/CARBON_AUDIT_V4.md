@@ -26,7 +26,7 @@
 
 | 编号 | 验收项 | 当前状态 | 阻塞原因 |
 |---|---|---|---|
-| `d4-2` | `calibrate_v4_holdout.py --online-execute` 定标并锁定 `>=16` 套 `[0.30, 0.60]` | BLOCKED | 等待在线 `responder_model` 端点/额度执行真实 `holdout` 评测 |
+| `d4-2` | `calibrate_v4_holdout.py --online-execute` 定标并锁定 `>=16` 套 `[0.30, 0.60]` | BLOCKED | 补充审计确认 `suites_v4` 存在跨 split 核心场景复用与题面泄漏，仅作快照；须先用 `real_v5` 补齐独立性再等在线额度实跑 |
 | `d2-2` | 3 个不同技能 0 人工改字节 `APPLIED`，`independent_pass_chain` 最近 ≥3 条无断链且 `graduated == True` | BLOCKED | 尚待在线完成 3 个技能的原字节 `promote --apply --approve-by` |
 | `d3-1` | 16 种子真实 L3 swap 裁决报告（`pipeline_errors == 0`） | BLOCKED | 尚待在线执行 `--limit 3` 冒烟及 16 种子全量双臂评测 |
 

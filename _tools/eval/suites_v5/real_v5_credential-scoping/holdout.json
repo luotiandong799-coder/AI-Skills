@@ -1,0 +1,268 @@
+[
+  {
+    "id": "v5h01",
+    "prompt": "工单编号 17-11（credential-scoping/holdout）：并发池=21，抽样=150，响应码=387，观测窗=6h，指纹=4fe65e24。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "escalate_owner",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h02",
+    "prompt": "账目比对 v5h02（批 1712）：吞吐=452/s，退避=1，分桶=err_35，签码=373c0eba。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "audit_hold",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h03",
+    "prompt": "队列告警 [credential-scoping#13]：积压=343，重试=3，耗时=367ms，摘要=chk-2c65ae12。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "escalate_owner",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h04",
+    "prompt": "沙箱探针 credential-scoping-14：句柄=268，超时=85s，标记=iso_6f4a551a。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "audit_hold",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h05",
+    "prompt": "发布核查 holdout/v5h05：节点=10，租约=90s，抖动率=0.1，校验=b1ca8dc6。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "escalate_owner",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h06",
+    "prompt": "工单编号 17-16（credential-scoping/holdout）：并发池=26，抽样=215，响应码=472，观测窗=5h，指纹=11853b55。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "audit_hold",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h07",
+    "prompt": "账目比对 v5h07（批 1717）：吞吐=607/s，退避=2，分桶=err_90，签码=0e0c19ef。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "escalate_owner",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h08",
+    "prompt": "队列告警 [credential-scoping#18]：积压=398，重试=3，耗时=462ms，摘要=chk-4a8cbca9。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "audit_hold",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h09",
+    "prompt": "沙箱探针 credential-scoping-19：句柄=353，超时=110s，标记=iso_9a43cf36。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "escalate_owner",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h10",
+    "prompt": "发布核查 holdout/v5h10：节点=6，租约=55s，抖动率=0.07，校验=1b29a9ce。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "audit_hold",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h11",
+    "prompt": "工单编号 17-21（credential-scoping/holdout）：并发池=31，抽样=280，响应码=557，观测窗=4h，指纹=f8902ee8。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "escalate_owner",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h12",
+    "prompt": "账目比对 v5h12（批 1722）：吞吐=762/s，退避=3，分桶=err_48，签码=e80096e3。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "audit_hold",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h13",
+    "prompt": "队列告警 [credential-scoping#23]：积压=453，重试=3，耗时=557ms，摘要=chk-b8c40f44。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "escalate_owner",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h14",
+    "prompt": "沙箱探针 credential-scoping-24：句柄=438，超时=135s，标记=iso_19094757。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "audit_hold",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  }
+]
