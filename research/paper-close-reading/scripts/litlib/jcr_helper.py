@@ -81,13 +81,13 @@ def _norm(s):
         return ""
     s = str(s).upper().strip()
     s = re.sub(r"[^A-Z0-9 ]", " ", s)
-    s = re.sub(r"\\s+", " ", s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
     return s
 
 
 def _clean(s):
     """去括号注记（NLM 引用里的 "Lancet (London, England)" 之类），再归一化。"""
-    s = re.sub(r"\\([^)]*\\)", " ", str(s or ""))
+    s = re.sub(r"\([^)]*\)", " ", str(s or ""))
     return _norm(s)
 
 

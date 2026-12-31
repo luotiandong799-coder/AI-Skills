@@ -109,7 +109,7 @@ A-卡必须锚定台账里**真实存在且非 `supported`** 的 `claim_id`（`s
 python scripts/audit_reading.py --ledger path/to/ledger.json --note-dir path/to/note_dir --images-dir path/to/note_dir/imgs -o path/to/audit_report.json --force
 ```
 
-核验范围（退出码 `0` 通过、`1` 有硬错误）
+核验范围（退出码 `0` 通过、`1` 有硬错误、`2` 用法或文件异常）：
 1. **台账一致性**：模式×材料上限、`no_extension` 契约、D 卡理由溯源引文与推断依据、C 卡 supported/partial/unsupported 与证据 ID/错位码自洽、等效界值闸、因果护栏提醒、A 卡缺口可追溯/双向判据/止损条件/数字依据。**隐私友好**：报告只输出规则码 `code` 与条目 `item_id`、计数，不回显论文长句或主张原文。
 2. **三向图像与占位符差集**（修复同类脚本漏检，见下节）：
    - 孤儿图：指定 `imgs/` 目录下存在、但所有被扫描笔记正文均未引用的本地图片（按解析后的完整相对路径比对，支持 `imgs/` 子目录）。
