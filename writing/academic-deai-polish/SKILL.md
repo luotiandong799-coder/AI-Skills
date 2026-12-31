@@ -1,7 +1,7 @@
 ---
 name: academic-deai-polish
 description: 对中英学术论文做AI痕迹诊断与AIGC降率改写：中文轨=标红抽骨重构+保真验收+S1-S9/C1-C3双轨评分与降前降后对照报告；英文轨=Turnitin/GPTZero/Pangram/Copyleaks四检测器+确定性替换表+fact_gate_en事实闸门。适用：降AI味、降AIGC率、降AI score、去AI痕迹、中英双轨改写、改知网/维普/万方标红段、检测AI风险分、去模板化、出对比报告。不适用：通用文案去AI味（转humanizer-zh）。硬红线：事实与引用零编造、保持书面学术语体。
-version: 2.4.0
+version: 2.4.1
 license: MIT
 module: KI
 modules: KI
@@ -15,7 +15,7 @@ sources:
 - GitHub YongxuJin/graduate-skills（3★，MIT，commit 1ae5dcf，2026-12-19 实拉；本地另装 writing/thesis-logic）→ 逻辑四查并入已合并子路线章
 ---
 
-# Academic De-AI Polish v2.4（中英学术论文降 AI 味 / 降 AIGC 工作流）
+# Academic De-AI Polish v2.4.1（中英学术论文降 AI 味 / 降 AIGC 工作流）
 
 本技能对中英学术论文做 AI 痕迹诊断与 AIGC 降率：中文轨＝量化审计 + 标红抽骨重构 + 保真验收主流程，另出 S1–S9 表层分与 C1–C3 语义分双轨评分及降前降后对照报告；英文轨＝按 Turnitin/GPTZero/Pangram/Copyleaks 四检测器口径做确定性替换与事实闸门验收，全程守住**事实准确、数据零丢失、引用闭合、术语统一、书面学术语体**。
 
@@ -81,10 +81,11 @@ python scripts/ai_flavor_audit.py 目标文件 --top 8
 ### 第 5 步：前后量化对比与双向验收
 
 ```bash
-python scripts/ai_flavor_audit.py --diff-check 改前文件 改后文件
+python scripts/ai_flavor_audit.py --diff-check 改前文件 改后文件   # 打印指标对照与门禁报告（恒退出码 0，只报告不拦）
+python scripts/diff_gate.py 改前文件 改后文件                       # 机判门禁：退出码 0=语体与保真全过 2=未过 1=文件缺失/用法错
 ```
 
-验收：①风险指数、十类指纹、超长句占比与结构告警均明显下降且无新高危段；②语体门禁全 PASS（口语/网络词 0、单段破折号 ≤1、逗句比 ≥1.25）；③事实保真全 PASS（引用编号集合一致、数值/年份/指标令牌无丢失）；④对照 style_guardrails.md 的双向自检基准（SF/SNF）通读改后文本。
+验收：①风险指数、十类指纹、超长句占比与结构告警均明显下降且无新高危段；②语体门禁全 PASS（口语/网络词 0、单段破折号 ≤1、逗句比 ≥1.25）；③事实保真全 PASS（引用编号集合一致、数值/年份/指标令牌无丢失）；④对照 style_guardrails.md 的双向自检基准（SF/SNF）通读改后文本。机判：`diff_gate.py` 退出码 2 即回炉（口语化漂移 / 单段破折号超标 / 逗句比<1.25 / 引用编号集合变动 / 原文数值缺失任一即未过）；`--diff-check` 本身恒 0，不能拿退出码当门禁。
 
 ## 检测与报告子流程：S1–S9 / C1–C3 双轨评分（合并自 academic-humanizer-zh v1.0.1）
 
