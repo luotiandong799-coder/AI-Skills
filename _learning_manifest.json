@@ -1,0 +1,24 @@
+{
+ "run_id": "9b6b38b6-fff7-4f4c-ad80-4e91dca83943",
+ "insight_id": "ins-a7c4e1b90f2d",
+ "insight_count": 1,
+ "base_commit_sha": "f380ad52ef355af493e10f9222170af6d7c2f5be",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "web-scrape 批量抓取：短内容被当成功（11 字页记 ✅、退出码 0），改为 ok/degraded/failed 三态 + 分档退出码",
+ "evidence_refs": [
+  "research/web-scrape/scripts/scrape.py",
+  "research/web-scrape/scripts/batch.py",
+  "research/web-scrape/SKILL.md",
+  "https://github.com/scrapy/scrapy/blob/master/docs/topics/exceptions.rst"
+ ],
+ "evidence_text": "本库实跑复现：本地起 http.server 提供 11 个汉字的页面，scrape.py 返回首行 `# ok | 档位=easy(short) | 字符数=11`、退出码 0；旧 batch.py 只判子进程 returncode==0，于是 _report.md 该行记 ✅、汇总写“总数: 1 | 成功: 1 | 失败: 0”、整批退出码 0。也就是说阈值以下的空壳页在批量环节与真正抓到的整页同样记成功，下游流水线无从分辨。同类对照：scrapy 的 DropItem 只丢单条 item、爬虫仍正常结束，没有 degraded 态与分档退出码（docs/topics/exceptions.rst，SHA c7364539）。",
+ "root_cause": "成功判定被切成两层却只在第一层做了判定：scrape.py 已经区分“内容够长”与“拿到了但短”（short 标志），batch.py 却只看子进程退出码这一个二值信号，把第二层的判定结果（short）当成展示信息（档位列）而不是判据，于是 short 从判据降级成日志装饰；同时报告与阈值参数都没往下列，批量与单页两套口径必然漂移。",
+ "proposed_solution": "batch.py 改为三态判定：parse_meta 解析首行契约取档位与 (short)，short 或 --cjk-min 不足一律判 degraded；tally 出退出码（failed=1 优先、degraded=2、全 ok=0），--allow-short 才恢复旧口径；--min-length 透传给 scrape.py 让阈值两边同源；报告打 ✅/⚠️/❌ 并把退化数单列、错误压成单行避免撕裂表格、CJK 单列一栏；新增 --self-test 10 项离线契约（meta 解析/三态映射/退出码优先级/允许旧口径/报告行单行化）。SKILL.md 增「五·A 批量退化闸门」五条判据与退出条件。",
+ "test_command": [
+  "python3",
+  "research/web-scrape/scripts/batch.py",
+  "--self-test"
+ ]
+}

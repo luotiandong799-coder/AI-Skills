@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.13
+version: 1.1.14
 ---
 
 # 网页抓取
@@ -96,9 +96,23 @@ python scripts/batch.py --file urls.txt --out-dir ./out --delay 2
 python scripts/batch.py --file urls.txt --out-dir ./out --strategy descending --optimize
 ```
 
-产出：每个页面一个文件（扩展名随 `--format` 变）+ `_report.md` 汇总（成功/失败、字符数、引擎、档位、耗时、失败原因）。
+产出：每个页面一个文件（扩展名随 `--format` 变）+ `_report.md` 汇总（成功/退化/失败三态、字符数、CJK 数、档位、耗时、退化或失败原因）。
 
-特性：失败不中断、礼貌间隔（默认 1.5s/页）、auto 档自动升档、支持 `--format`。
+特性：失败不中断、礼貌间隔（默认 1.5s/页）、auto 档自动升档、支持 `--format`、短内容按退化处理（见五·A）。
+
+### 五·A 批量退化闸门
+
+来源：2026-12-31 本库实跑实测。单页 `scrape.py` 对「拿到内容但短于阈值」的页面返回 `(short)` 标签且退出码 0，批量环节旧口径只看子进程退出码，于是 11 个字的空壳页在报告里记 ✅、汇总写「成功 1 / 失败 0」、整批退出码 0 —— 下游会把没抓到的页面当已完成。
+
+五条判据：
+
+1. **先分三态再谈成功**：`ok` / `degraded` / `failed` 三态由字符数与 `(short)` 标签判定，禁止只分「成/败」。
+2. **短内容不得记成功**：退化行在报告里打 ⚠️ 并写明原因（内容短于阈值，或 CJK 不足），汇总行单列「退化」数；要恢复旧口径必须显式加 `--allow-short`。
+3. **退出码分档**：0 = 全 ok，1 = 有 failed，2 = 无 failed 但有 degraded；failed 优先于 degraded。
+4. **阈值两边同源**：批量必须能透传 `--min-length`（与单页命令同一语义），否则阈值只在单页生效、两边口径漂移；中文页另可用 `--cjk-min` 卡空壳。
+5. **报告行必须可机读**：失败原因压成单行（换行会撕裂表格行、破坏下游 grep），CJK 计数单列一栏。
+
+退出条件三条同时成立才算交付：每个 ⚠️ 行已逐条复核（内容确为列表页就加 `--allow-short` 显式豁免，否则升 `--tier` 重抓）、报告无跨行断行、`scripts/batch.py` 的 `--self-test` 全绿。
 
 ## 六、安装（有坑，按顺序来）
 
