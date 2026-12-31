@@ -12,9 +12,9 @@ param(
     [string]$Model = "",
     [string]$ProposerModel = "",
     [string]$LiveOutDir = "D:\rsi_rt_v4\live",
-    [string]$SeedsIn = "D:\腾讯AI\skills\_tools\eval\swap_seeds_v5.json",
-    [string]$SnapshotSuitesDir = "D:\腾讯AI\skills\_tools\eval\suites_v4",
-    [string]$LiveSignoffJson = "D:\腾讯AI\skills\_tools\eval\carbon_signoff_v4_live.json",
+    [string]$SeedsIn = "ph_bmxqzuoro3vn\skills\_tools\eval\swap_seeds_v5.json",
+    [string]$SnapshotSuitesDir = "ph_bmxqzuoro3vn\skills\_tools\eval\suites_v4",
+    [string]$LiveSignoffJson = "ph_bmxqzuoro3vn\skills\_tools\eval\carbon_signoff_v4_live.json",
     [int]$Workers = 4,
     [int]$TargetSeeds = 16,
     [switch]$SkipCalibration,
@@ -26,7 +26,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = "D:\腾讯AI\skills"
+$RepoRoot = "ph_bmxqzuoro3vn\skills"
 $Py = Join-Path $RepoRoot "envs\default\Scripts\python.exe"
 if (-not (Test-Path $Py)) {
     throw "Python interpreter not found: $Py"

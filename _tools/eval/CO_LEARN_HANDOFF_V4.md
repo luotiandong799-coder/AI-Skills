@@ -50,12 +50,12 @@
 - 复核 24 项磁盘 SHA-256、定标账本、毕业链与 16 种子 L3 swap 报告无异常后，签发 `_tools/eval/carbon_signoff_v4_live.json`（`mode: "online_release_audit"`, `verdict: "PASS"`）；
 - 校验硬命令必须退出码 `0`：
   ```powershell
-  D:\腾讯AI\skills\envs\default\Scripts\python.exe _tools/eval/verify_carbon_signoff.py _tools/eval/carbon_signoff_v4_live.json
+  ph_dm0gehovr89g\skills\envs\default\Scripts\python.exe _tools/eval/verify_carbon_signoff.py _tools/eval/carbon_signoff_v4_live.json
   ```
 
 ### 4. NEON 最高档终审侧（只读交叉复核）
 - 一键打包全部实盘证据（自动生成 JSON 证据包与含终审提示词的 Markdown 单文件）：
   ```powershell
-  D:\腾讯AI\skills\envs\default\Scripts\python.exe _tools/eval/pack_neon_review_v4.py --require-ready
+  ph_dm0gehovr89g\skills\envs\default\Scripts\python.exe _tools/eval/pack_neon_review_v4.py --require-ready
   ```
 - 将 `D:\rsi_rt_v4\neon_review_bundle\neon_review_packet_v4.md` 喂给 NEON 最高档，仅在程序硬门禁、Carbon `PASS` 与 NEON `APPROVE_FOR_HUMAN_MERGE` 三方完全一致时，由人工拍板合入 `main`。

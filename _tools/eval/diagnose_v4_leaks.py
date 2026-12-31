@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-EVAL_ROOT = Path(r"D:\腾讯AI\skills\_tools\eval")
+EVAL_ROOT = Path(__file__).resolve().parent
 SUITES_V4 = EVAL_ROOT / "suites_v4"
 
 LEAK_PATTERNS = [

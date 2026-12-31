@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def main() -> int:
-    eval_root = Path(r"D:\腾讯AI\skills\_tools\eval")
+    eval_root = Path(__file__).resolve().parent
     seeds_path = eval_root / "swap_seeds_v4.json"
     rt_dir = Path(r"D:\rsi_rt_v4")
     ledger_dir = rt_dir / "ledger"

@@ -1,6 +1,6 @@
 # PR 审计摘要：`feat/rsi-7pt-v4`
 
-- **远端仓库**：`git@github.com:luotiandong799-coder/AI-Skills.git`
+- **远端仓库**：`git@github.com:ph_43twiejaemwh/AI-Skills.git`
 - **隔离分支**：`feat/rsi-7pt-v4`（`main` 未被直接改动）
 - **当前签字状态**：**`REJECT`（`mode: "offline_audit"`）** — Step 1–5 离线工程与真盲区题库整改已全部通过四大门禁，**但在线 `d4-2` / `d2-2` / `d3-1` 实测尚未执行，禁止合入 `main` 或宣称 `ADOPT_V2` / 7 分毕业**。
 
