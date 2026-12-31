@@ -1,7 +1,7 @@
 ---
 name: cangjie-skill
 description: 按 RIA-TV++ 流水线把书籍、长视频字幕、播客、课程或访谈蒸馏为一组原子化可执行技能包。适用：拆书/把长课程视频做成 skill。不适用：简单内容摘要、书评或单一经典决策研判（转 distill-cat）。
-version: 2.5.4
+version: 2.5.5
 display_name: 仓颉Skill
 display_name_en: Cangjie Skill Factory
 description_zh: 将书籍、长视频、播客或课程蒸馏为一组可执行技能。适用于拆书、蒸馏、把XX做成skill等场景，通过RIA阅读法提取框架、原则、思维模型和方法论，生成原子化可复用的Agent技能。
@@ -90,6 +90,8 @@ books/<book-slug>/
 ## 执行流程 (严格按顺序)
 
 **断点续跑**: 开始前先检查 `books/<slug>/PIPELINE_STATE.md` 是否存在。存在则读取并从记录的阶段续跑,不要从头重来。每完成一个阶段,更新该文件。
+
+**开工自检**: 进阶段 0 前先跑 `python3 scripts/cangjie.py doctor`(退出码 0=PASS 才开工;缺 PyYAML 或 schemas/ 三件即 FAIL,先补齐再动笔;tiktoken 只是可选告警);改包后用 `scripts/assets_selftest.py` 回归(doctor + 正文点名的 schemas/templates 在位 + eval-suite 契约可喂 CLI)。
 
 ### 阶段 0 — 整书理解
 
