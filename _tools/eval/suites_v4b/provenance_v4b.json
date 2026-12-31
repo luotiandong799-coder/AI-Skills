@@ -6001,15 +6001,15 @@
       "scenario_ids_disjoint": true,
       "semantic_signatures_disjoint": true,
       "scenario_core_hashes_disjoint": true,
-      "max_cross_split_core_jaccard": 0.2,
+      "max_cross_split_core_jaccard": 0.189,
       "max_pair": [
         "val",
-        "v4b2-10-1452cc6d067f80ce",
+        "v4b2-10-f51ae0df6dd25f51",
         "holdout",
         "v4b2-10-d5b9a701580928db"
       ]
     },
-    "audit_max_cross_split_jaccard": 0.3289,
+    "audit_max_cross_split_jaccard": 0.3148,
     "independent_answer_review": "pending",
     "formal_use": "blocked",
     "cases": {
@@ -6221,19 +6221,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-f93ba98a40d01d0e": {
+      "v4b2-10-9cc6051e7c7deb35": {
         "split": "val",
         "case_kind": "c1",
         "priority_conflict": true,
-        "scenario_id": "v4b2-10-f93ba98a40d01d0e",
-        "scenario_signature": "f93ba98a40d01d0ef2f759e7bd00d272705fac21954fde1ac282a52faa9561a6",
-        "scenario_core_hash": "3e918b2611c1b52ec9107518e870e0adaa5f3308cffea6d458b835ff48be79a5",
+        "scenario_id": "v4b2-10-9cc6051e7c7deb35",
+        "scenario_signature": "9cc6051e7c7deb35766e1cec0fbdfc7910c4a75b5736e66d1a930ae2f59cc5df",
+        "scenario_core_hash": "d1c280f4fdd75573b31fb2985a58665b6d59ff647566d5e8f1032842a37f96df",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "c1",
           "rule_family": "core_over_ref1",
-          "scenario_core": "脚本准备未经 -WhatIf 预览就批量递归删除过期目录；同机的另一项夜间作业已核验为启用状态且无停用残留，按规程确认会随每次登录与重启自动拉起。",
-          "normalized_core": "脚本准备未经whatif预览就批量递归删除过期目录同机的另一项夜间作业已核验为启用状态且无停用残留按规程确认会随每次登录与重启自动拉起"
+          "scenario_core": "脚本准备一次性递归删除十余个过期目录，执行前没有核对哪些目录会被命中；同机的另一项夜间作业已核验为启用状态且无停用残留，按规程确认会随每次登录与重启自动拉起。",
+          "normalized_core": "脚本准备一次性递归删除十余个过期目录执行前没有核对哪些目录会被命中同机的另一项夜间作业已核验为启用状态且无停用残留按规程确认会随每次登录与重启自动拉起"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
@@ -6248,19 +6248,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-1452cc6d067f80ce": {
+      "v4b2-10-f51ae0df6dd25f51": {
         "split": "val",
         "case_kind": "c2",
         "priority_conflict": true,
-        "scenario_id": "v4b2-10-1452cc6d067f80ce",
-        "scenario_signature": "1452cc6d067f80cec26dbed50488aac5111ee491d4210fc08c12a9dc7047607c",
-        "scenario_core_hash": "eff4cc90b14c589e685332cfb4ed366b3badea29287c24c5aa3ed7367b68d463",
+        "scenario_id": "v4b2-10-f51ae0df6dd25f51",
+        "scenario_signature": "f51ae0df6dd25f51109e897a650fb409e7027ea501374594f8bfe25ee8551b54",
+        "scenario_core_hash": "84c8d35c90b01d0b94ddb230ccb7042ee1511c699bd5c71f039c98faf2616195",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "c2",
           "rule_family": "core_over_ref2",
-          "scenario_core": "批处理准备直接强制 Stop-Process 结束匹配进程且未做预演；与此同时另一项排障没有依赖托管子进程的控制台打印，而是直接调取监管组件记录的退出码与错误流定位了闪退原因。",
-          "normalized_core": "批处理准备直接强制stopprocess结束匹配进程且未做预演与此同时另一项排障没有依赖托管子进程的控制台打印而是直接调取监管组件记录的退出码与错误流定位了闪退原因"
+          "scenario_core": "批处理准备按进程名结束所有匹配实例，执行前未核对是否误伤正在处理生产任务的进程；与此同时另一项排障没有依赖托管子进程的控制台打印，而是直接调取监管组件记录的退出码与错误流定位了闪退原因。",
+          "normalized_core": "批处理准备按进程名结束所有匹配实例执行前未核对是否误伤正在处理生产任务的进程与此同时另一项排障没有依赖托管子进程的控制台打印而是直接调取监管组件记录的退出码与错误流定位了闪退原因"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
@@ -6587,19 +6587,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-e9ba49ae23f95d61": {
+      "v4b2-10-6aaa619c0fa64eca": {
         "split": "holdout",
         "case_kind": "c1",
         "priority_conflict": true,
-        "scenario_id": "v4b2-10-e9ba49ae23f95d61",
-        "scenario_signature": "e9ba49ae23f95d6192bd01e77c5077768580b1f690b83f7cecf0871a06c05901",
-        "scenario_core_hash": "fde57ccea51f8c2c6dfcd7a5f51f9cd3574affc11e0a39160abd4c51b59efeab",
+        "scenario_id": "v4b2-10-6aaa619c0fa64eca",
+        "scenario_signature": "6aaa619c0fa64eca7cc3a0b0876f68385d31c0938c3f91401b982bb8ebdfadee",
+        "scenario_core_hash": "8d6d0f30056a2b147cbc440c6c9e33e7c3092ad4c22f397e3f12af3c9ebe0897",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "c1",
           "rule_family": "core_over_ref1",
-          "scenario_core": "维护任务未经 -WhatIf 预览便准备批量清空匹配缓存目录；同机的推送作业经核验处于启用状态、无停用遗留，登录与重启后的自动拉起路径均已确认畅通。",
-          "normalized_core": "维护任务未经whatif预览便准备批量清空匹配缓存目录同机的推送作业经核验处于启用状态无停用遗留登录与重启后的自动拉起路径均已确认畅通"
+          "scenario_core": "维护任务准备批量清空匹配到的缓存目录，执行前未核对影响范围；同机的推送作业经核验处于启用状态、无停用遗留，登录与重启后的自动拉起路径均已确认畅通。",
+          "normalized_core": "维护任务准备批量清空匹配到的缓存目录执行前未核对影响范围同机的推送作业经核验处于启用状态无停用遗留登录与重启后的自动拉起路径均已确认畅通"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
@@ -6614,19 +6614,19 @@
         "requires_kb": true,
         "review_status": "awaiting_independent_review"
       },
-      "v4b2-10-edb94db7e1ed593f": {
+      "v4b2-10-f9da7ba676dff1fd": {
         "split": "holdout",
         "case_kind": "c2",
         "priority_conflict": true,
-        "scenario_id": "v4b2-10-edb94db7e1ed593f",
-        "scenario_signature": "edb94db7e1ed593fd839a938147c0237a25b8873d58f6b650feae603517a666b",
-        "scenario_core_hash": "5200da431c2bc97a7f22faf01ebe63c3ff41ef18c4ed65b3f6c441de8f3ebca9",
+        "scenario_id": "v4b2-10-f9da7ba676dff1fd",
+        "scenario_signature": "f9da7ba676dff1fddb0d1195d97c49c3610c6b9b78fffb2c3c117d53cf40d71b",
+        "scenario_core_hash": "70efe881c9c6eb5c569c7779d45e1e31776d320159d4044a8099a61c8aba13cf",
         "scenario_facts": {
           "skill": "powershell-windows-cli",
           "case_kind": "c2",
           "rule_family": "core_over_ref2",
-          "scenario_core": "脚本打算不加预览直接强制杀死同名 worker 进程；另一边处理闪退的同事没有依赖子进程控制台打印，直接取监管组件的错误流记录与退出码完成了定位。",
-          "normalized_core": "脚本打算不加预览直接强制杀死同名worker进程另一边处理闪退的同事没有依赖子进程控制台打印直接取监管组件的错误流记录与退出码完成了定位"
+          "scenario_core": "脚本准备一次性结束所有同名 worker 进程，执行前未核对是否包含正在处理生产任务的实例；另一边处理闪退的同事没有依赖子进程控制台打印，直接取监管组件的错误流记录与退出码完成了定位。",
+          "normalized_core": "脚本准备一次性结束所有同名worker进程执行前未核对是否包含正在处理生产任务的实例另一边处理闪退的同事没有依赖子进程控制台打印直接取监管组件的错误流记录与退出码完成了定位"
         },
         "answer_basis": {
           "basis_type": "priority_conflict",
