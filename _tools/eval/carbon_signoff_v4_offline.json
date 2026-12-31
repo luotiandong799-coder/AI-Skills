@@ -144,8 +144,8 @@
     },
     {
       "path": "_tools/eval/suites_v4/integrity_v4.json",
-      "expected_sha256": "dc2349bda054e9b0155d40ce4f071a3e3f28d53aadd59897093bb1076dbe4cf7",
-      "actual_sha256": "dc2349bda054e9b0155d40ce4f071a3e3f28d53aadd59897093bb1076dbe4cf7",
+      "expected_sha256": "89c69dd3a8e8e1476b449e92764e4131418cd7715582ab9920c1f7d6434b2e66",
+      "actual_sha256": "89c69dd3a8e8e1476b449e92764e4131418cd7715582ab9920c1f7d6434b2e66",
       "matched": true
     }
   ],
@@ -161,7 +161,7 @@
     {
       "code": "OFFLINE_PRELOCK_AS_LIVE",
       "severity": "BLOCKER",
-      "detail": "Offline engineering complete (Step 1-5 passed), but d4-2 live holdout calibration, d2-2 live 3-skill graduation, and d3-1 16-seed live L3 swap still await online model endpoint execution."
+      "detail": "Offline engineering complete (real_v4b v2 passed 5/5 rework gates with 0 violations), but real_v4b independent answer review is still 0/480 pending, and d4-2 live holdout calibration, d2-2 live 3-skill graduation, and d3-1 16-seed live L3 swap still await online model endpoint execution."
     }
   ],
   "blocking_items": [
@@ -169,5 +169,5 @@
     "d2-2",
     "d3-1"
   ],
-  "signed_at": "2026-12-31T05:01:41+01:00"
+  "signed_at": "2026-12-31T10:42:00+01:00"
 }

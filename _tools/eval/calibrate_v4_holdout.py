@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Online holdout baseline calibrator for RSI v4 (d4-2).
+"""Online holdout baseline calibrator for RSI v4b mainline (d4-2).
 
-Runs holdout-only baseline evaluation across real_v4_* suites, selects >=16 suites
-strictly within [0.30, 0.60] pass_rate with failures >= 6 and errors == 0, and
-populates the shared baseline cache directory (bc/<sanitized_seed_id>) for zero-cost
-reuse in subsequent V1/V2 swap runs.
+Runs holdout-only baseline evaluation across real_v4b_* suites (after 480/480
+independent review passes), selects >=16 suites strictly within [0.30, 0.60]
+pass_rate with failures >= 6 and errors == 0, and populates the shared baseline
+cache directory (bc/<sanitized_seed_id>) for zero-cost reuse in subsequent V1/V2
+swap runs.
 """
 
 from __future__ import annotations
@@ -164,10 +165,10 @@ def calibrate_holdout(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Calibrate real_v4_* holdout baselines (d4-2).")
+    parser = argparse.ArgumentParser(description="Calibrate real_v4b_* holdout baselines (d4-2).")
     parser.add_argument("--repo-root", default=str(REPO_ROOT))
-    parser.add_argument("--seeds-in", default=str(EVAL_DIR / "swap_seeds_v4.json"))
-    parser.add_argument("--out", default=r"D:\rsi_rt_v4\live\swap_seeds_v4_live.json")
+    parser.add_argument("--seeds-in", default=str(EVAL_DIR / "swap_seeds_v4b.json"))
+    parser.add_argument("--out", default=r"D:\rsi_rt_v4\live\swap_seeds_v4b_live.json")
     parser.add_argument("--baseline-cache-dir", default=r"D:\rsi_rt_v4\live\bc")
     parser.add_argument("--model", default=swap_runner.DEFAULT_MODEL)
     parser.add_argument("--workers", type=int, default=4)
