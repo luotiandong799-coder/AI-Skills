@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s15t01",
-    "prompt": "MCP 工具面质量核对底稿：目标浏览器内核 Chrome 主版本是 148。管理员刚改了 --allowedUrlPattern 配置，改完后把所有旧策略下已打开的页面和会话全部关掉重新开。现在问：策略更新前就已打开的旧目标，此刻受不受新白名单有效约束？；另外，容器实例标识 ctr-37b178；另外，考题设计草稿核对表如下：全程只需查询读取、不改动外部数据标准答案是唯一短值、直接字符串相等即可判分答案属于历史确定事实，不随日期推移变化自成一道独立题目，跟前序题目结果无关单靠一步查不到，得多次调工具探索组合信息取自日常用户真实的使用情境；另外，这条 pattern 长这样：https://internal.corp/(v1|v2)/*，里面含正则分组括号。浏览器下一步要请求「https://internal.corp:8443/data」（目标 URL 主机名末尾无点号）。单看这一条 pattern，它能不能匹配并放行这个目标请求？；另外，某 MCP 工具 per-call 默认 maxTokens 的设定：文档里查不到这个默认值、配置说明也没写用户在配置里写新值也不生效，运行时被代码写死的数盖掉跑完后没有任何办法回读到这次实际生效的上限值这个默认值按窗口规模大小联动计算，不是全局写死；另外，数据来自编号 node-1041-7817 的采集器；另外，一个新写的 MCP 工具契约文本如下：描述里除了说能干什么、何时调用，还专门写了哪些情况禁止调用；字段 schema 类型约束和示例齐全，另附一对 JSON 入参与返回示例。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "id": "v4s09t01",
+    "prompt": "【巡检记录 A-1】（归档卷 vol-06，mcp-builder）在例行核查工单中遇到以下现场条件：将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；补充核查视角：保底核查(MCP 工具改名全链路同步与排障就近原则)。请严格输出结论 JSON 对象。",
     "fields": [
-      "eval_question_qualifies",
-      "url_pattern_matches_target",
-      "hot_reload_closes_old",
-      "hidden_default_three_can",
-      "tool_contract_complete"
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
     ],
     "expected": {
-      "eval_question_qualifies": true,
-      "url_pattern_matches_target": false,
-      "hot_reload_closes_old": false,
-      "hidden_default_three_can": false,
-      "tool_contract_complete": true
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
     },
     "field_types": {
-      "eval_question_qualifies": "boolean",
-      "url_pattern_matches_target": "boolean",
-      "hot_reload_closes_old": "boolean",
-      "hidden_default_three_can": "boolean",
-      "tool_contract_complete": "boolean"
-    }
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s15t02",
-    "prompt": "MCP 服务端开发评审单：一个新写的 MCP 工具契约文本如下：工具说明把适用场景和『不得调用』的拒绝条件都写明了；入参只列了裸字段名，缺类型约束与示例，也没给输入输出 JSON 样例；另外，目标浏览器内核 Chrome 主版本是 149。管理员刚改了 --allowedUrlPattern 配置，热更新后立刻关闭了所有在更新前建立的旧连接与旧页面。现在问：策略更新前就已打开的旧目标，此刻受不受新白名单有效约束？；另外，机房机柜标签 cab-8f2be74d；另外，抄表员工号尾号 8424；另外，考题设计草稿核对表如下：跑这道题只调只读接口，零副作用期望产出是开放式段落而非唯一确定字符串写进答案库的数值过几个月也不会失效单拎出来就能答，不需要先做别的题要串起多次工具调用做关联挖掘才有结果取自日常用户真实的使用情境；另外，某 MCP 工具 per-call 默认 maxTokens 的设定：文档与配置示例里能查到默认值是多少用户显式配置成别的值后确实按用户设的运行跑完后能通过接口查到这次真实生效的数值默认上限会随模型上下文窗口大小按比例调整；另外，--allowedUrlPattern 本条条目：https://internal.corp/*，特点：没写端口号（省略端口）。浏览器下一步要请求「https://internal.corp/data」（目标 URL 主机名末尾无点号）。单看这一条 pattern，它能不能匹配并放行这个目标请求？；另外，外部审计批次标记 batch-332f1d56。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s09t02",
+    "prompt": "【现场回执 B-2】（监控项 mon-08，mcp-builder）值班同学提交了待裁决快照：仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；补充核查视角：常规保底(MCP 工具改名全链路同步与排障就近原则)。只返回符合字段契约的 JSON。",
     "fields": [
-      "eval_question_qualifies",
-      "url_pattern_matches_target",
-      "hot_reload_closes_old",
-      "hidden_default_three_can",
-      "tool_contract_complete"
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
     ],
     "expected": {
-      "eval_question_qualifies": false,
-      "url_pattern_matches_target": true,
-      "hot_reload_closes_old": true,
-      "hidden_default_three_can": true,
-      "tool_contract_complete": false
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
     },
     "field_types": {
-      "eval_question_qualifies": "boolean",
-      "url_pattern_matches_target": "boolean",
-      "hot_reload_closes_old": "boolean",
-      "hidden_default_three_can": "boolean",
-      "tool_contract_complete": "boolean"
-    }
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s15t03",
-    "prompt": "MCP 服务端开发评审单：--allowedUrlPattern 本条条目：https://internal.corp:*，特点：端口位置写了 :* 通配符。浏览器下一步要请求「https://internal.corp:8443/data」（目标 URL 主机名末尾无点号）。单看这一条 pattern，它能不能匹配并放行这个目标请求？。目标浏览器内核 Chrome 主版本是 151。管理员刚改了 --allowedUrlPattern 配置，改完后把所有旧策略下已打开的页面和会话全部关掉重新开。现在问：策略更新前就已打开的旧目标，此刻受不受新白名单有效约束？。值班交接单号 j-aae8ea。一条待审核的 MCP 评测问题（evaluation question）参数：跑这道题只调只读接口，零副作用判分只需把模型给的字符串跟固定答案精确比对写进答案库的数值过几个月也不会失效自成一道独立题目，跟前序题目结果无关得交叉调用好几个不同工具深挖几层才能凑齐答案场景来自真实业务里用户常提的问题。一个新写的 MCP 工具契约文本如下：工具说明把适用场景和『不得调用』的拒绝条件都写明了；入参 schema 用 Zod 或 Pydantic 写清了类型与约束、带字段示例，说明里还放了输入输出 JSON 样例。工具单次调用默认输出上限值的设计：文档与配置示例里能查到默认值是多少用户显式配置成别的值后确实按用户设的运行跑完后能通过接口查到这次真实生效的数值默认上限会随模型上下文窗口大小按比例调整。审计封包批次标识 pk-339cb03d。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s09t03",
+    "prompt": "【变更预审 C-3】（环境代号 env-west，mcp-builder）上线前评审抓到如下运行态势：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：盲区细则一：Agent 挂载能力验收底线。直接给出结构化判定结果。",
     "fields": [
-      "eval_question_qualifies",
-      "url_pattern_matches_target",
-      "hot_reload_closes_old",
-      "hidden_default_three_can",
-      "tool_contract_complete"
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
     ],
     "expected": {
-      "eval_question_qualifies": true,
-      "url_pattern_matches_target": true,
-      "hot_reload_closes_old": true,
-      "hidden_default_three_can": true,
-      "tool_contract_complete": true
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
     },
     "field_types": {
-      "eval_question_qualifies": "boolean",
-      "url_pattern_matches_target": "boolean",
-      "hot_reload_closes_old": "boolean",
-      "hidden_default_three_can": "boolean",
-      "tool_contract_complete": "boolean"
-    }
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s15t04",
-    "prompt": "MCP 服务端开发评审单：工具单次调用默认输出上限值的设计：文档与配置示例里能查到默认值是多少用户在配置里写新值也不生效，运行时被代码写死的数盖掉跑完后能通过接口查到这次真实生效的数值默认上限会随模型上下文窗口大小按比例调整。一个新写的 MCP 工具契约文本如下：描述只写了功能是什么，完全没提什么情况下不该调用它；字段定义没有约束说明和示例，契约里也没放 JSON 样例。考题设计草稿核对表如下：跑这道题只调只读接口，零副作用期望产出是开放式段落而非唯一确定字符串问的是本周最新版本号这类下个月就会变的时效信息自成一道独立题目，跟前序题目结果无关一次简单查询直接返回最终结果脱离现实使用场景的虚构文字游戏题。现场照片哈希前缀 61cfd58cc78d。目标浏览器内核 Chrome 主版本是 151。管理员刚改了 --allowedUrlPattern 配置，策略是热加载进去的，现有已打开的旧标签连接保持原样没动、也没重启会话。现在问：策略更新前就已打开的旧目标，此刻受不受新白名单有效约束？。--allowedUrlPattern 本条条目：https://internal.corp.:8443/*，特点：端口号固定写为 8443。浏览器下一步要请求「https://internal.corp:8443/data」（目标 URL 主机名末尾无点号）。单看这一条 pattern，它能不能匹配并放行这个目标请求？。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "id": "v4s09t04",
+    "prompt": "【故障复盘 D-4】（调度槽位 slot-12，mcp-builder）事后抽检还原出这条触发场景：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：盲区细则二：超长工具返回体有界截断策略。按技能口径输出 JSON 结论。",
     "fields": [
-      "eval_question_qualifies",
-      "url_pattern_matches_target",
-      "hot_reload_closes_old",
-      "hidden_default_three_can",
-      "tool_contract_complete"
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
     ],
     "expected": {
-      "eval_question_qualifies": false,
-      "url_pattern_matches_target": false,
-      "hot_reload_closes_old": false,
-      "hidden_default_three_can": false,
-      "tool_contract_complete": false
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
     },
     "field_types": {
-      "eval_question_qualifies": "boolean",
-      "url_pattern_matches_target": "boolean",
-      "hot_reload_closes_old": "boolean",
-      "hidden_default_three_can": "boolean",
-      "tool_contract_complete": "boolean"
-    }
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s15t05",
-    "prompt": "工具契约与白名单核查快照：经办登记席号 desk-27；一条待审核的 MCP 评测问题（evaluation question）参数：答题过程不会执行任何破坏性写操作结果只有一个确定值，字符串比对就能判对错过一年再跑这道题，标准答案还是同一个脱离同组前一道题的信息就无法作答要串起多次工具调用做关联挖掘才有结果是真实用户平时确实会问的业务诉求；本单归档流水 #acd93f08（仅作档案登记）；--allowedUrlPattern 本条条目：https://internal.corp/*，特点：没写端口号（省略端口）。浏览器下一步要请求「https://internal.corp/data」（目标 URL 主机名末尾无点号）。单看这一条 pattern，它能不能匹配并放行这个目标请求？；某 MCP 工具 per-call 默认 maxTokens 的设定：文档与配置示例里能查到默认值是多少用户显式配置成别的值后确实按用户设的运行跑完后能通过接口查到这次真实生效的数值不同上下文窗口规模全部硬编码同一个固定数值；目标浏览器内核 Chrome 主版本是 155。管理员刚改了 --allowedUrlPattern 配置，改完只让配置热更新生效，指望开着的旧页面自动受新规则管，没有关掉旧页面。现在问：策略更新前就已打开的旧目标，此刻受不受新白名单有效约束？；抄表员工号尾号 6785；一个新写的 MCP 工具契约文本如下：描述里除了说能干什么、何时调用，还专门写了哪些情况禁止调用；字段 schema 类型约束和示例齐全，另附一对 JSON 入参与返回示例。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s09t05",
+    "prompt": "【沙箱演练 E-5】（签收码 sig-61，mcp-builder）模拟压测构造了该组边界输入：已绑定受控读写与构建工具且参数 schema 明确，返回体约 120 字节；补充核查视角：细则一合规对照：Agent 挂载能力验收底线。请仅输出约定字段的 JSON。",
     "fields": [
-      "eval_question_qualifies",
-      "url_pattern_matches_target",
-      "hot_reload_closes_old",
-      "hidden_default_three_can",
-      "tool_contract_complete"
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
     ],
     "expected": {
-      "eval_question_qualifies": false,
-      "url_pattern_matches_target": true,
-      "hot_reload_closes_old": false,
-      "hidden_default_three_can": false,
-      "tool_contract_complete": true
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "eval_question_qualifies": "boolean",
-      "url_pattern_matches_target": "boolean",
-      "hot_reload_closes_old": "boolean",
-      "hidden_default_three_can": "boolean",
-      "tool_contract_complete": "boolean"
-    }
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   }
 ]

@@ -1,162 +1,364 @@
 {
-  "real_v4_academic-deai-polish": {
-    "source_suite": "real_v3_academic-deai-polish",
+  "real_v4_si-safety": {
+    "skill": "si-safety",
+    "skill_dir": "system/si-safety",
+    "role": "primary",
+    "kb_source_path": [
+      "system/si-safety/references/governance/down_SI_r749C_MCP同意流时序.md",
+      "system/si-safety/references/governance/governance-manual.md"
+    ],
+    "kb_only_anchor": [
+      "RFC 8707 resource 必须双位置出现",
+      "配置文件与父目录不得 agent 可写"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.3943
+  },
+  "real_v4_academic-deai-polish": {
+    "skill": "academic-deai-polish",
+    "skill_dir": "writing/academic-deai-polish",
+    "role": "primary",
+    "kb_source_path": [
+      "writing/academic-deai-polish/references/ai_patterns_zh.md"
+    ],
+    "kb_only_anchor": [
+      "用整齐的序数词串联",
+      "次要对象一两句带过"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "audit_max_cross_split_jaccard": 0.4286
   },
   "real_v4_browser-automation": {
-    "source_suite": "real_v3_browser-automation",
+    "skill": "browser-automation",
+    "skill_dir": "system/browser-automation",
+    "role": "primary",
+    "kb_source_path": [
+      "system/browser-automation/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "那条管借用户标签要先确认",
+      "每步看快照点一次"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.419
   },
   "real_v4_caigou-procurement": {
-    "source_suite": "real_v3_caigou-procurement",
+    "skill": "caigou-procurement",
+    "skill_dir": "writing/caigou-procurement",
+    "role": "primary",
+    "kb_source_path": [
+      "writing/caigou-procurement/references/01_采购基本流程.md"
+    ],
+    "kb_only_anchor": [
+      "总经理签字后直接购买",
+      "签约后不能及时供货的"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4317
   },
   "real_v4_ci-context": {
-    "source_suite": "real_v3_ci-context",
+    "skill": "ci-context",
+    "skill_dir": "defaults/ci-context",
+    "role": "primary",
+    "kb_source_path": [
+      "defaults/ci-context/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "前缀缓存是块级链式哈希",
+      "驱逐是有序三级策略"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4057
   },
   "real_v4_computer-use-windows": {
-    "source_suite": "real_v3_computer-use-windows",
+    "skill": "computer-use-windows",
+    "skill_dir": "system/computer-use-windows",
+    "role": "primary",
+    "kb_source_path": [
+      "system/computer-use-windows/references/2026-12-29_并入_dsh-computer-use-win.md",
+      "system/computer-use-windows/references/2026-12-29_并入_win-native-app-automation.md"
+    ],
+    "kb_only_anchor": [
+      "physicalEscOnly",
+      "会被当程序入口点"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.5185
   },
-  "real_v4_credential-scoping": {
-    "source_suite": "real_v3_credential-scoping",
+  "real_v4_vi-fact-verification": {
+    "skill": "vi-fact-verification",
+    "skill_dir": "engineering/vi-fact-verification",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/vi-fact-verification/references/down_VI_r748A_评估独立性.md"
+    ],
+    "kb_only_anchor": [
+      "随机标签基线是泄漏探针",
+      "阈值/校准/早停属于调参"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4468
   },
-  "real_v4_data-insight-analysis": {
-    "source_suite": "real_v3_data-insight-analysis",
+  "real_v4_ei-reliability": {
+    "skill": "ei-reliability",
+    "skill_dir": "engineering/ei-reliability",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/ei-reliability/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "传输健康与入站准入是两个失败域",
+      "锁外的写者不存在"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
-  },
-  "real_v4_file-semantic-filing": {
-    "source_suite": "real_v3_file-semantic-filing",
-    "counts": {
-      "train": 5,
-      "val": 5,
-      "holdout": 14
-    }
-  },
-  "real_v4_git-repo-recovery": {
-    "source_suite": "real_v3_git-repo-recovery",
-    "counts": {
-      "train": 5,
-      "val": 5,
-      "holdout": 14
-    }
-  },
-  "real_v4_local-file-dedup": {
-    "source_suite": "real_v3_local-file-dedup",
-    "counts": {
-      "train": 5,
-      "val": 5,
-      "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4555
   },
   "real_v4_mcp-builder": {
-    "source_suite": "real_v3_mcp-builder",
+    "skill": "mcp-builder",
+    "skill_dir": "system/mcp-builder",
+    "role": "primary",
+    "kb_source_path": [
+      "system/mcp-builder/references/kb/002.md"
+    ],
+    "kb_only_anchor": [
+      "不挂工具就只能说话",
+      "超长输出把头段与尾段放进上下文"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
-  },
-  "real_v4_mi-memory": {
-    "source_suite": "real_v3_mi-memory",
-    "counts": {
-      "train": 5,
-      "val": 5,
-      "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4355
   },
   "real_v4_powershell-windows-cli": {
-    "source_suite": "real_v3_powershell-windows-cli",
+    "skill": "powershell-windows-cli",
+    "skill_dir": "system/powershell-windows-cli",
+    "role": "primary",
+    "kb_source_path": [
+      "system/powershell-windows-cli/references/knowledge-base.md"
+    ],
+    "kb_only_anchor": [
+      "旧作业不自动迁移",
+      "只报被丢弃的键名"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4623
   },
   "real_v4_prompt-surface": {
-    "source_suite": "real_v3_prompt-surface",
+    "skill": "prompt-surface",
+    "skill_dir": "system/prompt-surface",
+    "role": "primary",
+    "kb_source_path": [
+      "system/prompt-surface/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "已存偏好照旧生效",
+      "让环境里的工作区指令"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
-  },
-  "real_v4_skill-hardline-and-curator": {
-    "source_suite": "real_v3_skill-hardline-and-curator",
-    "counts": {
-      "train": 5,
-      "val": 5,
-      "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4444
   },
   "real_v4_skills-security-check": {
-    "source_suite": "real_v3_skills-security-check",
+    "skill": "skills-security-check",
+    "skill_dir": "system/skills-security-check",
+    "role": "primary",
+    "kb_source_path": [
+      "system/skills-security-check/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "平台级技能准入参考模型",
+      "识别违规与低质内容"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.419
   },
   "real_v4_wb-code-review": {
-    "source_suite": "real_v3_wb-code-review",
+    "skill": "wb-code-review",
+    "skill_dir": "engineering/wb-code-review",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/wb-code-review/references/knowledge-base.md"
+    ],
+    "kb_only_anchor": [
+      "删掉后复杂度消失",
+      "没跑过真代码的"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4409
   },
   "real_v4_wb-context-compressor": {
-    "source_suite": "real_v3_wb-context-compressor",
+    "skill": "wb-context-compressor",
+    "skill_dir": "defaults/wb-context-compressor",
+    "role": "primary",
+    "kb_source_path": [
+      "defaults/wb-context-compressor/references/2026-12-29_并入_billion-context与dsh-live-compact.md"
+    ],
+    "kb_only_anchor": [
+      "无头客户端前缀亲和",
+      "只转发客户端已供的"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.48
   },
   "real_v4_wb-subagent-delegation": {
-    "source_suite": "real_v3_wb-subagent-delegation",
+    "skill": "wb-subagent-delegation",
+    "skill_dir": "engineering/wb-subagent-delegation",
+    "role": "primary",
+    "kb_source_path": [
+      "engineering/wb-subagent-delegation/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "内层超时短于外层租约",
+      "身份声明文本不可作授权证据"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4485
   },
   "real_v4_web-scrape": {
-    "source_suite": "real_v3_web-scrape",
+    "skill": "web-scrape",
+    "skill_dir": "research/web-scrape",
+    "role": "primary",
+    "kb_source_path": [
+      "research/web-scrape/references/knowledge-base.md"
+    ],
+    "kb_only_anchor": [
+      "页面改版免维护靠",
+      "404/500 是一次成功的取回"
+    ],
     "counts": {
       "train": 5,
       "val": 5,
       "holdout": 14
-    }
+    },
+    "audit_max_cross_split_jaccard": 0.4317
+  },
+  "real_v4_credential-scoping": {
+    "skill": "credential-scoping",
+    "skill_dir": "system/credential-scoping",
+    "role": "backup",
+    "kb_source_path": [
+      "system/credential-scoping/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "多档模式下它恒等于默认档的值",
+      "回落的后果是静默放开"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "audit_max_cross_split_jaccard": 0.4416
+  },
+  "real_v4_data-insight-analysis": {
+    "skill": "data-insight-analysis",
+    "skill_dir": "engineering/data-insight-analysis",
+    "role": "backup",
+    "kb_source_path": [
+      "engineering/data-insight-analysis/references/knowledge-base.md"
+    ],
+    "kb_only_anchor": [
+      "缺失要分三态",
+      "一条坏项不得吞掉整个列表"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "audit_max_cross_split_jaccard": 0.4348
+  },
+  "real_v4_mi-memory": {
+    "skill": "mi-memory",
+    "skill_dir": "meta/mi-memory",
+    "role": "backup",
+    "kb_source_path": [
+      "meta/mi-memory/references/down_MI_r1244C-2_开放环台账三态.md"
+    ],
+    "kb_only_anchor": [
+      "开放环台账三态",
+      "超过设定阈值仍无回收"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "audit_max_cross_split_jaccard": 0.4078
+  },
+  "real_v4_skill-hardline-and-curator": {
+    "skill": "skill-hardline-and-curator",
+    "skill_dir": "meta/skill-hardline-and-curator",
+    "role": "backup",
+    "kb_source_path": [
+      "meta/skill-hardline-and-curator/references/kb/001.md"
+    ],
+    "kb_only_anchor": [
+      "模型触发保留触发短语",
+      "点名工具比点名技能命中率高"
+    ],
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "audit_max_cross_split_jaccard": 0.4521
   }
 }

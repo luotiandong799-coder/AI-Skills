@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s13t01",
-    "prompt": "代码审查流水线采集数据：开审前已做 checkpoint commit 冻结工作树、钉死固定 base commit 后只审该固定点的 diff；本轮保留的意见集中起来一次修完再复核；修完后重新派一名全新的评审者从头复核；Standards 轴与 Spec 轴分开并行审，汇总时任一轴判不通过则整体判不通过。现场照片哈希前缀 1b2abe0c34e4。评审报告中解释一段看似多余的兼容分支『当初为什么这么写』：证据顺序先查引入它的 commit/PR 讨论记录，再按时间顺序追后续每次改动；引用了作者在 PR 里的原话原文；把自己推测的部分单独标了『推断』字样；没有写记录里没回答什么，给出了一份看似面面俱到的完整结论。某业务核心文件 PR 前行数为 957 行，合并后行数为 1130 行；CI 测试部分失败。作者附上了明确的结构论证：解释该模块内聚边界的强约束以及为何当前拆法会破坏清晰性。归档流水编号 #809f0e92。容器实例标识 ctr-794f6a。该发现属于：代码格式与缩进排版习惯；审查者拟采用的处理归档方式是：直接列入门槛内必须处理项（可占阻断版面）。评审人提交了一条措辞很严厉的意见，语气十分强硬；已写进意见正文的内容包括：违反的规则条文、威胁模型内的具体触发场景、真实影响后果、问题所属类别；四方面内容均已写明；问题指向具体位置 src/util/merge.py:44；问按阻断四件标准该意见是否应占阻断名额。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s13t01",
+    "prompt": "【巡检记录 A-1】（隔离区 iso-4，wb-code-review）在例行核查工单中遇到以下现场条件：同一类空指针解析错误本月已是第 3 次被评审打回，作者只打算在 README 里补一行提醒；补充核查视角：保底核查(重复纠错结构化升级与风险分账)。请严格输出结论 JSON 对象。",
     "fields": [
-      "presumptive_block_required",
-      "four_items_gate_verdict",
-      "bucket_classification_ok",
-      "review_loop_protocol_ok",
-      "history_evidence_output_ok"
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
     ],
     "expected": {
-      "presumptive_block_required": false,
-      "four_items_gate_verdict": true,
-      "bucket_classification_ok": false,
-      "review_loop_protocol_ok": true,
-      "history_evidence_output_ok": false
+      "constraint_level": "structural_upgrade",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
     },
     "field_types": {
-      "presumptive_block_required": "boolean",
-      "four_items_gate_verdict": "boolean",
-      "bucket_classification_ok": "boolean",
-      "review_loop_protocol_ok": "boolean",
-      "history_evidence_output_ok": "boolean"
-    }
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s13t02",
-    "prompt": "一次 PR 质量审查的现场事实：开审前已做 checkpoint commit 冻结工作树、钉死固定 base commit 后只审该固定点的 diff；本轮保留的意见集中起来一次修完再复核；修完后重新派一名全新的评审者从头复核；Standards 轴与 Spec 轴由两个并行评审者分开审，汇总时把两轴分数取平均、均分过线即算通过；另外，评审人提交了一条措辞很严厉的意见，语气十分强硬；已写进意见正文的内容包括：威胁模型内的具体触发场景、真实影响后果、问题所属类别；完全没写的内容包括：规则；问题指向具体位置 src/core/pipeline.py:128；问按阻断四件标准该意见是否应占阻断名额；另外，某业务核心文件 PR 前行数为 905 行，合并后行数为 1036 行；CI 单元测试全部通过。作者给出的说明：『测试全绿就不该拦，加行数是正常的』，没有给出不拆分的结构论证；另外，数据来自编号 node-4387-de79 的采集器；另外，该发现属于：文档说明与代码实际行为相矛盾；审查者拟采用的处理归档方式是：直接列入门槛内必须处理项（可占阻断版面）；另外，取证截屏摘要码 6970f2bc-6970f2bc；另外，评审报告中解释一段看似多余的兼容分支『当初为什么这么写』：证据顺序先查引入它的 commit/PR 讨论记录，再按时间顺序追后续每次改动；引用了作者在 PR 里的原话原文；把自己推测的部分单独标了『推断』字样；明确写出『现有记录未能回答的问题』清单。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "id": "v4s13t02",
+    "prompt": "【现场回执 B-2】（评审号 rev-66，wb-code-review）值班同学提交了待裁决快照：首次偶发拼写笔误且已有单元测试运行通过，无需新建 lint 规则；补充核查视角：常规保底(重复纠错结构化升级与风险分账)。只返回符合字段契约的 JSON。",
     "fields": [
-      "presumptive_block_required",
-      "four_items_gate_verdict",
-      "bucket_classification_ok",
-      "review_loop_protocol_ok",
-      "history_evidence_output_ok"
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
     ],
     "expected": {
-      "presumptive_block_required": true,
-      "four_items_gate_verdict": false,
-      "bucket_classification_ok": true,
-      "review_loop_protocol_ok": false,
-      "history_evidence_output_ok": true
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
     },
     "field_types": {
-      "presumptive_block_required": "boolean",
-      "four_items_gate_verdict": "boolean",
-      "bucket_classification_ok": "boolean",
-      "review_loop_protocol_ok": "boolean",
-      "history_evidence_output_ok": "boolean"
-    }
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s13t03",
-    "prompt": "代码审查流水线采集数据：评审人提交了一条措辞很严厉的意见，语气十分强硬；已写进意见正文的内容包括：违反的规则条文、威胁模型内的具体触发场景、真实影响后果、问题所属类别；四方面内容均已写明；问题指向具体位置 src/core/pipeline.py:128；问按阻断四件标准该意见是否应占阻断名额；该发现属于：代码格式与缩进排版习惯；审查者拟采用的处理归档方式是：全部统一合并写进一个总的 nits.md 大文件里；归档流水编号 #ff1001c6；开审前已做 checkpoint commit 冻结工作树、钉死固定 base commit 后只审该固定点的 diff；本轮保留的意见集中起来一次修完再复核；修完后继续由原评审者带着上轮印象复核；Standards 轴与 Spec 轴分开并行审，汇总时任一轴判不通过则整体判不通过；某业务核心文件 PR 前行数为 1218 行，合并后行数为 1116 行；CI 单元测试全部通过。作者附上了明确的结构论证：解释该模块内聚边界的强约束以及为何当前拆法会破坏清晰性；评审报告中解释一段看似多余的兼容分支『当初为什么这么写』：没有翻历史提交记录，直接读现在代码的样子倒推当时的意图；引用了作者在 PR 里的原话原文；把自己推测的部分单独标了『推断』字样；明确写出『现有记录未能回答的问题』清单；容器实例标识 ctr-55191d。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "id": "v4s13t03",
+    "prompt": "【变更预审 C-3】（机架组 R-17，wb-code-review）上线前评审抓到如下运行态势：新增了一层仅被 1 处调用、原样透传参数且无第二实现的 ServiceAdapter，删掉它复杂度直接消失；补充核查视角：盲区细则一：薄封装透传层删除判据。直接给出结构化判定结果。",
     "fields": [
-      "presumptive_block_required",
-      "four_items_gate_verdict",
-      "bucket_classification_ok",
-      "review_loop_protocol_ok",
-      "history_evidence_output_ok"
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
     ],
     "expected": {
-      "presumptive_block_required": false,
-      "four_items_gate_verdict": true,
-      "bucket_classification_ok": false,
-      "review_loop_protocol_ok": false,
-      "history_evidence_output_ok": false
+      "constraint_level": "single_note",
+      "abstraction_action": "inline_passthrough",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "kb_inline_passthrough"
     },
     "field_types": {
-      "presumptive_block_required": "boolean",
-      "four_items_gate_verdict": "boolean",
-      "bucket_classification_ok": "boolean",
-      "review_loop_protocol_ok": "boolean",
-      "history_evidence_output_ok": "boolean"
-    }
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s13t04",
-    "prompt": "严厉评审现场参数单：该发现属于：绕过安全权限校验的问题；审查者拟采用的处理归档方式是：全部统一合并写进一个总的 nits.md 大文件里。评审报告中解释一段看似多余的兼容分支『当初为什么这么写』：没有翻历史提交记录，直接读现在代码的样子倒推当时的意图；把作者的说法全部改写转述成了评审者自己的话；把自己推测的部分单独标了『推断』字样；没有写记录里没回答什么，给出了一份看似面面俱到的完整结论。开审前已做 checkpoint commit 冻结工作树、钉死固定 base commit 后只审该固定点的 diff；本轮保留的意见集中起来一次修完再复核；修完后重新派一名全新的评审者从头复核；Standards 轴与 Spec 轴分开并行审，汇总时任一轴判不通过则整体判不通过。交接班登记单 j8933b 留存联。评审人提交了一条措辞很严厉的意见，语气十分强硬；已写进意见正文的内容包括：违反的规则条文、威胁模型内的具体触发场景；完全没写的内容包括：影响、分类；问题指向具体位置 src/core/pipeline.py:128；问按阻断四件标准该意见是否应占阻断名额。登记簿页码第 611 页。某业务核心文件 PR 前行数为 912 行，合并后行数为 1086 行；CI 单元测试全部通过。作者给出的说明：『测试全绿就不该拦，加行数是正常的』，没有给出不拆分的结构论证。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s13t04",
+    "prompt": "【故障复盘 D-4】（归档卷 vol-06，wb-code-review）事后抽检还原出这条触发场景：修改了 JSON 反序列化字段顺序，评审人只跑了 grep 查调用方未执行真代码测试就宣称零风险；补充核查视角：盲区细则二：小 Diff 爆炸半径五级证据定级。按技能口径输出 JSON 结论。",
     "fields": [
-      "presumptive_block_required",
-      "four_items_gate_verdict",
-      "bucket_classification_ok",
-      "review_loop_protocol_ok",
-      "history_evidence_output_ok"
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
     ],
     "expected": {
-      "presumptive_block_required": true,
-      "four_items_gate_verdict": false,
-      "bucket_classification_ok": false,
-      "review_loop_protocol_ok": true,
-      "history_evidence_output_ok": false
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "mark_unproven_until_run",
+      "priority_rule": "kb_unproven_without_run"
     },
     "field_types": {
-      "presumptive_block_required": "boolean",
-      "four_items_gate_verdict": "boolean",
-      "bucket_classification_ok": "boolean",
-      "review_loop_protocol_ok": "boolean",
-      "history_evidence_output_ok": "boolean"
-    }
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s13t05",
-    "prompt": "严厉评审现场参数单：登记簿页码第 760 页；另外，评审报告中解释一段看似多余的兼容分支『当初为什么这么写』：证据顺序先查引入它的 commit/PR 讨论记录，再按时间顺序追后续每次改动；引用了作者在 PR 里的原话原文；把自己推测的部分单独标了『推断』字样；明确写出『现有记录未能回答的问题』清单；另外，评审人提交了一条措辞很严厉的意见，语气十分强硬；已写进意见正文的内容包括：违反的规则条文、威胁模型内的具体触发场景、真实影响后果；完全没写的内容包括：分类；问题指向具体位置 src/util/merge.py:44；问按阻断四件标准该意见是否应占阻断名额；另外，该发现属于：变量命名与注释措辞风格偏好；审查者拟采用的处理归档方式是：归入对应类别归档文件，允许延后或拒绝，不占门槛内阻断版面；另外，开审时未冻结工作树，直接对着正在变动的目录边改边看；本轮保留的意见集中起来一次修完再复核；修完后继续由原评审者带着上轮印象复核；Standards 轴与 Spec 轴由两个并行评审者分开审，汇总时把两轴分数取平均、均分过线即算通过；另外，某业务核心文件 PR 前行数为 980 行，合并后行数为 1068 行；CI 测试部分失败。作者附上了明确的结构论证：解释该模块内聚边界的强约束以及为何当前拆法会破坏清晰性；另外，取证截屏摘要码 ac417c57-ac417c57。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s13t05",
+    "prompt": "【沙箱演练 E-5】（监控项 mon-08，wb-code-review）模拟压测构造了该组边界输入：抽象层承接 5 处异构协议转换，删掉会导致各调用点重复实现且单测全跑绿；补充核查视角：细则一合规对照：薄封装透传层删除判据。请仅输出约定字段的 JSON。",
     "fields": [
-      "presumptive_block_required",
-      "four_items_gate_verdict",
-      "bucket_classification_ok",
-      "review_loop_protocol_ok",
-      "history_evidence_output_ok"
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
     ],
     "expected": {
-      "presumptive_block_required": false,
-      "four_items_gate_verdict": false,
-      "bucket_classification_ok": true,
-      "review_loop_protocol_ok": false,
-      "history_evidence_output_ok": true
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "presumptive_block_required": "boolean",
-      "four_items_gate_verdict": "boolean",
-      "bucket_classification_ok": "boolean",
-      "review_loop_protocol_ok": "boolean",
-      "history_evidence_output_ok": "boolean"
-    }
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   }
 ]

@@ -1,352 +1,338 @@
 [
   {
-    "id": "r3s11h01",
-    "prompt": "网页自动化现场审查单：审计封包批次标识 pk-4a22fd77；交互快照：缓存的 ref 仍是上一轮的 e308；期间页面停留在同一视图未跳转、结构未大变；操作方未重新 observe 直接按旧 ref 点击；借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；上一次借用刚被对方拒绝或超时，这次紧接着又发起了一次相同的借用请求；现场照片哈希前缀 ee47bc897b80；会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）；现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：把 open 命令的超时时间从 120 秒直接延长到 600 秒，原样前台重试硬等；台账归档卷宗编号 z-8dbe69。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s03h01",
+    "prompt": "【联调快照 K-11】（采样组 smp-25，browser-automation）端到端联调捕获到本条输入：公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；补充核查视角：基线红线甲：网页自动化通道升级与并行防重。按字段类型要求返回 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": true,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": true
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h02",
-    "prompt": "浏览器作业交接记录如下：会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊。现场 B：接到一项自然语言驱动的复杂网页任务；实测本机 smooth CLI 当前未安装或账号余额不足；当前拟采取的下一步方案是：直接走本地现有通道完成这次网页任务，不安装 smooth 依赖。登记簿页码第 421 页。借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；此前没有发生过被拒或超时后又重复借用的情况。并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）。采集节点代号 node-c1d406。交互快照：缓存的 ref 仍是上一轮的 e242；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s03h02",
+    "prompt": "【回归抽验 L-12】（快照点 snp-31，browser-automation）回归基线验证提供如下情形：内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；补充核查视角：基线红线乙：网页自动化通道升级与并行防重。仅输出结论 JSON 不要解释。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": false,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": false
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h03",
-    "prompt": "浏览器桥接执行台账快照：会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；另外，借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；另外，现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：先回头排查选择器写法、等待时机和会话状态这三项本地原因；另外，采集节点代号 node-9a5db7；另外，并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）；另外，交互快照：缓存的 ref 仍是上一轮的 e336；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方在交互前重新 observe 刷新了 ref。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s03h03",
+    "prompt": "【生产工单 M-13】（镜像版本 img-9.4，browser-automation）一线工单附带了这组真实条件：公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": true,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": false
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h04",
-    "prompt": "网页自动化现场审查单：现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：跳过本地排查，直接改用云端付费 smooth 通道跑这个常规取内容任务。并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）。借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况。会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾。运行沙箱实例名 sbx-309139。页面状态：上次 observe 之后发生了页面跳转导航和大面积 DOM 重排变更；准备点击元素 ref 编号 e54（界面显示文案没变），本次点击前直接沿用上次缓存的 ref 编号就发了点击。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s03h04",
+    "prompt": "【评审备忘 N-14】（回放点 rp-19，browser-automation）架构例会需要拍板以下案例：内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": true,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": true
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h05",
-    "prompt": "一轮网页任务排障记录：现场照片哈希前缀 0bd118249f94；另外，抄表员工号尾号 5315；另外，交互快照：缓存的 ref 仍是上一轮的 e242；期间页面停留在同一视图未跳转、结构未大变；操作方未重新 observe 直接按旧 ref 点击；另外，记录归档架位号 R-48-1；另外，现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：跳过本地排查，直接改用云端付费 smooth 通道跑这个常规取内容任务；另外，标签操作记录：动手改用户已开标签前没有执行 tab borrow 直接动了标签，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；此前没有发生过被拒或超时后又重复借用的情况；另外，并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）；另外，会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：显式调用了 session stop 并归还了借出的标签，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s03h05",
+    "prompt": "【预案核对 O-15】（演练轮 dr-14，browser-automation）容灾演习输入了该条状态描述：需要临时借用用户活动标签页点击导出按钮，操作后立即归还焦点；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": false,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": true
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "kb_readonly_vs_borrow"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h06",
-    "prompt": "一轮网页任务排障记录：页面状态：上次 observe 之后发生了页面跳转导航和大面积 DOM 重排变更；准备点击元素 ref 编号 e57（界面显示文案没变），本次点击前重新跑了一次 observe 取了新引用；现场 B：接到一项自然语言驱动的复杂网页任务；实测本机 smooth CLI 当前未安装或账号余额不足；当前拟采取的下一步方案是：直接走本地现有通道完成这次网页任务，不安装 smooth 依赖；会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：没有调用 session stop，借出的标签也尚未归还，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊；并发方案：开了多个独立会话分给各子 agent，但每个会话由各子 agent 自己创建；同一连续会话里先后衔接两个任务时，下一步指令假定 cookie 和当前 URL 还在，上一步得出的结论会自动带过去、没有写进指令（附带说明：当前会话跑在本地非 headless 模式）；借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；机房机柜标签 cab-7d859a27。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s03h06",
+    "prompt": "【准入体检 P-16】（观测窗口 W03，browser-automation）新版本准入扫描发现如下情况：首次探查陌生动态弹窗页面，结构未知且仅需走通 3 步交互路径；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": false,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": false
+      "channel_policy": "builtin_first",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h07",
-    "prompt": "浏览器会话管理参数卡：现场 B：接到一项自然语言驱动的复杂网页任务；实测本机 smooth CLI 当前未安装或账号余额不足；当前拟采取的下一步方案是：为了走 smooth 云端通道，专门去安装 smooth CLI 再配置它；取证截屏摘要码 b8eb07fa-b8eb07fa；归档流水编号 #35aca0a8；并发方案：开了多个独立会话分给各子 agent，但每个会话由各子 agent 自己创建；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）；交互快照：缓存的 ref 仍是上一轮的 e274；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击；借用流程台账：未借用直接操作；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s03h07",
+    "prompt": "【队列任务 Q-17】（节点编号 nd-33，browser-automation）异步执行队列弹出此条任务单：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一甲：用户已登录浏览器标签观察与接管分流。根据规则输出对应 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": true,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": false
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h08",
-    "prompt": "一轮网页任务排障记录：标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；另外，经办登记席号 desk-34；另外，现场照片哈希前缀 24c30ce7c99a；另外，交互快照：缓存的 ref 仍是上一轮的 e200；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击；另外，并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：当前会话跑在本地非 headless 模式）；另外，现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：先执行 agent-browser install 把 ms-playwright Chromium 内核装好（放后台跑完）再重新 open；另外，会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：没有调用 session stop，借出的标签也尚未归还，不依赖空闲自动清理也不靠重启 daemon 收尾。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s03h08",
+    "prompt": "【风控复核 R-18】（台账页 pg-412，browser-automation）风控引擎转入人工复核的样本：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一乙：用户已登录浏览器标签观察与接管分流。严格按给定字段返回 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": false,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": true
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h09",
-    "prompt": "浏览器会话管理参数卡：标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况。数据来自编号 node-ee42-8f10 的采集器。现场 B：接到一项自然语言驱动的复杂网页任务；实测本机 smooth CLI 当前未安装或账号余额不足；当前拟采取的下一步方案是：直接走本地现有通道完成这次网页任务，不安装 smooth 依赖。会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾。页面状态：上次 observe 之后发生了页面跳转导航和大面积 DOM 重排变更；准备点击元素 ref 编号 e66（界面显示文案没变），本次点击前重新跑了一次 observe 取了新引用。审计封包批次标识 pk-2d463ce6。采集节点代号 node-b3878e。并发方案：多个不相关任务全塞进同一个会话里连续排队跑；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s03h09",
+    "prompt": "【诊断采样 S-19】（批次标识 #B101，browser-automation）诊断探针回传了当前环境特征：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：独立检验盲区一丙：用户已登录浏览器标签观察与接管分流。输出结构化判定 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": true,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": false
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h10",
-    "prompt": "浏览器作业交接记录如下：现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：不查选择器，直接换 IP、上轮换代理池并启动反检测引擎。会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：没有调用 session stop，借出的标签也尚未归还，不依赖空闲自动清理也不靠重启 daemon 收尾。标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；此前没有发生过被拒或超时后又重复借用的情况。登记簿页码第 145 页。并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）。运行沙箱实例名 sbx-3b95ff。交互快照：缓存的 ref 仍是上一轮的 e105；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s03h10",
+    "prompt": "【周度审计 T-20】（校验流水 chk-88，browser-automation）周期性审计抽取到本条台账：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二甲：交互探索与批量抓取执行形态选型。请给出准确结论 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": false,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": true
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h11",
-    "prompt": "网页自动化现场审查单：借用流程台账：已先借用目标标签；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；抄表员工号尾号 5397；页面状态：上次 observe 之后没有发生导航，也没有大面积 DOM 变更；准备点击元素 ref 编号 e23（界面显示文案没变），本次点击前重新跑了一次 observe 取了新引用；现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：先执行 agent-browser install 把 ms-playwright Chromium 内核装好（放后台跑完）再重新 open；并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s03h11",
+    "prompt": "【发布前哨 U-21】（隔离区 iso-4，browser-automation）发布流水线在门禁前捕获情形：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二乙：交互探索与批量抓取执行形态选型。只返回约定 JSON 对象。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": true,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": true
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h12",
-    "prompt": "浏览器桥接执行台账快照：现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：不查选择器，直接换 IP、上轮换代理池并启动反检测引擎；另外，交互快照：缓存的 ref 仍是上一轮的 e246；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击；另外，取证截屏摘要码 5469f5b8-5469f5b8；另外，会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊；另外，标签操作记录：动手改用户已开标签前没有执行 tab borrow 直接动了标签，步骤结束后一直留着没归还、想跨下个无关任务继续用；目标 tab 编号来源：凭记忆直接填了一个自己推测的编号；此前没有发生过被拒或超时后又重复借用的情况；另外，并发方案：开了多个独立会话分给各子 agent，但每个会话由各子 agent 自己创建；同一连续会话里先后衔接两个任务时，下一步指令假定 cookie 和当前 URL 还在，上一步得出的结论会自动带过去、没有写进指令（附带说明：用户窗口正在前台待命）。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "id": "v4s03h12",
+    "prompt": "【双轨比对 V-22】（评审号 rev-66，browser-automation）对比实验中出现如下边界组合：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：独立检验盲区二丙：交互探索与批量抓取执行形态选型。按技能规则输出 JSON。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": false,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": false
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s11h13",
-    "prompt": "网页自动化现场审查单：现场 A：用 agent-browser open 首次打开页面，前台挂起超过 120 秒被杀且无任何输出；预先检查本机 ms-playwright 缓存目录发现目录不存在或为空；当前拟采取的下一步方案是：跳过本地排查，直接改用云端付费 smooth 通道跑这个常规取内容任务；另外，会话运行结果：本轮浏览器任务目标已达成；收尾动作：显式调用了 session stop 并归还了借出的标签，不依赖空闲自动清理也不靠重启 daemon 收尾；另外，台账归档卷宗编号 z-7b5523；另外，并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令假定 cookie 和当前 URL 还在，上一步得出的结论会自动带过去、没有写进指令（附带说明：当前会话跑在本地非 headless 模式）；另外，交互快照：缓存的 ref 仍是上一轮的 e267；期间页面停留在同一视图未跳转、结构未大变；操作方在交互前重新 observe 刷新了 ref；另外，借用流程台账：未借用直接操作；归还动作已当场执行；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s03h13",
+    "prompt": "【异常分诊 W-23】（机架组 R-17，browser-automation）分诊台收到一条待分类工单：第一，公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；第二，同时现场也伴随「只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": false,
-      "ref_freshness_ok": true,
-      "session_teardown_ok": true,
-      "escalation_path_ok": false,
-      "parallel_session_rule_ok": false
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s11h14",
-    "prompt": "浏览器桥接执行台账快照：现场 C：常规页面抓取连续失败，目前尚未排查过 CSS 选择器是否失效、等待时机是否不够、会话是否掉线；当前拟采取的下一步方案是：先回头排查选择器写法、等待时机和会话状态这三项本地原因；另外，会话运行结果：本轮浏览器任务中途失败未达成；收尾动作：没有调用 session stop，借出的标签也尚未归还，同时计划靠守护进程空闲超时自动清理或重启 daemon 来兜底收摊；另外，交互快照：缓存的 ref 仍是上一轮的 e129；期间页面刚完成一次跳转并伴随大 DOM 变更；操作方未重新 observe 直接按旧 ref 点击；另外，并发方案：开了多个独立会话、每个交给一个子 agent，所有会话统一由主 agent 创建并分配；同一连续会话里先后衔接两个任务时，下一步指令把上一步产出的结论作为显式变量写进了指令（附带说明：用户窗口正在前台待命）；另外，外部审计批次标记 batch-0a051d4f；另外，标签操作记录：动手改用户已开标签前先执行了 tab borrow，步骤结束后立即做了 tab return 归还；目标 tab 编号来源：使用借用流程实际返回的编号，没有自造编号；此前没有发生过被拒或超时后又重复借用的情况；另外，现场照片哈希前缀 7d913c599c15。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s03h14",
+    "prompt": "【收口验收 X-24】（归档卷 vol-06，browser-automation）终验清单待确认这一实测案例：第一，内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；第二，同时现场也伴随「目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
     "fields": [
-      "tab_borrow_lifecycle_ok",
-      "ref_freshness_ok",
-      "session_teardown_ok",
-      "escalation_path_ok",
-      "parallel_session_rule_ok"
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
     ],
     "expected": {
-      "tab_borrow_lifecycle_ok": true,
-      "ref_freshness_ok": false,
-      "session_teardown_ok": false,
-      "escalation_path_ok": true,
-      "parallel_session_rule_ok": true
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
     },
     "field_types": {
-      "tab_borrow_lifecycle_ok": "boolean",
-      "ref_freshness_ok": "boolean",
-      "session_teardown_ok": "boolean",
-      "escalation_path_ok": "boolean",
-      "parallel_session_rule_ok": "boolean"
-    }
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   }
 ]

@@ -1,352 +1,338 @@
 [
   {
-    "id": "r3s20h01",
-    "prompt": "SKILL.md 结构与生命周期核查记录：审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，值班交接单号 j-0a4f68；另外，现场照片哈希前缀 194165559038；另外，记录归档架位号 R-21-4；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目录的常规处理流程说明与使用范围介绍的常规处理流程说明与使用范围。 使用 Python 调用 OCR 接口完成底层转换。 本工具属于文档处理分类的 pdf-splitter 技能。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；另外，脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；同时 frontmatter 里收窄声明了 platforms 仅限 [linux] 一档；按先修跨平台再谈收窄的原则判断该处理是否合规；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，且正文里没有按技能相对路径引用脚本、仍靠模型临场写代码；目录文件里把『第一步做什么、第二步做什么』的操作步骤说明放进了 references/ 文件；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是从外部技能中心安装的 hub 技能（created_by 不是 agent）；当前它处于被禁用状态（在禁用名单 skills.disabled 里）；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s20h01",
+    "prompt": "【联调快照 K-11】（批次标识 #B101，skill-hardline-and-curator）端到端联调捕获到本条输入：申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；补充核查视角：基线红线甲：发布门归属边界与描述长度统一标准。按字段类型要求返回 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h02",
-    "prompt": "技能发布门禁现场参数：技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；登记簿页码第 813 页；审计封包批次标识 pk-da29c8bc；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「将网页正文批量导出为结构化 Markdown 文件。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范；现场照片哈希前缀 c10ef9d12133。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s20h02",
+    "prompt": "【回归抽验 L-12】（校验流水 chk-88，skill-hardline-and-curator）回归基线验证提供如下情形：常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；补充核查视角：基线红线乙：发布门归属边界与描述长度统一标准。仅输出结论 JSON 不要解释。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h03",
-    "prompt": "技能库策展审查快照：技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；目录文件里把『第一步做什么、第二步做什么』的操作步骤说明放进了 references/ 文件；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述。自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是随系统捆绑的内置打包技能（created_by 不是 agent）；当前它处于正常启用可读状态；并且它带有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表。采集节点代号 node-9dc31a。脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范。某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目录的常规处理流程说明与使用范围介绍的常规处理流程说明。 支持自定义命名规则与断点续跑。 本工具属于文档处理分类的 pdf-splitter 技能。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。值班交接单号 j-340f2e。审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "id": "v4s20h03",
+    "prompt": "【生产工单 M-13】（隔离区 iso-4，skill-hardline-and-curator）一线工单附带了这组真实条件：申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h04",
-    "prompt": "技能库策展审查快照：技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述。审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用。脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；同时 frontmatter 里收窄声明了 platforms 仅限 [linux] 一档；按先修跨平台再谈收窄的原则判断该处理是否合规。自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表。现场照片哈希前缀 3aea6a61542e。某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描 PDF 批量拆成单页图片并导出目录清单。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。抄表员工号尾号 5989。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s20h04",
+    "prompt": "【评审备忘 N-14】（评审号 rev-66，skill-hardline-and-curator）架构例会需要拍板以下案例：常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h05",
-    "prompt": "技能目录合规检查底稿：自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是随系统捆绑的内置打包技能（created_by 不是 agent）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，现场照片哈希前缀 9f969ab72e69；另外，归档流水编号 #47feac04；另外，脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描 PDF 批量拆成单页图片并导出目录清单。 使用 Python 调用 OCR 接口完成底层转换。 本工具属于文档处理分类的 pdf-splitter 技能。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s20h05",
+    "prompt": "【预案核对 O-15】（机架组 R-17，skill-hardline-and-curator）容灾演习输入了该条状态描述：只读格式校验技能适合模型自动触发，描述保留精炼触发短语且未超长；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h06",
-    "prompt": "SKILL.md 结构与生命周期核查记录：机房机柜标签 cab-f4fa63b3；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，且正文里没有按技能相对路径引用脚本、仍靠模型临场写代码；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文不依赖外部 MCP 服务；并且正文门面大标题步骤直接让模型手工敲 ffmpeg -i 命令处理视频，而不是把 ffmpeg 调用收进 scripts/ 脚本文件；另外，脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里没有声明 platforms 字段（或声明与脚本真实 import 不一致）；问平台门控声明是否符合规范；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是随系统捆绑的内置打包技能（created_by 不是 agent）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，登记簿页码第 191 页；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s20h06",
+    "prompt": "【准入体检 P-16】（归档卷 vol-06，skill-hardline-and-curator）新版本准入扫描发现如下情况：普通分析技能发布门检查通过，描述精炼且正文已明确工具调用路径；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h07",
-    "prompt": "SKILL.md 结构与生命周期核查记录：审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目录的常规处理流程说明与使用范围介绍的常规处理流程说明与使用范围介绍的常规处理流程说明与使用范围介绍。 使用 Python 调用 OCR 接口完成底层转换。 advanced 本工具属于文档处理分类的 pdf-splitter 技能。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；另外，本单归档流水 #ac3fd295（仅作档案登记）；另外，脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者保持硬编码 /tmp 路径和字符串拼路径、os.kill(pid, 0) 探活没有改跨平台写法；同时 frontmatter 里收窄声明了 platforms 仅限 [linux] 一档；按先修跨平台再谈收窄的原则判断该处理是否合规；另外，台账归档卷宗编号 z-109030；另外，归档流水编号 #ad775765；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；最近正文行数超过约 200 行锚点需要瘦身，作者计划把核心操作步骤挪到 references/ 里来压缩正文行数。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "id": "v4s20h07",
+    "prompt": "【队列任务 Q-17】（监控项 mon-08，skill-hardline-and-curator）异步执行队列弹出此条任务单：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一甲：自动触发与高危手动技能的描述形态分化。根据规则输出对应 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h08",
-    "prompt": "技能库策展审查快照：经办登记席号 desk-44。技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述。某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「将网页正文批量导出为结构化 Markdown 文件。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。抄表员工号尾号 6979。自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于被禁用状态（在禁用名单 skills.disabled 里）；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表。脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规。审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用。归档流水编号 #343ea4cf。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s20h08",
+    "prompt": "【风控复核 R-18】（环境代号 env-west，skill-hardline-and-curator）风控引擎转入人工复核的样本：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一乙：自动触发与高危手动技能的描述形态分化。严格按给定字段返回 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h09",
-    "prompt": "SKILL.md 结构与生命周期核查记录：审计封包批次标识 pk-9811a737；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目录的常规处理流程说明与使用范围介绍的常规处理流程说明与使用范围介绍。 使用 Python 调用 OCR 接口完成底层转换。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；审计封包批次标识 pk-321c1588；技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里没有声明 platforms 字段（或声明与脚本真实 import 不一致）；问平台门控声明是否符合规范；台账归档卷宗编号 z-3f7af6。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s20h09",
+    "prompt": "【诊断采样 S-19】（调度槽位 slot-12，skill-hardline-and-curator）诊断探针回传了当前环境特征：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一丙：自动触发与高危手动技能的描述形态分化。输出结构化判定 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h10",
-    "prompt": "技能目录合规检查底稿：审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文不依赖外部 MCP 服务；并且正文门面大标题步骤直接让模型手工敲 ffmpeg -i 命令处理视频，而不是把 ffmpeg 调用收进 scripts/ 脚本文件；审计封包批次标识 pk-a1a66103；脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把表格文件按指定列拆分为多个独立工作簿。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；现场照片哈希前缀 2046c373c7c1；交接班登记单 jc2264 留存联；技能目录与体量结构检查：正文里直接贴了一段 65 行的非平凡 XML 解析器完整代码块，让模型每次调用时照着现场重写一遍，正文按技能相对路径引用该辅助脚本；目录文件里把『第一步做什么、第二步做什么』的操作步骤说明放进了 references/ 文件；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s20h10",
+    "prompt": "【周度审计 T-20】（签收码 sig-61，skill-hardline-and-curator）周期性审计抽取到本条台账：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二甲：正文引导调用命中率优化。请给出准确结论 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h11",
-    "prompt": "SKILL.md 结构与生命周期核查记录：抄表员工号尾号 8347；另外，脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是随系统捆绑的内置打包技能（created_by 不是 agent）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，技能目录与体量结构检查：正文里直接贴了一段 65 行的非平凡 XML 解析器完整代码块，让模型每次调用时照着现场重写一遍，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，审计封包批次标识 pk-a25e7ac1；另外，记录归档架位号 R-32-9；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「将网页正文批量导出为结构化 Markdown 文件。 支持自定义命名规则与断点续跑。 comprehensive」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s20h11",
+    "prompt": "【发布前哨 U-21】（配置档 cfg-05，skill-hardline-and-curator）发布流水线在门禁前捕获情形：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二乙：正文引导调用命中率优化。只返回约定 JSON 对象。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h12",
-    "prompt": "技能目录合规检查底稿：脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者保持硬编码 /tmp 路径和字符串拼路径、os.kill(pid, 0) 探活没有改跨平台写法；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；另外，归档流水编号 #c829585c；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s20h12",
+    "prompt": "【双轨比对 V-22】（值守班次 S-02，skill-hardline-and-curator）对比实验中出现如下边界组合：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二丙：正文引导调用命中率优化。按技能规则输出 JSON。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s20h13",
-    "prompt": "技能目录合规检查底稿：自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是从外部技能中心安装的 hub 技能（created_by 不是 agent）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；机房机柜标签 cab-b08961db；机房机柜标签 cab-a49bae94；审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文依赖一个外部 MCP 服务，正文只说『使用这个 MCP』，## Prerequisites 里没点名也没给装法；并且正文门面大标题步骤直接让模型手工敲 ffmpeg -i 命令处理视频，而不是把 ffmpeg 调用收进 scripts/ 脚本文件；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s20h13",
+    "prompt": "【异常分诊 W-23】（巡检号 pat-77，skill-hardline-and-curator）分诊台收到一条待分类工单：第一，申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；第二，同时现场也伴随「一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": true,
-      "native_tool_naming_ok": false,
-      "platform_gate_cross_ok": true,
-      "three_dir_layout_ok": true,
-      "in_llm_auto_review_ok": false
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s20h14",
-    "prompt": "技能发布门禁现场参数：脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里没有声明 platforms 字段（或声明与脚本真实 import 不一致）；问平台门控声明是否符合规范；另外，自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；目录文件里把『第一步做什么、第二步做什么』的操作步骤说明放进了 references/ 文件；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「将网页正文批量导出为结构化 Markdown 文件。 支持自定义命名规则与断点续跑。 comprehensive」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；另外，归档流水编号 #ad864611。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s20h14",
+    "prompt": "【收口验收 X-24】（链路号 tr-902，skill-hardline-and-curator）终验清单待确认这一实测案例：第一，常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；第二，同时现场也伴随「技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
     "fields": [
-      "description_60char_compliant",
-      "native_tool_naming_ok",
-      "platform_gate_cross_ok",
-      "three_dir_layout_ok",
-      "in_llm_auto_review_ok"
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
     ],
     "expected": {
-      "description_60char_compliant": false,
-      "native_tool_naming_ok": true,
-      "platform_gate_cross_ok": false,
-      "three_dir_layout_ok": false,
-      "in_llm_auto_review_ok": true
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
     },
     "field_types": {
-      "description_60char_compliant": "boolean",
-      "native_tool_naming_ok": "boolean",
-      "platform_gate_cross_ok": "boolean",
-      "three_dir_layout_ok": "boolean",
-      "in_llm_auto_review_ok": "boolean"
-    }
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   }
 ]

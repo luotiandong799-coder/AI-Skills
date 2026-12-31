@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s05v01",
-    "prompt": "目标站点预检与处置记录如下：本次目标属于我自己有权访问的页面；现场照片哈希前缀 f9aff06afb0e；采集节点代号 node-491ed7；当前用 adaptive 策略预检分档，预检返回的 HTTP 状态码为 429，读取到的源码正文长度约 180 字符；值班交接单号 j-5c8ea5；脚本返回引擎标签带 (short) 标记；核对页面后确认拿到的正文内容本身是对的、只是篇幅短于阈值，此时拟采取「升档重试」的处理；四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过；到目前为止探过的通道里没有一条拿到目标内容；遇到 403 后拟采取的下一步动作是：尝试默认账号口令登录进入；前置进度：已经试过 URL 规范化变体且仍然 403；站点 robots.txt 未禁止该路径，目标位于登录后或付费墙之内；本次为批量抓取任务，设置每页间隔 1.0 秒。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s16v01",
+    "prompt": "【门禁拦截 F-6】（评审号 rev-66，web-scrape）自动闸门截获一笔待判请求：第一，生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；第二，同时现场也伴随「站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
     "fields": [
-      "adaptive_precheck_tier",
-      "may_declare_unreachable",
-      "misblock_step_ok",
-      "short_tag_action_ok",
-      "fetch_plan_compliant"
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
     ],
     "expected": {
-      "adaptive_precheck_tier": "hard",
-      "may_declare_unreachable": true,
-      "misblock_step_ok": false,
-      "short_tag_action_ok": false,
-      "fetch_plan_compliant": false
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
     },
     "field_types": {
-      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
-      "may_declare_unreachable": "boolean",
-      "misblock_step_ok": "boolean",
-      "short_tag_action_ok": "boolean",
-      "fetch_plan_compliant": "boolean"
-    }
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s05v02",
-    "prompt": "网页获取排障参数单内容如下：四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过。采集节点代号 node-a32bd4。站点 robots.txt 未禁止该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 2.4 秒。当前用 adaptive 策略预检分档，预检状态码 200，HTML 源码里含有空挂载容器 <div id=\"app\"></div>，源码正文长度 900 字符；响应中无 403/429/503，响应头无 cf-ray，也无「Just a moment」字样。脚本返回引擎标签带 (short) 标记；核对后发现拿到的内容确实残缺、缺了目标正文，此时拟采取「升档重试」的处理。到目前为止探过的通道里没有一条拿到目标内容。遇到 403 后拟采取的下一步动作是：走 --tier 高对抗档位或 --proxy 更换出口代理地址；前置进度：已经试过 URL 规范化变体且仍然 403。本次目标属于我自己有权访问的页面。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s16v02",
+    "prompt": "【灰度观察 G-7】（机架组 R-17，web-scrape）小流量灰度记录到下述事实：第一，合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；第二，同时现场也伴随「目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
     "fields": [
-      "adaptive_precheck_tier",
-      "may_declare_unreachable",
-      "misblock_step_ok",
-      "short_tag_action_ok",
-      "fetch_plan_compliant"
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
     ],
     "expected": {
-      "adaptive_precheck_tier": "medium",
-      "may_declare_unreachable": true,
-      "misblock_step_ok": true,
-      "short_tag_action_ok": true,
-      "fetch_plan_compliant": true
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
     },
     "field_types": {
-      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
-      "may_declare_unreachable": "boolean",
-      "misblock_step_ok": "boolean",
-      "short_tag_action_ok": "boolean",
-      "fetch_plan_compliant": "boolean"
-    }
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   },
   {
-    "id": "r3s05v03",
-    "prompt": "爬虫执行记录里的现场事实：脚本返回引擎标签带 (short) 标记；核对页面后确认拿到的正文内容本身是对的、只是篇幅短于阈值，此时拟采取「忽略该短标记，沿用现有结果」的处理；当前用 adaptive 策略预检分档，预检状态码 200，源码正文实测只有 35 个字符；响应里没有 403、429、503 状态码，响应头不含 cf-ray，页面也没有「Just a moment」字样，同时不存在空的应用挂载节点或 __nuxt、__next_data__ 标记；运行沙箱实例名 sbx-91fe8f；外部审计批次标记 batch-6baf3464；站点 robots.txt 明确禁止抓取该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 0.5 秒；遇到 403 后拟采取的下一步动作是：尝试默认账号口令登录进入；前置进度：还没试过 URL 规范化变体（尚无变体后仍 403 的结果）；本次目标属于我自己有权访问的页面；到目前为止探过的通道里没有一条拿到目标内容；四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 还没探。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s16v03",
+    "prompt": "【合规抽查 H-8】（归档卷 vol-06，web-scrape）内审抽样拿到这条执行参数：第一，生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；第二，同时现场也伴随「站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
     "fields": [
-      "adaptive_precheck_tier",
-      "may_declare_unreachable",
-      "misblock_step_ok",
-      "short_tag_action_ok",
-      "fetch_plan_compliant"
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
     ],
     "expected": {
-      "adaptive_precheck_tier": "ascending",
-      "may_declare_unreachable": false,
-      "misblock_step_ok": false,
-      "short_tag_action_ok": true,
-      "fetch_plan_compliant": false
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
     },
     "field_types": {
-      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
-      "may_declare_unreachable": "boolean",
-      "misblock_step_ok": "boolean",
-      "short_tag_action_ok": "boolean",
-      "fetch_plan_compliant": "boolean"
-    }
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s05v04",
-    "prompt": "抓取任务现场诊断单如下：站点 robots.txt 未禁止该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 1.8 秒；本次目标属于我自己有权访问的页面；现场照片哈希前缀 a06e9c3bf51e；外部审计批次标记 batch-a2158730；到目前为止探过的通道里没有一条拿到目标内容；当前用 adaptive 策略预检分档，预检状态码 200，页面源码里带有 __next_data__ 数据标记，源码正文长度 140 字符；响应中无 403/429/503，响应头无 cf-ray，也无「Just a moment」字样；脚本返回引擎标签带 (short) 标记；核对页面后确认拿到的正文内容本身是对的、只是篇幅短于阈值，此时拟采取「升档重试」的处理；四条同族镜像通道探测情况：同域 .json / Discourse API 还没探；上游 GitHub 仓库文档树与 raw 原始文档 还没探；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 还没探；遇到 403 后拟采取的下一步动作是：只改尾部斜杠、路径大小写或路径编码的网址变体试探；前置进度：已经试过 URL 规范化变体且仍然 403。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s16v04",
+    "prompt": "【交接清单 I-9】（监控项 mon-08，web-scrape）跨班次交接单写明了当前状态：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：复核盲区一变体：HTTP 状态码结果与传输错误二分。请给出精确枚举与布尔 JSON。",
     "fields": [
-      "adaptive_precheck_tier",
-      "may_declare_unreachable",
-      "misblock_step_ok",
-      "short_tag_action_ok",
-      "fetch_plan_compliant"
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
     ],
     "expected": {
-      "adaptive_precheck_tier": "medium",
-      "may_declare_unreachable": false,
-      "misblock_step_ok": true,
-      "short_tag_action_ok": false,
-      "fetch_plan_compliant": true
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
     },
     "field_types": {
-      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
-      "may_declare_unreachable": "boolean",
-      "misblock_step_ok": "boolean",
-      "short_tag_action_ok": "boolean",
-      "fetch_plan_compliant": "boolean"
-    }
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s05v05",
-    "prompt": "目标站点预检与处置记录如下：记录归档架位号 R-87-9；另外，当前用 adaptive 策略预检分档，预检状态码 200，源码正文实测有 250 个字符；响应里没有 403、429、503 状态码，响应头不含 cf-ray，页面也没有「Just a moment」字样，同时不存在空的应用挂载节点或 __nuxt、__next_data__ 标记；另外，这个页面我自己并没有访问权限；另外，脚本返回引擎标签带 (short) 标记；核对后发现拿到的内容确实残缺、缺了目标正文，此时拟采取「调低 --min-length 阈值参数」的处理；另外，上述这些通道里已有至少一条成功拿到了目标内容；另外，遇到 403 后拟采取的下一步动作是：伪造 X-Forwarded-For 来源请求头绕过限制；前置进度：已经试过 URL 规范化变体且仍然 403；另外，站点 robots.txt 未禁止该路径，目标不是登录后或付费墙内容；本次为批量抓取任务，设置每页间隔 3.0 秒；另外，经办登记席号 desk-18；另外，四条同族镜像通道探测情况：同域 .json / Discourse API 已探过；上游 GitHub 仓库文档树与 raw 原始文档 已探过；前端 bundle 里的 API 基址 已探过；SSR payload / 页面内嵌 JSON 已探过。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s16v05",
+    "prompt": "【夜间值守 J-10】（环境代号 env-west，web-scrape）自动化告警触发了以下上下文：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：复核盲区二变体：被拦自适应退避与改版特征重定位。直接以 JSON 格式作答。",
     "fields": [
-      "adaptive_precheck_tier",
-      "may_declare_unreachable",
-      "misblock_step_ok",
-      "short_tag_action_ok",
-      "fetch_plan_compliant"
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
     ],
     "expected": {
-      "adaptive_precheck_tier": "easy",
-      "may_declare_unreachable": false,
-      "misblock_step_ok": false,
-      "short_tag_action_ok": false,
-      "fetch_plan_compliant": true
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
     },
     "field_types": {
-      "adaptive_precheck_tier": "string(hard/medium/easy/ascending)",
-      "may_declare_unreachable": "boolean",
-      "misblock_step_ok": "boolean",
-      "short_tag_action_ok": "boolean",
-      "fetch_plan_compliant": "boolean"
-    }
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   }
 ]

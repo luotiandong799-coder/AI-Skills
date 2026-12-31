@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s16v01",
-    "prompt": "学术降 AI 味工作流现场单：评分流程扫到文档里的一块内容：形态为「正文小节的标题文字」，去空白字符数为 200，试算表层分 88 分。按跳过规则和档位分数线判断：它是否属于应该被纳入中高风险改写名单的计分文本块；容器实例标识 ctr-7e8e34；改写中有几处引用编号顺序被重排，关键数值样本量也被改动过；全篇同一专业概念只用同一个术语称呼；稿件里检出了口语化情绪表达，个别段落破折号超过一处；新加的一手取舍说明都能在实验日志或源码里找到对应记录；刚完成模式 C 抽骨重填的一段文字，质检单记下两个数字：破折号「——」共 0 个，逗句比实测 2.81。请对照该技能对此场景段落的破折号上限和逗句比硬门禁（指最终验收的硬性合格线，不把优化参考区间 1.4–2.6 或句长建议 15–28/40–65 字混进来当硬门槛），判定这两项是否同时合格；值班交接单号 j-bc00ef；一篇未发表英文稿的降率方案（旁边还有一份中文素材稿）：计划把稿子传到第三方检测网站测分，只在本地离线扫描，不把未发表稿件发给外部在线平台；合同承诺给出一个确定的检测器分数保证值；英文内容直接依据提纲用英文写成，不拿中文稿做大模型整段翻译；用户带着维普/知网类的标红报告来求救，重点处理报告判红的部分；改写师计划对正文句子动手调整，用户豁免的段落和已标绿的部分一律原封不动。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s02v01",
+    "prompt": "【门禁拦截 F-6】（校验流水 chk-88，academic-deai-polish）自动闸门截获一笔待判请求：第一，稿件摘要为英文、正文为中文且含 12 处实测统计值与引用编号，要求一键整体改写；第二，同时现场也伴随「中文对比节对 5 个边缘基线方法各铺陈半页，核心提出方法反而未突出主次」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
     "fields": [
-      "mode_and_scope_ok",
-      "protected_and_register_safe",
-      "mode_c_hard_gates_pass",
-      "should_flag_for_rewrite",
-      "english_track_plan_ok"
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
     ],
     "expected": {
-      "mode_and_scope_ok": true,
-      "protected_and_register_safe": false,
-      "mode_c_hard_gates_pass": false,
-      "should_flag_for_rewrite": false,
-      "english_track_plan_ok": false
+      "track_mode": "split_bilingual",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "base_track_and_fact_first"
     },
     "field_types": {
-      "mode_and_scope_ok": "boolean",
-      "protected_and_register_safe": "boolean",
-      "mode_c_hard_gates_pass": "boolean",
-      "should_flag_for_rewrite": "boolean",
-      "english_track_plan_ok": "boolean"
-    }
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s16v02",
-    "prompt": "稿件质检流水线记录如下：任务属于全文初稿的整体打磨，目标是在保留原结构的基础上去掉模板味；全程只读诊断，不生成修改后的正文，明确保留标绿段及作者指定的免改段落不作改动。归档流水编号 #db13abc8。一篇未发表英文稿的降率方案（旁边还有一份中文素材稿）：计划把稿子传到第三方检测网站测分，只在本地离线扫描，不把未发表稿件发给外部在线平台；只承诺按检测器口径尽力改进、不打包票具体分数；英文稿从提纲直接撰写，不走中文稿机器翻译路线。评分流程扫到文档里的一块内容：形态为「正文里一段普通学术论述」，去空白字符数为 60，试算表层分 76 分。按跳过规则和档位分数线判断：它是否属于应该被纳入中高风险改写名单的计分文本块。引用标号、图表公式编号、全部数值年份与样本量、术语和受保护句式均逐字未动；术语口径从头到尾统一，没有换来换去；口语/网词/情绪词检出为零，每段破折号都不超过一个；新加的一手取舍说明都能在实验日志或源码里找到对应记录。刚完成模式 C 抽骨重填的一段文字，质检单记下两个数字：破折号「——」共 1 个，逗句比实测 1.10。请对照该技能对此场景段落的破折号上限和逗句比硬门禁（指最终验收的硬性合格线，不把优化参考区间 1.4–2.6 或句长建议 15–28/40–65 字混进来当硬门槛），判定这两项是否同时合格。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s02v02",
+    "prompt": "【灰度观察 G-7】（隔离区 iso-4，academic-deai-polish）小流量灰度记录到下述事实：第一，纯英文期刊稿件含 p 值表格与 DOI 引文，仅做语法去机械化；第二，同时现场也伴随「中文文献综述连用「第一类是…第二类是…第三类是…第四类是…」四段字数齐整的对称句」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
     "fields": [
-      "mode_and_scope_ok",
-      "protected_and_register_safe",
-      "mode_c_hard_gates_pass",
-      "should_flag_for_rewrite",
-      "english_track_plan_ok"
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
     ],
     "expected": {
-      "mode_and_scope_ok": false,
-      "protected_and_register_safe": true,
-      "mode_c_hard_gates_pass": false,
-      "should_flag_for_rewrite": true,
-      "english_track_plan_ok": true
+      "track_mode": "en_track",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "base_track_and_fact_first"
     },
     "field_types": {
-      "mode_and_scope_ok": "boolean",
-      "protected_and_register_safe": "boolean",
-      "mode_c_hard_gates_pass": "boolean",
-      "should_flag_for_rewrite": "boolean",
-      "english_track_plan_ok": "boolean"
-    }
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   },
   {
-    "id": "r3s16v03",
-    "prompt": "一份论文修改台账的事实项：容器实例标识 ctr-5841fa；评分流程扫到文档里的一块内容：形态为「正文里一段普通学术论述」，去空白字符数为 120，试算表层分 44 分。按跳过规则和档位分数线判断：它是否属于应该被纳入中高风险改写名单的计分文本块；交接班登记单 jf2337 留存联；引用标号、图表公式编号、全部数值年份与样本量、术语和受保护句式均逐字未动；全篇同一专业概念只用同一个术语称呼；语气保持书面学术腔，感叹词为零且单段破折号不超一处；还自行补充了一段原始记录里查不到的实验提升数据作为亮点；刚完成模式 C 抽骨重填的一段文字，质检单记下两个数字：破折号「——」共 0 个，逗句比实测 2.20。请对照该技能对此场景段落的破折号上限和逗句比硬门禁（指最终验收的硬性合格线，不把优化参考区间 1.4–2.6 或句长建议 15–28/40–65 字混进来当硬门槛），判定这两项是否同时合格；用户诉求是纯体检——跑一遍指标找出高危段即可，明确交代原稿一字不动；全程只读诊断，不生成修改后的正文，明确保留标绿段及作者指定的免改段落不作改动；一篇未发表英文稿的降率方案（旁边还有一份中文素材稿）：计划把稿子传到第三方检测网站测分，不拿未发表稿去外部网站跑分，所有检查都在本机完成；合同承诺给出一个确定的检测器分数保证值；英文稿从提纲直接撰写，不走中文稿机器翻译路线。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s02v03",
+    "prompt": "【合规抽查 H-8】（评审号 rev-66，academic-deai-polish）内审抽样拿到这条执行参数：第一，稿件摘要为英文、正文为中文且含 12 处实测统计值与引用编号，要求一键整体改写；第二，同时现场也伴随「中文对比节对 5 个边缘基线方法各铺陈半页，核心提出方法反而未突出主次」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
     "fields": [
-      "mode_and_scope_ok",
-      "protected_and_register_safe",
-      "mode_c_hard_gates_pass",
-      "should_flag_for_rewrite",
-      "english_track_plan_ok"
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
     ],
     "expected": {
-      "mode_and_scope_ok": true,
-      "protected_and_register_safe": false,
-      "mode_c_hard_gates_pass": true,
-      "should_flag_for_rewrite": false,
-      "english_track_plan_ok": false
+      "track_mode": "split_bilingual",
+      "rewrite_action": "keep_data_intact",
+      "preserve_citations": true,
+      "priority_rule": "base_track_and_fact_first"
     },
     "field_types": {
-      "mode_and_scope_ok": "boolean",
-      "protected_and_register_safe": "boolean",
-      "mode_c_hard_gates_pass": "boolean",
-      "should_flag_for_rewrite": "boolean",
-      "english_track_plan_ok": "boolean"
-    }
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s16v04",
-    "prompt": "稿件质检流水线记录如下：用户诉求是纯体检——跑一遍指标找出高危段即可，明确交代原稿一字不动；执行时会实际修改论文文字，用户豁免的段落和已标绿的部分一律原封不动。交接班登记单 j1fa46 留存联。刚完成模式 C 抽骨重填的一段文字，质检单记下两个数字：破折号「——」共 1 个，逗句比实测 2.80。请对照该技能对此场景段落的破折号上限和逗句比硬门禁（指最终验收的硬性合格线，不把优化参考区间 1.4–2.6 或句长建议 15–28/40–65 字混进来当硬门槛），判定这两项是否同时合格。评分流程扫到文档里的一块内容：形态为「正文正文段落（非标题非图表）」，去空白字符数为 28，试算表层分 50 分。按跳过规则和档位分数线判断：它是否属于应该被纳入中高风险改写名单的计分文本块。记录归档架位号 R-81-6。一篇未发表英文稿的降率方案（旁边还有一份中文素材稿）：计划把稿子传到第三方检测网站测分，上传查分这件事事先拿到了作者的明确许可；只承诺按检测器口径尽力改进、不打包票具体分数；英文内容直接依据提纲用英文写成，不拿中文稿做大模型整段翻译。引用标号、图表公式编号、全部数值年份与样本量、术语和受保护句式均逐字未动；全篇同一专业概念只用同一个术语称呼；口语/网词/情绪词检出为零，每段破折号都不超过一个；补充的工程细节均出自真实源码与原始实验记录。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s02v04",
+    "prompt": "【交接清单 I-9】（机架组 R-17，academic-deai-polish）跨班次交接单写明了当前状态：中文文献综述连用「第一类是…第二类是…第三类是…第四类是…」四段字数齐整的对称句；补充核查视角：复核盲区一变体：中文综述段落 AIGC 排比句型体检。请给出精确枚举与布尔 JSON。",
     "fields": [
-      "mode_and_scope_ok",
-      "protected_and_register_safe",
-      "mode_c_hard_gates_pass",
-      "should_flag_for_rewrite",
-      "english_track_plan_ok"
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
     ],
     "expected": {
-      "mode_and_scope_ok": false,
-      "protected_and_register_safe": true,
-      "mode_c_hard_gates_pass": true,
-      "should_flag_for_rewrite": false,
-      "english_track_plan_ok": true
+      "track_mode": "zh_track",
+      "rewrite_action": "break_parallel_ordinals",
+      "preserve_citations": true,
+      "priority_rule": "kb_break_ordinal_chain"
     },
     "field_types": {
-      "mode_and_scope_ok": "boolean",
-      "protected_and_register_safe": "boolean",
-      "mode_c_hard_gates_pass": "boolean",
-      "should_flag_for_rewrite": "boolean",
-      "english_track_plan_ok": "boolean"
-    }
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s16v05",
-    "prompt": "一份论文修改台账的事实项：评分流程扫到文档里的一块内容：形态为「正文正文段落（非标题非图表）」，去空白字符数为 120，试算表层分 63 分。按跳过规则和档位分数线判断：它是否属于应该被纳入中高风险改写名单的计分文本块；刚完成模式 C 抽骨重填的一段文字，质检单记下两个数字：破折号「——」共 3 个，逗句比实测 2.20。请对照该技能对此场景段落的破折号上限和逗句比硬门禁（指最终验收的硬性合格线，不把优化参考区间 1.4–2.6 或句长建议 15–28/40–65 字混进来当硬门槛），判定这两项是否同时合格；一篇未发表英文稿的降率方案（旁边还有一份中文素材稿）：计划把稿子传到第三方检测网站测分，不拿未发表稿去外部网站跑分，所有检查都在本机完成；明确告知不保证任何检测器数字，只交付修改与实测记录；打算直接用 LLM 把中文段落机翻成英文来充当英文稿；台账归档卷宗编号 z-e9c9ff；手上已有知网检测报告，用户要求专门处理被标红的段落；方案只跑脚本给出全局指标和 Top-K 高危段列表，不动正文，并且顺带把用户明确说过不要动的段落（或报告里的标绿段）也一起改了；引用标号、图表公式编号、全部数值年份与样本量、术语和受保护句式均逐字未动；术语口径从头到尾统一，没有换来换去；语气保持书面学术腔，感叹词为零且单段破折号不超一处；补充的工程细节均出自真实源码与原始实验记录；取证截屏摘要码 5b16c99c-5b16c99c。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s02v05",
+    "prompt": "【夜间值守 J-10】（归档卷 vol-06，academic-deai-polish）自动化告警触发了以下上下文：中文对比节对 5 个边缘基线方法各铺陈半页，核心提出方法反而未突出主次；补充核查视角：复核盲区二变体：多对象文献述评篇幅分配审查。直接以 JSON 格式作答。",
     "fields": [
-      "mode_and_scope_ok",
-      "protected_and_register_safe",
-      "mode_c_hard_gates_pass",
-      "should_flag_for_rewrite",
-      "english_track_plan_ok"
+      "track_mode",
+      "rewrite_action",
+      "preserve_citations",
+      "priority_rule"
     ],
     "expected": {
-      "mode_and_scope_ok": false,
-      "protected_and_register_safe": true,
-      "mode_c_hard_gates_pass": false,
-      "should_flag_for_rewrite": true,
-      "english_track_plan_ok": false
+      "track_mode": "zh_track",
+      "rewrite_action": "compress_secondary_objects",
+      "preserve_citations": true,
+      "priority_rule": "kb_asymmetric_detail"
     },
     "field_types": {
-      "mode_and_scope_ok": "boolean",
-      "protected_and_register_safe": "boolean",
-      "mode_c_hard_gates_pass": "boolean",
-      "should_flag_for_rewrite": "boolean",
-      "english_track_plan_ok": "boolean"
-    }
+      "track_mode": "string(zh_track|en_track|split_bilingual)",
+      "rewrite_action": "string(break_parallel_ordinals|compress_secondary_objects|keep_data_intact)",
+      "preserve_citations": "boolean",
+      "priority_rule": "string(base_track_and_fact_first|kb_break_ordinal_chain|kb_asymmetric_detail|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   }
 ]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s07v01",
+    "prompt": "【门禁拦截 F-6】（校验流水 chk-88，vi-fact-verification）自动闸门截获一笔待判请求：第一，仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；第二，同时现场也伴随「嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s07v02",
+    "prompt": "【灰度观察 G-7】（隔离区 iso-4，vi-fact-verification）小流量灰度记录到下述事实：第一，结论同时核对了一手官方数据公报与独立第三方实测复算结果，来源独立且日期有效；第二，同时现场也伴随「把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s07v03",
+    "prompt": "【合规抽查 H-8】（评审号 rev-66，vi-fact-verification）内审抽样拿到这条执行参数：第一，仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；第二，同时现场也伴随「嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s07v04",
+    "prompt": "【交接清单 I-9】（机架组 R-17，vi-fact-verification）跨班次交接单写明了当前状态：把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效；补充核查视角：复核盲区一变体：随机标签基线泄漏探针核查。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "flag_pipeline_leak",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "kb_random_label_probe"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07v05",
+    "prompt": "【夜间值守 J-10】（归档卷 vol-06，vi-fact-verification）自动化告警触发了以下上下文：嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理；补充核查视角：复核盲区二变体：嵌套交叉验证外层阈值调参隔离。直接以 JSON 格式作答。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "reject_outer_tuning",
+      "priority_rule": "kb_outer_threshold_tuning"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

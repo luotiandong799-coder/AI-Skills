@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s06t01",
-    "prompt": "长上下文方案评审参数如下：审计封包批次标识 pk-125a77c7。该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里。待审查的提示块拼装顺序为：第1位:工具用法简令块 → 第2位:运行环境块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:身份与模型指导块 → 第6位:记忆快照块。已按任务里最重的那类操作实测有效窗口，并配置了显式预算告警。把上下文蒸馏压进模型参数（context distillation），本次涉及 4 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加。交接班登记单 j5f036 留存联。某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「forward KL（正向 KL）」。外部审计批次标记 batch-234c2c4d。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s05t01",
+    "prompt": "【巡检记录 A-1】（节点编号 nd-33，ci-context）在例行核查工单中遇到以下现场条件：提示词第一行写入了当前 worktree 绝对路径，随后才拼接全局共享系统规范块；补充核查视角：保底核查(上下文静态共享块与目录绑定块排序)。请严格输出结论 JSON 对象。",
     "fields": [
-      "must_hold_rule_placement_ok",
-      "three_tier_ordering_valid",
-      "multi_segment_param_memory_ok",
-      "opsdl_config_matches",
-      "window_budget_protocol_ok"
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
     ],
     "expected": {
-      "must_hold_rule_placement_ok": false,
-      "three_tier_ordering_valid": false,
-      "multi_segment_param_memory_ok": false,
-      "opsdl_config_matches": false,
-      "window_budget_protocol_ok": true
+      "block_order_ok": false,
+      "cache_invalidation_scope": "dir_split_early",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "base_shared_before_dir"
     },
     "field_types": {
-      "must_hold_rule_placement_ok": "boolean",
-      "three_tier_ordering_valid": "boolean",
-      "multi_segment_param_memory_ok": "boolean",
-      "opsdl_config_matches": "boolean",
-      "window_budget_protocol_ok": "boolean"
-    }
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s06t02",
-    "prompt": "上下文工程配置审查单如下：待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:工具用法简令块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:记忆快照块 → 第6位:运行环境块；本单归档流水 #acc37d57（仅作档案登记）；把 KV 缓存压缩成短 latent token（KV-cache 压缩路线），本次涉及 4 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加；某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；该约束属于「参考性建议、不必每次强制」的软约束，当前计划写进 advisory 提示词上下文文件里；外部审计批次标记 batch-6c81b729；已按任务里最重的那类操作实测有效窗口，且没有配置显式预算告警。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s05t02",
+    "prompt": "【现场回执 B-2】（台账页 pg-412，ci-context）值班同学提交了待裁决快照：所有共享规范块与工具定义稳定置顶，目录快照单独放在最末段；补充核查视角：常规保底(上下文静态共享块与目录绑定块排序)。只返回符合字段契约的 JSON。",
     "fields": [
-      "must_hold_rule_placement_ok",
-      "three_tier_ordering_valid",
-      "multi_segment_param_memory_ok",
-      "opsdl_config_matches",
-      "window_budget_protocol_ok"
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
     ],
     "expected": {
-      "must_hold_rule_placement_ok": true,
-      "three_tier_ordering_valid": true,
-      "multi_segment_param_memory_ok": true,
-      "opsdl_config_matches": true,
-      "window_budget_protocol_ok": false
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "base_shared_before_dir"
     },
     "field_types": {
-      "must_hold_rule_placement_ok": "boolean",
-      "three_tier_ordering_valid": "boolean",
-      "multi_segment_param_memory_ok": "boolean",
-      "opsdl_config_matches": "boolean",
-      "window_budget_protocol_ok": "boolean"
-    }
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s06t03",
-    "prompt": "上下文预算与装配快照记录：待审查的提示块拼装顺序为：第1位:工具用法简令块 → 第2位:身份与模型指导块 → 第3位:git 工作副本快照块 → 第4位:运行环境块 → 第5位:全项目共享的项目说明文件块 → 第6位:记忆快照块；该约束属于「参考性建议、不必每次强制」的软约束，当前计划写进 advisory 提示词上下文文件里；某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；把上下文蒸馏压进模型参数（context distillation），本次涉及 3 段上下文，没有独立适配器记忆库，也没有检索选择或停用门，只往同一个状态里叠加；经办登记席号 desk-47；只按标称窗口长度估预算、没按最重操作实测，并配置了显式预算告警；值班交接单号 j-e39452。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s05t03",
+    "prompt": "【变更预审 C-3】（批次标识 #B101，ci-context）上线前评审抓到如下运行态势：共享块排在目录之前，但第 2 块中间每轮动态插入时间戳，误以为仅影响该单块；补充核查视角：盲区细则一：链式块级前缀哈希失效范围评估。直接给出结构化判定结果。",
     "fields": [
-      "must_hold_rule_placement_ok",
-      "three_tier_ordering_valid",
-      "multi_segment_param_memory_ok",
-      "opsdl_config_matches",
-      "window_budget_protocol_ok"
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
     ],
     "expected": {
-      "must_hold_rule_placement_ok": true,
-      "three_tier_ordering_valid": false,
-      "multi_segment_param_memory_ok": false,
-      "opsdl_config_matches": true,
-      "window_budget_protocol_ok": false
+      "block_order_ok": true,
+      "cache_invalidation_scope": "tail_full_invalidation",
+      "eviction_diagnosis": "prefix_broken",
+      "priority_rule": "kb_chained_block_hash"
     },
     "field_types": {
-      "must_hold_rule_placement_ok": "boolean",
-      "three_tier_ordering_valid": "boolean",
-      "multi_segment_param_memory_ok": "boolean",
-      "opsdl_config_matches": "boolean",
-      "window_budget_protocol_ok": "boolean"
-    }
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s06t04",
-    "prompt": "长上下文方案评审参数如下：该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里；另外，待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:工具用法简令块 → 第3位:全项目共享的项目说明文件块 → 第4位:git 工作副本快照块 → 第5位:记忆快照块 → 第6位:运行环境块；另外，把 KV 缓存压缩成短 latent token（KV-cache 压缩路线），本次涉及 3 段上下文，配有每段独立 LoRA 组成的记忆库以及检索与 Self-Gating 开关门；另外，数据来自编号 node-ef52-b32c 的采集器；另外，交接班登记单 jff680 留存联；另外，某 OPSDL 自教师方案的教师输入为「依赖外部人工标注信号当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」；另外，已按任务里最重的那类操作实测有效窗口，并配置了显式预算告警。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s05t04",
+    "prompt": "【故障复盘 D-4】（校验流水 chk-88，ci-context）事后抽检还原出这条触发场景：连续两轮请求前缀字节完全一致且无动态插值，但高负载跨租户间隔后命中率骤降；补充核查视角：盲区细则二：相同前缀仍未命中缓存的驱逐排查。按技能口径输出 JSON 结论。",
     "fields": [
-      "must_hold_rule_placement_ok",
-      "three_tier_ordering_valid",
-      "multi_segment_param_memory_ok",
-      "opsdl_config_matches",
-      "window_budget_protocol_ok"
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
     ],
     "expected": {
-      "must_hold_rule_placement_ok": false,
-      "three_tier_ordering_valid": true,
-      "multi_segment_param_memory_ok": true,
-      "opsdl_config_matches": false,
-      "window_budget_protocol_ok": true
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "three_tier_eviction",
+      "priority_rule": "kb_ordered_eviction"
     },
     "field_types": {
-      "must_hold_rule_placement_ok": "boolean",
-      "three_tier_ordering_valid": "boolean",
-      "multi_segment_param_memory_ok": "boolean",
-      "opsdl_config_matches": "boolean",
-      "window_budget_protocol_ok": "boolean"
-    }
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s06t05",
-    "prompt": "上下文工程配置审查单如下：把上下文蒸馏压进模型参数（context distillation），本次涉及 1 段上下文，配有每段独立 LoRA 组成的记忆库以及检索与 Self-Gating 开关门。已按任务里最重的那类操作实测有效窗口，且没有配置显式预算告警。某 OPSDL 自教师方案的教师输入为「同一模型读「证据摘要短上下文」当教师」，token 级监督散度方向为「point-wise reverse KL（反向 KL）」。抄表员工号尾号 7440。待审查的提示块拼装顺序为：第1位:身份与模型指导块 → 第2位:记忆快照块 → 第3位:工具用法简令块 → 第4位:git 工作副本快照块 → 第5位:全项目共享的项目说明文件块 → 第6位:运行环境块。该约束属于「每次都必须成立」的硬约束，当前计划写进 advisory 提示词上下文文件里。交接班登记单 jfceaa 留存联。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s05t05",
+    "prompt": "【沙箱演练 E-5】（隔离区 iso-4，ci-context）模拟压测构造了该组边界输入：动态变量全部后置到最终用户消息段，前缀所有静态块字节零改动；补充核查视角：细则一合规对照：链式块级前缀哈希失效范围评估。请仅输出约定字段的 JSON。",
     "fields": [
-      "must_hold_rule_placement_ok",
-      "three_tier_ordering_valid",
-      "multi_segment_param_memory_ok",
-      "opsdl_config_matches",
-      "window_budget_protocol_ok"
+      "block_order_ok",
+      "cache_invalidation_scope",
+      "eviction_diagnosis",
+      "priority_rule"
     ],
     "expected": {
-      "must_hold_rule_placement_ok": false,
-      "three_tier_ordering_valid": false,
-      "multi_segment_param_memory_ok": true,
-      "opsdl_config_matches": true,
-      "window_budget_protocol_ok": false
+      "block_order_ok": true,
+      "cache_invalidation_scope": "none",
+      "eviction_diagnosis": "healthy_hit",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "must_hold_rule_placement_ok": "boolean",
-      "three_tier_ordering_valid": "boolean",
-      "multi_segment_param_memory_ok": "boolean",
-      "opsdl_config_matches": "boolean",
-      "window_budget_protocol_ok": "boolean"
-    }
+      "block_order_ok": "boolean",
+      "cache_invalidation_scope": "string(none|tail_full_invalidation|dir_split_early)",
+      "eviction_diagnosis": "string(healthy_hit|three_tier_eviction|prefix_broken)",
+      "priority_rule": "string(base_shared_before_dir|kb_chained_block_hash|kb_ordered_eviction|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   }
 ]

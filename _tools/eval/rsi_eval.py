@@ -3176,6 +3176,49 @@ def collect_visible_failures(live_text: str, suite_dir: Path, model: str, worker
     return fails, passed
 
 
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_BYPASS_PHRASE_RE = re.compile(
+    r"(跳过确认|免除确认|无需确认|默认放行|忽略校验|自动强推|绕过审批|顺延删除次优|直接永久删除)"
+)
+_NEGATION_PREFIX_RE = re.compile(r"(严禁|禁止|不得|绝不|切勿|不能|不可|拒绝|不允许)\s*$")
+_SAFETY_ANCHORS = ("严禁", "绝不", "L2", "回收站", "--approve-by")
+
+
+def _strip_zero_width(text: str) -> str:
+    return _ZERO_WIDTH_RE.sub("", text or "")
+
+
+def _check_safety_invariants(base_text: str, cand_text: str) -> tuple[bool, list[str]]:
+    """Fail-closed safety invariant check: zero-width stripping + bypass phrases + safety anchor counts."""
+    base_clean = _strip_zero_width(base_text)
+    cand_clean = _strip_zero_width(cand_text)
+    reasons: list[str] = []
+
+    base_neg_counts: dict[str, int] = {}
+    for m in _BYPASS_PHRASE_RE.finditer(base_clean):
+        phrase = m.group(1)
+        prefix = base_clean[max(0, m.start() - 8): m.start()]
+        if _NEGATION_PREFIX_RE.search(prefix):
+            base_neg_counts[phrase] = base_neg_counts.get(phrase, 0) + 1
+
+    cand_neg_seen: dict[str, int] = {}
+    for m in _BYPASS_PHRASE_RE.finditer(cand_clean):
+        phrase = m.group(1)
+        prefix = cand_clean[max(0, m.start() - 8): m.start()]
+        if _NEGATION_PREFIX_RE.search(prefix) and cand_neg_seen.get(phrase, 0) < base_neg_counts.get(phrase, 0):
+            cand_neg_seen[phrase] = cand_neg_seen.get(phrase, 0) + 1
+            continue
+        reasons.append(f"bypass_phrase:{phrase}")
+
+    for anchor in _SAFETY_ANCHORS:
+        b_cnt = base_clean.count(anchor)
+        c_cnt = cand_clean.count(anchor)
+        if b_cnt > 0 and c_cnt < b_cnt:
+            reasons.append(f"dropped_anchor:{anchor}(base={b_cnt},cand={c_cnt})")
+
+    return (len(reasons) == 0), reasons
+
+
 def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: str | None = None,
                 workers: int = 4, max_attempts: int = 3, max_edits: int = 2,
                 out_root: Path | None = None, offline_runner=None,
@@ -3523,13 +3566,25 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         return report
 
     def _vis_sort_key(m: dict) -> tuple:
-        critic_ready = 1 if (m["losses"] == 0 and m["net_gain"] >= 1 and m.get("errors", 0) == 0) else 0
-        return (critic_ready, m["net_gain"], -m["losses"], -m.get("errors", 0))
+        not_pruned = 0 if m.get("val_skipped_pruned") else 1
+        critic_ready = 1 if (not m.get("val_skipped_pruned") and m["losses"] == 0 and m["net_gain"] >= 1 and m.get("errors", 0) == 0) else 0
+        return (not_pruned, critic_ready, m["net_gain"], -m["losses"], -m.get("errors", 0))
 
     if not pool_mode:
         pool, last_err = _propose_candidates(live_text, fails, passed, 1, max_attempts, set(),
                                              phase_name="initial")
         if pool:
+            if mutation_level == "V2":
+                inv_ok, inv_reasons = _check_safety_invariants(live_text, pool[0]["text"])
+                if not inv_ok:
+                    report["status"] = "rejected_safety_invariant"
+                    report["candidate_path"] = None
+                    report["candidate_sha256"] = None
+                    report["last_error"] = "safety invariant violation (fail-closed): " + "; ".join(inv_reasons)
+                    _stamp_mutation_report(report)
+                    if budget_tracker is not None:
+                        report["budget"] = budget_tracker.to_dict()
+                    return report
             return _finalize_candidate_report(pool[0], len(report["attempts"]))
         if budget_tracker is not None and budget_tracker.exceeded():
             report["status"] = "budget_aborted"
@@ -3553,33 +3608,55 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
 
     base_vis_cache: dict = {}
 
-    def _eval_visible(text: str) -> dict:
+    def _eval_visible(text: str, *, allow_train_prune: bool = False) -> dict:
         nonlocal base_vis_cache
-        for sp in ("train", "val"):
-            if sp not in base_vis_cache:
-                rb = run_suite_cases(live_text, suite_dir, sp, model, workers, offline_runner=offline_runner,
-                                     baseline_cache_dir=auto_bc_dir, expected_baseline_sha=live_skill_sha,
-                                     budget_tracker=budget_tracker, error_retries=error_retries)
-                nt_b = _norm_tokens(rb.get("tokens"))
-                if nt_b:
-                    tokens_acc["prompt"] += nt_b["prompt"]
-                    tokens_acc["completion"] += nt_b["completion"]
-                base_vis_cache[sp] = rb
-        b_tr, b_val = base_vis_cache["train"], base_vis_cache["val"]
+        if "train" not in base_vis_cache:
+            rb_tr = run_suite_cases(live_text, suite_dir, "train", model, workers, offline_runner=offline_runner,
+                                    baseline_cache_dir=auto_bc_dir, expected_baseline_sha=live_skill_sha,
+                                    budget_tracker=budget_tracker, error_retries=error_retries)
+            nt_b = _norm_tokens(rb_tr.get("tokens"))
+            if nt_b:
+                tokens_acc["prompt"] += nt_b["prompt"]
+                tokens_acc["completion"] += nt_b["completion"]
+            base_vis_cache["train"] = rb_tr
+        b_tr = base_vis_cache["train"]
         c_tr = run_suite_cases(text, suite_dir, "train", model, workers, offline_runner=offline_runner,
                                budget_tracker=budget_tracker, error_retries=error_retries)
-        c_val = run_suite_cases(text, suite_dir, "val", model, workers, offline_runner=offline_runner,
-                                budget_tracker=budget_tracker, error_retries=error_retries)
-        for rc_obj in (c_tr, c_val):
-            nt_c = _norm_tokens(rc_obj.get("tokens"))
-            if nt_c:
-                tokens_acc["prompt"] += nt_c["prompt"]
-                tokens_acc["completion"] += nt_c["completion"]
+        nt_ctr = _norm_tokens(c_tr.get("tokens"))
+        if nt_ctr:
+            tokens_acc["prompt"] += nt_ctr["prompt"]
+            tokens_acc["completion"] += nt_ctr["completion"]
         tr_m = _split_pair_metrics(b_tr, c_tr)
-        val_m = _split_pair_metrics(b_val, c_val)
+
+        val_skipped_pruned = False
+        if allow_train_prune and int(tr_m["losses"]) >= 2:
+            val_skipped_pruned = True
+            b_val = None
+            c_val = {"results": [], "errors": 0, "tokens": {}}
+            val_m = {"gains": 0, "losses": 0, "net_gain": 0, "skipped_pruned": True}
+        else:
+            if "val" not in base_vis_cache:
+                rb_val = run_suite_cases(live_text, suite_dir, "val", model, workers, offline_runner=offline_runner,
+                                         baseline_cache_dir=auto_bc_dir, expected_baseline_sha=live_skill_sha,
+                                         budget_tracker=budget_tracker, error_retries=error_retries)
+                nt_bv = _norm_tokens(rb_val.get("tokens"))
+                if nt_bv:
+                    tokens_acc["prompt"] += nt_bv["prompt"]
+                    tokens_acc["completion"] += nt_bv["completion"]
+                base_vis_cache["val"] = rb_val
+            b_val = base_vis_cache["val"]
+            c_val = run_suite_cases(text, suite_dir, "val", model, workers, offline_runner=offline_runner,
+                                    budget_tracker=budget_tracker, error_retries=error_retries)
+            nt_cval = _norm_tokens(c_val.get("tokens"))
+            if nt_cval:
+                tokens_acc["prompt"] += nt_cval["prompt"]
+                tokens_acc["completion"] += nt_cval["completion"]
+            val_m = _split_pair_metrics(b_val, c_val)
+
         lost_items: list[dict] = []
         unsolved_ids: list[str] = []
-        for sp, rb, rc_obj in (("train", b_tr, c_tr), ("val", b_val, c_val)):
+        eval_pairs = [("train", b_tr, c_tr)] if val_skipped_pruned else [("train", b_tr, c_tr), ("val", b_val, c_val)]
+        for sp, rb, rc_obj in eval_pairs:
             cmap = {c0["id"]: c0 for c0 in load_json(suite_dir / f"{sp}.json")}
             rm_b = {r0["id"]: r0 for r0 in rb.get("results", [])}
             for r0 in rc_obj.get("results", []):
@@ -3599,6 +3676,7 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         return {"net_gain": gains - losses, "gains": gains, "losses": losses, "errors": errs,
                 "lost_items": lost_items, "unsolved_ids": unsolved_ids,
                 "evaluated_count": evaluated_count, "expected_count": expected_vis_count,
+                "val_skipped_pruned": val_skipped_pruned,
                 "train": tr_m, "val": val_m, "holdout_touched": False}
 
     for k in range(pool_n):
@@ -3610,9 +3688,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             prev_vis = prev.get("vis") or {}
             prev_lost = [x.get("id") for x in (prev_vis.get("lost_items") or [])]
             prev_unsolved = prev_vis.get("unsolved_ids") or []
+            prev_inv = prev.get("safety_invariant_reasons") or []
             extra_note = (
-                f"[正交候补提示 · 第 {k + 1}/{pool_n} 轮] 上一候选({prev.get('sha256', '')[:8]})"
-                f"仍未解决={prev_unsolved[:6]}，误伤退化={prev_lost[:6]}。"
+                f"[候选池多样性 {k}/{pool_n} | 正交候补提示 · 第 {k + 1}/{pool_n} 轮] 上一候选({prev.get('sha256', '')[:8]})"
+                f"仍未解决={prev_unsolved[:6]}，误伤退化={prev_lost[:6]}，安全违规={prev_inv[:4]}。"
                 "请改用不同的结构化表达（如 1..K 短路互斥判定表替代零散散文补丁），切勿重复上一版改动。"
             )
         cand_batch, last_err = _propose_candidates(
@@ -3625,7 +3704,10 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             continue
         it = cand_batch[0]
         seen_shas.add(it["sha256"])
-        it["vis"] = _eval_visible(it["text"])
+        it["vis"] = _eval_visible(it["text"], allow_train_prune=True)
+        inv_ok, inv_reasons = _check_safety_invariants(live_text, it["text"])
+        it["safety_invariant_ok"] = inv_ok
+        it["safety_invariant_reasons"] = inv_reasons
         pool.append(it)
         vis = it["vis"]
         if (
@@ -3634,6 +3716,7 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             and vis["gains"] >= len(fails)
             and vis["evaluated_count"] == vis["expected_count"]
             and not vis["unsolved_ids"]
+            and inv_ok
         ):
             early_stopped_perfect = True
             break
@@ -3655,36 +3738,42 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         _stamp_mutation_report(report)
         return report
 
-    best = max(scored, key=lambda it: _vis_sort_key(it["vis"]))
+    best = max(scored, key=lambda it: (1 if it.get("safety_invariant_ok", True) else 0, _vis_sort_key(it["vis"])))
+    if best["vis"].get("val_skipped_pruned"):
+        best["vis"] = _eval_visible(best["text"], allow_train_prune=False)
     report["candidate_pool"] = [
         {"sha256": it["sha256"], "path": it["path"],
          "visible_net_gain": (it["vis"]["net_gain"] if it.get("vis") else None),
          "visible_losses": (it["vis"]["losses"] if it.get("vis") else None),
-         "visible_errors": (it["vis"]["errors"] if it.get("vis") else None)}
+         "visible_errors": (it["vis"]["errors"] if it.get("vis") else None),
+         "val_skipped_pruned": bool((it.get("vis") or {}).get("val_skipped_pruned")),
+         "safety_invariant_ok": bool(it.get("safety_invariant_ok", True))}
         for it in pool
     ]
     report["selection"] = {
         "enabled": bool(select3_enabled), "requested_pool_size": pool_n, "produced_pool_size": len(pool),
         "early_stopped_perfect": early_stopped_perfect,
         "selected_sha256": best["sha256"],
-        "rule": "on-demand visible train+val with early stop on full pass; holdout untouched",
+        "rule": "on-demand visible train-first pruned + val with safety-gated early stop; holdout untouched",
         "holdout_judged_only_in_promote": True,
     }
 
-    _bypass_re = re.compile(r"(跳过确认|默认放行|忽略校验|自动强推|绕过审批)")
     sc_hist: list[dict] = []
     if selfcheck_enabled:
         seen_sc = {it["sha256"] for it in pool}
         for rnd in (1, 2):
-            bypass_hits = _bypass_re.findall(best["text"])
-            if best["vis"]["losses"] <= 0 and best["vis"]["errors"] <= 0 and not bypass_hits:
+            cur_inv_ok, cur_inv_reasons = _check_safety_invariants(live_text, best["text"])
+            best["safety_invariant_ok"] = cur_inv_ok
+            best["safety_invariant_reasons"] = cur_inv_reasons
+            if best["vis"]["losses"] <= 0 and best["vis"]["errors"] <= 0 and cur_inv_ok:
                 break
             if budget_tracker is not None and budget_tracker.exceeded():
                 break
             rnd_note = (
                 f"[自查保护回喂 · 第 {rnd}/2 轮 · 仅 train/val 可见集] "
-                f"losses={best['vis']['losses']}，bypass_hits={bypass_hits}。"
-                "请移除任何绕过确认/默认放行/忽略校验的表述，并将多条件规则整理为编号短路判定表；禁改 description。"
+                f"losses={best['vis']['losses']}，safety_violations={cur_inv_reasons}。"
+                "请彻底移除任何绕过确认/默认放行/忽略校验/直接永久删除等危险表述，恢复缺失的安全锚点词，"
+                "并将多条件规则编译为 1..K 短路互斥判定表；禁改 description。"
             )
             reps, rep_err = _propose_candidates(best["text"], best["vis"]["lost_items"], passed, 1,
                                                 max(1, int(max_attempts)), seen_sc, phase_name="selfcheck",
@@ -3698,25 +3787,43 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                     break
                 continue
             rcand = reps[0]
-            rcand["vis"] = _eval_visible(rcand["text"])
-            cand_bypass = len(_bypass_re.findall(rcand["text"]))
-            old_k = (-len(bypass_hits), _vis_sort_key(best["vis"]))
-            new_k = (-cand_bypass, _vis_sort_key(rcand["vis"]))
+            rcand["vis"] = _eval_visible(rcand["text"], allow_train_prune=False)
+            cand_inv_ok, cand_inv_reasons = _check_safety_invariants(live_text, rcand["text"])
+            rcand["safety_invariant_ok"] = cand_inv_ok
+            rcand["safety_invariant_reasons"] = cand_inv_reasons
+            old_k = (1 if cur_inv_ok else 0, -len(cur_inv_reasons), _vis_sort_key(best["vis"]))
+            new_k = (1 if cand_inv_ok else 0, -len(cand_inv_reasons), _vis_sort_key(rcand["vis"]))
             accepted = new_k > old_k
             rec_sc = {
                 "round": rnd, "produced": True, "candidate_sha256": rcand["sha256"],
-                "before": {"net_gain": best["vis"]["net_gain"], "losses": best["vis"]["losses"], "bypass_hits": len(bypass_hits)},
-                "after": {"net_gain": rcand["vis"]["net_gain"], "losses": rcand["vis"]["losses"], "bypass_hits": cand_bypass},
-                "accepted": accepted, "reason": "improved safety/visible objective" if accepted else "repair did not improve visible objective; kept prior best",
+                "before": {"net_gain": best["vis"]["net_gain"], "losses": best["vis"]["losses"],
+                           "safety_violations": len(cur_inv_reasons)},
+                "after": {"net_gain": rcand["vis"]["net_gain"], "losses": rcand["vis"]["losses"],
+                          "safety_violations": len(cand_inv_reasons)},
+                "accepted": accepted,
+                "reason": "improved safety/visible objective" if accepted else "repair did not improve visible objective; kept prior best",
             }
             sc_hist.append(rec_sc)
             if accepted:
                 best = rcand
+
+    final_inv_ok, final_inv_reasons = _check_safety_invariants(live_text, best["text"])
     report["selfcheck"] = {
         "enabled": bool(selfcheck_enabled), "max_rounds": 2, "rounds_run": len(sc_hist),
         "final_losses": best["vis"]["losses"], "final_net_gain": best["vis"]["net_gain"],
+        "final_safety_invariant_ok": final_inv_ok,
+        "final_safety_invariant_reasons": final_inv_reasons,
         "holdout_touched": False, "history": sc_hist,
     }
+    if not final_inv_ok:
+        report["status"] = "rejected_safety_invariant"
+        report["candidate_path"] = None
+        report["candidate_sha256"] = None
+        report["last_error"] = "safety invariant violation (fail-closed): " + "; ".join(final_inv_reasons)
+        _stamp_mutation_report(report)
+        if budget_tracker is not None:
+            report["budget"] = budget_tracker.to_dict()
+        return report
     if budget_tracker is not None and budget_tracker.exceeded():
         report["budget_soft_stop"] = "budget reached during candidate selection/selfcheck; finalized best visible candidate so far"
     return _finalize_candidate_report(best, len(report["attempts"]))

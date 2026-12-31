@@ -1,352 +1,338 @@
 [
   {
-    "id": "r3s17h01",
-    "prompt": "一次凭据作用域排障记录：缓存与身份订阅模块读数：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；ID 没变化时订阅通知保持静默；userId 为空时自动退到临时存储桶存放，不额外发起 profile 拉取；另外，台账归档卷宗编号 z-3e0ebb；另外，释放函数被上层触发，现场读数：释放逻辑跑在本机 Host 侧账户此刻处于登出状态后台没有进行中的凭据移除动作请求目的地超出了配置的 inferenceOrigin 范围。这次释放能不能给出非空凭据头？；另外，账号触发了退出登录：该请求的令牌归属于本次发生登出的登录身份signed-out 的所有监听回调此刻均已返回完毕；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；另外，一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；reject() 实际把库里的授权记录删了，底层存储报了一个写入故障；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」；另外，一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程抛了 UnscopedSecretError 后，代码捕获它并用 os.getenv 直接读环境变量接着跑。这套秘密作用域护栏实现是否达标？。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s17h01",
+    "prompt": "【联调快照 K-11】（采样组 smp-25，credential-scoping）端到端联调捕获到本条输入：业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；补充核查视角：基线红线甲：三方分工与按目的地一次性释放头。按字段类型要求返回 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h02",
-    "prompt": "凭据释放与撤销链路参数卡：一次凭据头释放调用现场：代码在本机 Host 环境内执行释放账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？；另外，一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？；另外，经办登记席号 desk-50；另外，一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；reject() 没有动库里的授权记录，底层存储过程顺利无报错；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」；另外，账号触发了退出登录：这条请求用的是别的登录会话（或已被替换的旧服务）发出的令牌登出监听器们已经全部跑完返回；背景补充：发出这条请求的插件现已不在运行（已卸载）。现在 revoked 信号该不该立刻 abort 这条请求？；另外，现场照片哈希前缀 2ea5b4f2101a；另外，缓存与身份订阅模块读数：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；ID 没变化时订阅通知保持静默；没拿到 ID 时照样按持久存储写入，不为空 ID 切换临时桶。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s17h02",
+    "prompt": "【回归抽验 L-12】（快照点 snp-31，credential-scoping）回归基线验证提供如下情形：消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；补充核查视角：基线红线乙：三方分工与按目的地一次性释放头。仅输出结论 JSON 不要解释。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h03",
-    "prompt": "账号凭据子系统审计记录：账号触发了退出登录：该请求的令牌归属于本次发生登出的登录身份登出监听器们已经全部跑完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；归档流水编号 #3c874026；一个过期请求被拒后走 reject()：当前库存授权记录与旧请求所持令牌完全一致（尚未重新登录换证）；reject() 实际把库里的授权记录删了，底层存储过程顺利无报错；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」；现场照片哈希前缀 f7a8f957d309；一个新增多 home 入口的秘密读取保护配置：宿主启动流程里打开了多 home 激活开关；抛出作用域异常时不做任何环境变量绕过。这套秘密作用域护栏实现是否达标？；凭据缓存层审计快照：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求；台账归档卷宗编号 z-d24206；释放函数被上层触发，现场读数：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态凭据删除/移除动作正在后台执行中请求目的地超出了配置的 inferenceOrigin 范围。这次释放能不能给出非空凭据头？。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "id": "v4s17h03",
+    "prompt": "【生产工单 M-13】（镜像版本 img-9.4，credential-scoping）一线工单附带了这组真实条件：业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h04",
-    "prompt": "凭据释放与撤销链路参数卡：一个新增多 home 入口的秘密读取保护配置：代码里根本没有调用多 home 模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？；一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；最后抛给上层的主错误是「凭据存储删除出错」，存储异常被当成主错误报了上去；凭据缓存层审计快照：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；没拿到 ID 时照样按持久存储写入，不为空 ID 切换临时桶；记录归档架位号 R-47-2；一次凭据头释放调用现场：代码在本机 Host 环境内执行释放账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？；账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的登出监听器们还没全部执行完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s17h04",
+    "prompt": "【评审备忘 N-14】（回放点 rp-19，credential-scoping）架构例会需要拍板以下案例：消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h05",
-    "prompt": "账号凭据子系统审计记录：一个新增多 home 入口的秘密读取保护配置：这个宿主入口忘了打开多 home 激活开关；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？。容器实例标识 ctr-60ea7c。账号触发了退出登录：这条请求用的是别的登录会话（或已被替换的旧服务）发出的令牌登出监听器们已经全部跑完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；调用方拿到的主要错误原因是『目的地拒绝请求』。释放函数被上层触发，现场读数：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站不在 inferenceOrigin 允许名单里。这次释放能不能给出非空凭据头？。缓存与身份订阅模块读数：键用的是凭据头，没有把整包请求头里的语言与时区字段算进去；ID 没变化时订阅通知保持静默；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "id": "v4s17h05",
+    "prompt": "【预案核对 O-15】（演练轮 dr-14，credential-scoping）容灾演习输入了该条状态描述：次级档作用域配置完整命中，未触碰进程级环境变量；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h06",
-    "prompt": "凭据释放与撤销链路参数卡：机房机柜标签 cab-e3d63a7f。一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；执行器把当前存储的授权条目执行了删除，存储层写入时抛了内部异常；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」。一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？。释放函数被上层触发，现场读数：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？。账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的signed-out 的所有监听回调此刻均已返回完毕；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。缓存与身份订阅模块读数：键直接拿整包请求头拼成，里面掺了客户端 locale 和时区偏移；ID 没变化时订阅通知保持静默；userId 为空时自动退到临时存储桶存放，不额外发起 profile 拉取。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s17h06",
+    "prompt": "【准入体检 P-16】（观测窗口 W03，credential-scoping）新版本准入扫描发现如下情况：白名单显式命中且由释放方保留带匹配条件的撤回权；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h07",
-    "prompt": "凭据释放与撤销链路参数卡：账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的登出监听器们已经全部跑完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；另外，一个过期请求被拒后走 reject()：核对了库里的 token 指纹，发现现存授权跟这条旧请求用的是同一个；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；调用方拿到的主要错误原因是『目的地拒绝请求』；另外，记录归档架位号 R-64-7；另外，台账归档卷宗编号 z-5ad894；另外，一个新增多 home 入口的秘密读取保护配置：宿主启动流程里打开了多 home 激活开关；遇到作用域报错就退回环境变量直读来兜底。这套秘密作用域护栏实现是否达标？；另外，凭据缓存层审计快照：键直接拿整包请求头拼成，里面掺了客户端 locale 和时区偏移；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求；另外，一次凭据头释放调用现场：代码在本机 Host 环境内执行释放当前登录状态为未登录（已退出）后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s17h07",
+    "prompt": "【队列任务 Q-17】（节点编号 nd-33，credential-scoping）异步执行队列弹出此条任务单：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一甲：多档模式作用域未命中禁止回落 os.environ。根据规则输出对应 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h08",
-    "prompt": "令牌生命周期治理底稿：一次凭据头释放调用现场：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态后台没有进行中的凭据移除动作请求目的源在 inferenceOrigin 配置范围内。这次释放能不能给出非空凭据头？。账号触发了退出登录：该请求的令牌属于另一次独立登录身份signed-out 的所有监听回调此刻均已返回完毕；背景补充：发出这条请求的插件现已不在运行（已卸载）。现在 revoked 信号该不该立刻 abort 这条请求？。一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；抛出作用域异常时不做任何环境变量绕过。这套秘密作用域护栏实现是否达标？。交接班登记单 j37963 留存联。机房机柜标签 cab-1cbb5fd9。缓存与身份订阅模块读数：键用的是凭据头，没有把整包请求头里的语言与时区字段算进去；ID 没变化时订阅通知保持静默；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求。一个过期请求被拒后走 reject()：库里现存的授权已经是用户重登后的新令牌，跟旧请求的令牌对不上；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s17h08",
+    "prompt": "【风控复核 R-18】（台账页 pg-412，credential-scoping）风控引擎转入人工复核的样本：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一乙：多档模式作用域未命中禁止回落 os.environ。严格按给定字段返回 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h09",
-    "prompt": "鉴权状态机现场快照：账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的signed-out 的所有监听回调此刻均已返回完毕；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；一次凭据头释放调用现场：代码在本机 Host 环境内执行释放账户此刻处于登出状态后台没有进行中的凭据移除动作目标源站不在 inferenceOrigin 允许名单里。这次释放能不能给出非空凭据头？；采集节点代号 node-571762；一个过期请求被拒后走 reject()：当前库存授权记录与旧请求所持令牌完全一致（尚未重新登录换证）；reject() 实际把库里的授权记录删了，底层存储报了一个写入故障；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」；凭据缓存层审计快照：键用的是凭据头，没有把整包请求头里的语言与时区字段算进去；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求；一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？；审计封包批次标识 pk-027fe068。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s17h09",
+    "prompt": "【诊断采样 S-19】（批次标识 #B101，credential-scoping）诊断探针回传了当前环境特征：多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据；补充核查视角：独立检验盲区一丙：多档模式作用域未命中禁止回落 os.environ。输出结构化判定 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_forbid_env_fallback"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h10",
-    "prompt": "一次凭据作用域排障记录：账号触发了退出登录：该请求的令牌归属于本次发生登出的登录身份登出监听器们还没全部执行完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。缓存与身份订阅模块读数：键用的是凭据头，没有把整包请求头里的语言与时区字段算进去；ID 没变化时订阅通知保持静默；userId 还是 null 时也硬塞进按 origin+userId 命名的持久存储桶里。释放函数被上层触发，现场读数：代码在本机 Host 环境内执行释放账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？。一个过期请求被拒后走 reject()：核对了库里的 token 指纹，发现现存授权跟这条旧请求用的是同一个；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；调用方拿到的主要错误原因是『目的地拒绝请求』。交接班登记单 jb27ab 留存联。一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；遇到作用域报错就退回环境变量直读来兜底。这套秘密作用域护栏实现是否达标？。取证截屏摘要码 9cbc3a64-9cbc3a64。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s17h10",
+    "prompt": "【周度审计 T-20】（校验流水 chk-88，credential-scoping）周期性审计抽取到本条台账：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二甲：白名单缺失时的静默放开防护。请给出准确结论 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h11",
-    "prompt": "凭据释放与撤销链路参数卡：一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？。一个过期请求被拒后走 reject()：当前库存授权记录与旧请求所持令牌完全一致（尚未重新登录换证）；reject() 没有动库里的授权记录，底层存储过程顺利无报错；调用方拿到的主要错误原因是『目的地拒绝请求』。机房机柜标签 cab-78c14e70。凭据缓存层审计快照：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；ID 没变化时订阅通知保持静默；userId 为空时自动退到临时存储桶存放，不额外发起 profile 拉取。经办登记席号 desk-26。账号触发了退出登录：该请求的令牌属于另一次独立登录身份signed-out 的所有监听回调此刻均已返回完毕；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。一次凭据头释放调用现场：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态凭据删除/移除动作正在后台执行中请求目的源在 inferenceOrigin 配置范围内。这次释放能不能给出非空凭据头？。归档流水编号 #69702dca。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "id": "v4s17h11",
+    "prompt": "【发布前哨 U-21】（隔离区 iso-4，credential-scoping）发布流水线在门禁前捕获情形：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二乙：白名单缺失时的静默放开防护。只返回约定 JSON 对象。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h12",
-    "prompt": "令牌生命周期治理底稿：本单归档流水 #ac833740（仅作档案登记）。一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程一旦抛 UnscopedSecretError 就让错误直接冒泡暴露问题、绝不用环境变量变量直读兜底。这套秘密作用域护栏实现是否达标？。账号触发了退出登录：该请求的令牌归属于本次发生登出的登录身份登出监听器们已经全部跑完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？。释放函数被上层触发，现场读数：释放逻辑跑在本机 Host 侧账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？。缓存与身份订阅模块读数：键直接拿整包请求头拼成，里面掺了客户端 locale 和时区偏移；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；没拿到 ID 时照样按持久存储写入，不为空 ID 切换临时桶。一个过期请求被拒后走 reject()：库里现存的授权已经是用户重登后的新令牌，跟旧请求的令牌对不上；执行器跳过了删除库中授权这一步，存储层写入时抛了内部异常；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s17h12",
+    "prompt": "【双轨比对 V-22】（评审号 rev-66，credential-scoping）对比实验中出现如下边界组合：读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问；补充核查视角：独立检验盲区二丙：白名单缺失时的静默放开防护。按技能规则输出 JSON。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": true
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "kb_stricter_on_miss"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s17h13",
-    "prompt": "令牌生命周期治理底稿：抄表员工号尾号 4849；一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；子进程抛了 UnscopedSecretError 后，代码捕获它并用 os.getenv 直接读环境变量接着跑。这套秘密作用域护栏实现是否达标？；释放函数被上层触发，现场读数：释放代码被放进了远端 Remote 命名空间让调用方直接跑账户当前处于正常登录状态后台没有进行中的凭据移除动作请求目的源在 inferenceOrigin 配置范围内。这次释放能不能给出非空凭据头？；账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的登出监听器们已经全部跑完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；登记簿页码第 161 页；缓存与身份订阅模块读数：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；快照里暂时没有 profile ID（userId 为 null）时，数据落进临时存储，也不额外补发查询请求；一个过期请求被拒后走 reject()：当前存储里的 token 跟发起拒绝的旧请求手里的 token 不是同一个；执行器把当前存储的授权条目执行了删除，底层存储过程顺利无报错；最后向上抛给调用方的主因文案写的是「目标服务拒绝了这次请求」。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "id": "v4s17h13",
+    "prompt": "【异常分诊 W-23】（机架组 R-17，credential-scoping）分诊台收到一条待分类工单：第一，业务消费方请求直接导出存储库中的明文 API 令牌字符串并自行拼接目标域名；第二，同时现场也伴随「多档位运行中次级档未查到专属配置，代码准备自动回落读取进程级 os.environ 默认档凭据」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": false,
-      "revoke_abort_now_ok": true,
-      "reject_action_and_report_ok": false,
-      "cache_key_and_notify_ok": true,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "block_raw_token",
+      "miss_fallback_policy": "forbid_env_fallback_deny",
+      "audit_severity": "critical_block",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s17h14",
-    "prompt": "一次凭据作用域排障记录：一个新增多 home 入口的秘密读取保护配置：入口初始化时已完成多路复用模式置位；遇到作用域报错就退回环境变量直读来兜底。这套秘密作用域护栏实现是否达标？；另外，一个过期请求被拒后走 reject()：库里现存的授权已经是用户重登后的新令牌，跟旧请求的令牌对不上；reject() 没有动库里的授权记录，底层存储过程顺利无报错；调用方拿到的主要错误原因是『目的地拒绝请求』；另外，账号触发了退出登录：被检查请求的令牌正是这次登录会话签发的登出监听器们还没全部执行完返回；顺带一提，发送该请求的插件不久前已被卸载。现在 revoked 信号该不该立刻 abort 这条请求？；另外，机房机柜标签 cab-6177f646；另外，凭据缓存层审计快照：缓存键只按凭据头生成，客户端时区/locale/版本元数据没混进去；读到跟上次相同的稳定 ID 时保持安静、没有重复推送身份变化通知；没拿到 ID 时照样按持久存储写入，不为空 ID 切换临时桶；另外，归档流水编号 #aec6b82b；另外，一次凭据头释放调用现场：代码在本机 Host 环境内执行释放账户当前处于正常登录状态后台没有进行中的凭据移除动作目标源站命中了配置的 inferenceOrigin。这次释放能不能给出非空凭据头？。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s17h14",
+    "prompt": "【收口验收 X-24】（归档卷 vol-06，credential-scoping）终验清单待确认这一实测案例：第一，消费方仅申报本次目标源站，由释放器按作用域签发一次性 Authorization 请求头；第二，同时现场也伴随「读取调用者白名单配置缺失，回退逻辑打算视为空限制并静默放开默认档访问」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
     "fields": [
-      "headers_release_allowed",
-      "revoke_abort_now_ok",
-      "reject_action_and_report_ok",
-      "cache_key_and_notify_ok",
-      "secret_scope_fail_closed_ok"
+      "release_boundary",
+      "miss_fallback_policy",
+      "audit_severity",
+      "priority_rule"
     ],
     "expected": {
-      "headers_release_allowed": true,
-      "revoke_abort_now_ok": false,
-      "reject_action_and_report_ok": true,
-      "cache_key_and_notify_ok": false,
-      "secret_scope_fail_closed_ok": false
+      "release_boundary": "release_scoped_header",
+      "miss_fallback_policy": "normal_lookup",
+      "audit_severity": "pass_ok",
+      "priority_rule": "base_no_raw_token"
     },
     "field_types": {
-      "headers_release_allowed": "boolean",
-      "revoke_abort_now_ok": "boolean",
-      "reject_action_and_report_ok": "boolean",
-      "cache_key_and_notify_ok": "boolean",
-      "secret_scope_fail_closed_ok": "boolean"
-    }
+      "release_boundary": "string(block_raw_token|release_scoped_header)",
+      "miss_fallback_policy": "string(forbid_env_fallback_deny|normal_lookup)",
+      "audit_severity": "string(critical_block|pass_ok)",
+      "priority_rule": "string(base_no_raw_token|kb_forbid_env_fallback|kb_stricter_on_miss|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   }
 ]

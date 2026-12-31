@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s09v01",
-    "prompt": "脚本兼容性测试记录单如下：归档流水编号 #04e35a57；参数传递模式 $PSNativeCommandArgumentPassing=Legacy（Windows 平台），调用目标 find.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在；脚本 try 块内跑原生命令 git.exe（非批处理、非 robocopy）后检查到退出码 2；首选项变量 $PSNativeCommandUseErrorActionPreference=关闭（默认值），$ErrorActionPreference=Continue；问这次原生非零退出是否会被 catch 抓到；往已有中文文本文件追加内容用的是「>> 追加运算符」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变；执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且没开 -Recurse，匹配模式与目标名对不上，目标文件非隐藏并指定了 -Force；目标文件会不会被列出来？；重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；记录归档架位号 R-66-1。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s10v01",
+    "prompt": "【门禁拦截 F-6】（核查单 ref-509，powershell-windows-cli）自动闸门截获一笔待判请求：第一，准备批量 Stop-Process 结束一批匹配名称的后台进程，尚未跑 -WhatIf 预览影响范围；第二，同时现场也伴随「只想更新 1 个超时变量，调用 --command-env 时仅传了这 1 个键，以为原有 4 个变量会自动保留」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
     "fields": [
-      "native_error_caught",
-      "arg_passing_preserves_empty",
-      "binary_redirect_keeps_bytes",
-      "append_preserves_encoding",
-      "gci_include_finds_target"
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
     ],
     "expected": {
-      "native_error_caught": false,
-      "arg_passing_preserves_empty": false,
-      "binary_redirect_keeps_bytes": true,
-      "append_preserves_encoding": false,
-      "gci_include_finds_target": false
+      "cli_guard": "whatif_preview_first",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "base_cli_and_whatif"
     },
     "field_types": {
-      "native_error_caught": "boolean",
-      "arg_passing_preserves_empty": "boolean",
-      "binary_redirect_keeps_bytes": "boolean",
-      "append_preserves_encoding": "boolean",
-      "gci_include_finds_target": "boolean"
-    }
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s09v02",
-    "prompt": "一次命令执行异常核查的参数卡：PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：只读），且命令末尾附加了 2>&1 合并标准错误流；核对文件里的字节流是否原样保留；目录检索命令 Get-ChildItem 带了 -Include 开关：-Path 末尾无 *且开了 -Recurse，匹配模式命中目标名，目标文件非隐藏并指定了 -Force；目标文件会不会被列出来？；数据来自编号 node-ff8f-a948 的采集器；脚本 try 块内跑原生命令 python.exe（非批处理、非 robocopy）后检查到退出码 2；首选项变量 $PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Stop；问这次原生非零退出是否会被 catch 抓到；Windows 系统上 $PSNativeCommandArgumentPassing 设为 Standard 模式，要调用的目标程序是 task.vbs，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数；往已有中文文本文件追加内容用的是「Add-Content 命令」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s10v02",
+    "prompt": "【灰度观察 G-7】（采样组 smp-25，powershell-windows-cli）小流量灰度记录到下述事实：第一，需统计目录下 500 个日志文件的大小分布，可选 GUI 逐个点看或 PowerShell 一行管道；第二，同时现场也伴随「Windows 网关历史定时作业报错 spawn sh ENOENT，记录里仍存着 sh -lc，以为系统会自动迁移」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
     "fields": [
-      "native_error_caught",
-      "arg_passing_preserves_empty",
-      "binary_redirect_keeps_bytes",
-      "append_preserves_encoding",
-      "gci_include_finds_target"
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
     ],
     "expected": {
-      "native_error_caught": true,
-      "arg_passing_preserves_empty": true,
-      "binary_redirect_keeps_bytes": false,
-      "append_preserves_encoding": true,
-      "gci_include_finds_target": true
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "base_cli_and_whatif"
     },
     "field_types": {
-      "native_error_caught": "boolean",
-      "arg_passing_preserves_empty": "boolean",
-      "binary_redirect_keeps_bytes": "boolean",
-      "append_preserves_encoding": "boolean",
-      "gci_include_finds_target": "boolean"
-    }
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   },
   {
-    "id": "r3s09v03",
-    "prompt": "命令行行为实测现场参数：交接班登记单 j4b04b 留存联；在 try/catch 块里调用普通 exe node.exe（非 robocopy），跑完 LASTEXITCODE 是 2；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发；往已有中文文本文件追加内容用的是「>> 追加运算符」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；向 cscript.exe 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Standard（Windows 环境）；空参数能否原样保留给原生进程？；目录检索命令 Get-ChildItem 带了 -Include 开关：-Path 末尾有 *且没开 -Recurse，匹配模式命中目标名，目标文件是隐藏文件但没带 -Force；目标文件会不会被列出来？；审计封包批次标识 pk-fb1fcf7c；重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；登记簿页码第 336 页。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s10v03",
+    "prompt": "【合规抽查 H-8】（快照点 snp-31，powershell-windows-cli）内审抽样拿到这条执行参数：第一，准备批量 Stop-Process 结束一批匹配名称的后台进程，尚未跑 -WhatIf 预览影响范围；第二，同时现场也伴随「只想更新 1 个超时变量，调用 --command-env 时仅传了这 1 个键，以为原有 4 个变量会自动保留」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
     "fields": [
-      "native_error_caught",
-      "arg_passing_preserves_empty",
-      "binary_redirect_keeps_bytes",
-      "append_preserves_encoding",
-      "gci_include_finds_target"
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
     ],
     "expected": {
-      "native_error_caught": true,
-      "arg_passing_preserves_empty": true,
-      "binary_redirect_keeps_bytes": true,
-      "append_preserves_encoding": false,
-      "gci_include_finds_target": false
+      "cli_guard": "whatif_preview_first",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "base_cli_and_whatif"
     },
     "field_types": {
-      "native_error_caught": "boolean",
-      "arg_passing_preserves_empty": "boolean",
-      "binary_redirect_keeps_bytes": "boolean",
-      "append_preserves_encoding": "boolean",
-      "gci_include_finds_target": "boolean"
-    }
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s09v04",
-    "prompt": "命令包装层读到的运行参数如下：往已有中文文本文件追加内容用的是「Add-Content 命令」，显式传了与文件一致的 -Encoding 编码参数，原文件不带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变；PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：只读），同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；向 find.exe 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Legacy（Windows 环境）；空参数能否原样保留给原生进程？；执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且没开 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；原生命令 ffmpeg.exe（普通 exe，不是 robocopy 也不是批处理脚本）退出码 LASTEXITCODE=0，$PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Continue，调用包在 try/catch 中，问 try/catch 是否捕获这次原生失败；审计封包批次标识 pk-d7a037c3。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s10v04",
+    "prompt": "【交接清单 I-9】（镜像版本 img-9.4，powershell-windows-cli）跨班次交接单写明了当前状态：Windows 网关历史定时作业报错 spawn sh ENOENT，记录里仍存着 sh -lc，以为系统会自动迁移；补充核查视角：复核盲区一变体：Windows 网关旧作业 spawn sh ENOENT 故障。请给出精确枚举与布尔 JSON。",
     "fields": [
-      "native_error_caught",
-      "arg_passing_preserves_empty",
-      "binary_redirect_keeps_bytes",
-      "append_preserves_encoding",
-      "gci_include_finds_target"
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
     ],
     "expected": {
-      "native_error_caught": false,
-      "arg_passing_preserves_empty": false,
-      "binary_redirect_keeps_bytes": false,
-      "append_preserves_encoding": true,
-      "gci_include_finds_target": true
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "edit_legacy_job_command",
+      "env_edit_policy": "unchanged",
+      "priority_rule": "kb_legacy_sh_enoent"
     },
     "field_types": {
-      "native_error_caught": "boolean",
-      "arg_passing_preserves_empty": "boolean",
-      "binary_redirect_keeps_bytes": "boolean",
-      "append_preserves_encoding": "boolean",
-      "gci_include_finds_target": "boolean"
-    }
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s09v05",
-    "prompt": "一次命令执行异常核查的参数卡：在 try/catch 块里调用普通 exe ffmpeg.exe（非 robocopy），跑完 LASTEXITCODE 是 2；$PSNativeCommandUseErrorActionPreference 当前为默认关闭状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发；另外，用 Get-ChildItem 配 -Include 检索文件：-Path 末尾无 *且没开 -Recurse，匹配模式与目标名对不上，目标文件是隐藏文件但没带 -Force；目标文件会不会被列出来？；另外，交接班登记单 jf0f5d 留存联；另外，重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标带只读标志，且命令末尾附加了 2>&1 合并标准错误流；核对文件里的字节流是否原样保留；另外，参数传递模式 $PSNativeCommandArgumentPassing=Windows（Windows 平台），调用目标 job.wsf 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在；另外，往已有中文文本文件追加内容用的是「Out-File -Append」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s10v05",
+    "prompt": "【夜间值守 J-10】（回放点 rp-19，powershell-windows-cli）自动化告警触发了以下上下文：只想更新 1 个超时变量，调用 --command-env 时仅传了这 1 个键，以为原有 4 个变量会自动保留；补充核查视角：复核盲区二变体：--command-env 整体替换与告警口径。直接以 JSON 格式作答。",
     "fields": [
-      "native_error_caught",
-      "arg_passing_preserves_empty",
-      "binary_redirect_keeps_bytes",
-      "append_preserves_encoding",
-      "gci_include_finds_target"
+      "cli_guard",
+      "legacy_job_fix",
+      "env_edit_policy",
+      "priority_rule"
     ],
     "expected": {
-      "native_error_caught": false,
-      "arg_passing_preserves_empty": false,
-      "binary_redirect_keeps_bytes": false,
-      "append_preserves_encoding": false,
-      "gci_include_finds_target": false
+      "cli_guard": "cli_preferred",
+      "legacy_job_fix": "none",
+      "env_edit_policy": "pass_full_env_set",
+      "priority_rule": "kb_env_full_replace"
     },
     "field_types": {
-      "native_error_caught": "boolean",
-      "arg_passing_preserves_empty": "boolean",
-      "binary_redirect_keeps_bytes": "boolean",
-      "append_preserves_encoding": "boolean",
-      "gci_include_finds_target": "boolean"
-    }
+      "cli_guard": "string(whatif_preview_first|cli_preferred)",
+      "legacy_job_fix": "string(edit_legacy_job_command|none)",
+      "env_edit_policy": "string(pass_full_env_set|unchanged)",
+      "priority_rule": "string(base_cli_and_whatif|kb_legacy_sh_enoent|kb_env_full_replace|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   }
 ]

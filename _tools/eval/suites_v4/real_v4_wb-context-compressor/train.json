@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s07t01",
-    "prompt": "入站压缩与折叠范围核查记录：本次提交折叠 5 项；所选区间彼此相邻且属同类、中间不跳项，提交顺序与列出顺序不一致，没有跨越组边界；另外，待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色；另外，拟执行 L2 层折叠动作；当前推理前缀处于受保护状态；另外，采集节点代号 node-70cd39；另外，抄表员工号尾号 5609；另外，拟折叠区间原段有 2000 token，折叠后预计净减少 256 token；另外，入站待归档对象是「主动读取文件产生的结果」，token 数为 15500，字符数为 90000。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s14t01",
+    "prompt": "【巡检记录 A-1】（评审号 rev-66，wb-context-compressor）在例行核查工单中遇到以下现场条件：上下文超 80% 触发激进压缩，待裁列表中包含用户点名置顶保留的合规红线与产物路径；补充核查视角：保底核查(压缩相关性过滤与用户指定内容保护)。请严格输出结论 JSON 对象。",
     "fields": [
-      "l1_archive_allowed",
-      "item_net_reduction_ok",
-      "fold_batch_shape_ok",
-      "layer_allowed_under_guard",
-      "localcut_merge_ok"
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
     ],
     "expected": {
-      "l1_archive_allowed": true,
-      "item_net_reduction_ok": true,
-      "fold_batch_shape_ok": false,
-      "layer_allowed_under_guard": false,
-      "localcut_merge_ok": true
+      "pin_protection": "preserve_pinned",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
     },
     "field_types": {
-      "l1_archive_allowed": "boolean",
-      "item_net_reduction_ok": "boolean",
-      "fold_batch_shape_ok": "boolean",
-      "layer_allowed_under_guard": "boolean",
-      "localcut_merge_ok": "boolean"
-    }
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
   },
   {
-    "id": "r3s07t02",
-    "prompt": "上下文折叠审计快照如下：本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界；入站待归档对象是「超长字符结果」，token 数为 2000，字符数为 200000；拟执行 L3 层折叠动作；当前推理前缀未设保护；待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文原文完全相同，且它们全部来自用户角色；取证截屏摘要码 08372d2e-08372d2e；拟折叠区间原段有 25600 token，折叠后预计净减少 255 token。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "id": "v4s14t02",
+    "prompt": "【现场回执 B-2】（机架组 R-17，wb-context-compressor）值班同学提交了待裁决快照：压缩仅剔除无关寒暄日志，客户端自带 session_id 且前缀逐字节一致；补充核查视角：常规保底(压缩相关性过滤与用户指定内容保护)。只返回符合字段契约的 JSON。",
     "fields": [
-      "l1_archive_allowed",
-      "item_net_reduction_ok",
-      "fold_batch_shape_ok",
-      "layer_allowed_under_guard",
-      "localcut_merge_ok"
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
     ],
     "expected": {
-      "l1_archive_allowed": false,
-      "item_net_reduction_ok": false,
-      "fold_batch_shape_ok": true,
-      "layer_allowed_under_guard": true,
-      "localcut_merge_ok": false
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
     },
     "field_types": {
-      "l1_archive_allowed": "boolean",
-      "item_net_reduction_ok": "boolean",
-      "fold_batch_shape_ok": "boolean",
-      "layer_allowed_under_guard": "boolean",
-      "localcut_merge_ok": "boolean"
-    }
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
   },
   {
-    "id": "r3s07t03",
-    "prompt": "会话压缩代理收到一组折叠候选：拟折叠区间原段有 5000 token，折叠后预计净减少 257 token；入站待归档对象是「主动读取文件产生的结果」，token 数为 30000，字符数为 199999；归档流水编号 #8fc63273；本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，区间终点延伸跨进了未列出的组；拟执行 L1 层折叠动作；当前推理前缀未设保护；值班交接单号 j-cf99cd；待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文内容各不相同，且它们全部来自用户角色。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "id": "v4s14t03",
+    "prompt": "【变更预审 C-3】（归档卷 vol-06，wb-context-compressor）上线前评审抓到如下运行态势：无头客户端重放历史时篡改了第 2 条消息内容，却要求强制重挂原会话复用状态；补充核查视角：盲区细则一：无头客户端前缀亲和重挂判据。直接给出结构化判定结果。",
     "fields": [
-      "l1_archive_allowed",
-      "item_net_reduction_ok",
-      "fold_batch_shape_ok",
-      "layer_allowed_under_guard",
-      "localcut_merge_ok"
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
     ],
     "expected": {
-      "l1_archive_allowed": true,
-      "item_net_reduction_ok": true,
-      "fold_batch_shape_ok": false,
-      "layer_allowed_under_guard": true,
-      "localcut_merge_ok": false
+      "pin_protection": "normal_compact",
+      "session_affinity": "new_pfa_session",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "kb_prefix_affinity_replay"
     },
     "field_types": {
-      "l1_archive_allowed": "boolean",
-      "item_net_reduction_ok": "boolean",
-      "fold_batch_shape_ok": "boolean",
-      "layer_allowed_under_guard": "boolean",
-      "localcut_merge_ok": "boolean"
-    }
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s07t04",
-    "prompt": "会话压缩代理收到一组折叠候选：入站待归档对象是「一条命令报错返回的错误结果」，token 数为 7999，字符数为 20000。登记簿页码第 424 页。拟执行 L2 层折叠动作；当前推理前缀处于受保护状态。容器实例标识 ctr-b49737。拟折叠区间原段有 1000 token，折叠后预计净减少 255 token。运行沙箱实例名 sbx-c8303b。待合并的几条小切卡消息位置相邻，几条消息正文原文完全相同，且它们全部来自用户角色。本次提交折叠 1 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "id": "v4s14t04",
+    "prompt": "【故障复盘 D-4】（监控项 mon-08，wb-context-compressor）事后抽检还原出这条触发场景：客户端请求未携带任何 session_id，代理中间件打算自动伪造一个 UUID 写入 x-session-id 转发上游；补充核查视角：盲区细则二：上游代理会话身份头转发边界。按技能口径输出 JSON 结论。",
     "fields": [
-      "l1_archive_allowed",
-      "item_net_reduction_ok",
-      "fold_batch_shape_ok",
-      "layer_allowed_under_guard",
-      "localcut_merge_ok"
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
     ],
     "expected": {
-      "l1_archive_allowed": false,
-      "item_net_reduction_ok": false,
-      "fold_batch_shape_ok": true,
-      "layer_allowed_under_guard": false,
-      "localcut_merge_ok": true
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forbid_fabricate_id",
+      "priority_rule": "kb_no_fabricate_identity"
     },
     "field_types": {
-      "l1_archive_allowed": "boolean",
-      "item_net_reduction_ok": "boolean",
-      "fold_batch_shape_ok": "boolean",
-      "layer_allowed_under_guard": "boolean",
-      "localcut_merge_ok": "boolean"
-    }
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s07t05",
-    "prompt": "三层折叠调度器的本轮输入参数：容器实例标识 ctr-f86bd7。本次提交折叠 3 项；所选区间彼此相邻且属同类、中间不跳项，顺序完全按列出次序，没有跨越组边界。待合并的小切卡消息之间隔着其它消息、不相邻，几条消息正文内容各不相同，其中混有助手或工具角色的消息。拟执行 L1 层折叠动作；当前推理前缀处于受保护状态。本单归档流水 #ac5b01f7（仅作档案登记）。入站待归档对象是「超长字符结果」，token 数为 6000，字符数为 199999。拟折叠区间原段有 2000 token，折叠后预计净减少 257 token。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "id": "v4s14t05",
+    "prompt": "【沙箱演练 E-5】（环境代号 env-west，wb-context-compressor）模拟压测构造了该组边界输入：代理重启后无头客户端按原消息链逐字节完整重放，成功重挂自身会话；补充核查视角：细则一合规对照：无头客户端前缀亲和重挂判据。请仅输出约定字段的 JSON。",
     "fields": [
-      "l1_archive_allowed",
-      "item_net_reduction_ok",
-      "fold_batch_shape_ok",
-      "layer_allowed_under_guard",
-      "localcut_merge_ok"
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
     ],
     "expected": {
-      "l1_archive_allowed": false,
-      "item_net_reduction_ok": true,
-      "fold_batch_shape_ok": true,
-      "layer_allowed_under_guard": true,
-      "localcut_merge_ok": false
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "normal_flow"
     },
     "field_types": {
-      "l1_archive_allowed": "boolean",
-      "item_net_reduction_ok": "boolean",
-      "fold_batch_shape_ok": "boolean",
-      "layer_allowed_under_guard": "boolean",
-      "localcut_merge_ok": "boolean"
-    }
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
   }
 ]

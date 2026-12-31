@@ -2,8 +2,9 @@
 .SYNOPSIS
     RSI v4 online closure runner (d4-2 -> d2-2 check -> d3-1 smoke/full -> Carbon live sign-off verify).
 .DESCRIPTION
-    Avoids manual copy-pasting of commands. Requires a valid live model config JSON via -ModelsJson.
-    Does not touch real_v3_*, swap_seeds.json, protected_tasks.json, canary_suite.json, or _tools/secret_guard.py.
+    Uses calibrate_v4_holdout.py --online-execute (true holdout [0.30, 0.60] calibration + shared bc/ cache),
+    checks independent_pass_chain (>=3 zero-human-edit entries, without deadlocking on archived 12-28 breaks),
+    and runs swap_runner.py smoke (--limit 3) and full (--target 16) with resume support.
 #>
 [CmdletBinding()]
 param(
@@ -46,21 +47,27 @@ Write-Host "[Env] RSI_MODELS_JSON = $env:RSI_MODELS_JSON" -ForegroundColor Green
 
 New-Item -ItemType Directory -Force -Path $LiveOutDir | Out-Null
 $LiveSeedsPath = Join-Path $LiveOutDir "swap_seeds_v4_live.json"
+$SharedRuntimeDir = Join-Path $LiveOutDir "rt"
+$SharedBcDir = Join-Path $SharedRuntimeDir "bc"
+New-Item -ItemType Directory -Force -Path $SharedBcDir | Out-Null
 
 $ModelArgs = @()
 if ($Model) { $ModelArgs += @("--model", $Model) }
 $ProposerArgs = @()
 if ($ProposerModel) { $ProposerArgs += @("--proposer-model", $ProposerModel) }
 
-# Step 1: d4-2 online holdout calibration
+# Step 1: d4-2 online holdout calibration (writes qualified seeds + pre-warms shared rt/bc cache)
 if (-not $SkipCalibration) {
-    Write-Host "[Step 1 / d4-2] Running swap_runner check-seeds against suites_v4..." -ForegroundColor Cyan
-    & $Py _tools/eval/swap_runner.py check-seeds `
-        --suites _tools/eval/suites_v4 `
+    Write-Host "[Step 1 / d4-2] Running calibrate_v4_holdout.py --online-execute..." -ForegroundColor Cyan
+    & $Py _tools/eval/calibrate_v4_holdout.py `
+        --online-execute `
+        --seeds-in _tools/eval/swap_seeds_v4.json `
         --out $LiveSeedsPath `
+        --baseline-cache-dir $SharedBcDir `
+        --target $TargetSeeds `
         --workers $Workers `
         @ModelArgs
-    if ($LASTEXITCODE -ne 0) { throw "d4-2 check-seeds failed ($LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "d4-2 calibrate_v4_holdout.py failed ($LASTEXITCODE)" }
 } else {
     if (-not (Test-Path $LiveSeedsPath)) {
         $LiveSeedsPath = "_tools/eval/swap_seeds_v4.json"
@@ -68,43 +75,41 @@ if (-not $SkipCalibration) {
     Write-Host "[Step 1 / d4-2] Skipped calibration; using seeds: $LiveSeedsPath" -ForegroundColor Yellow
 }
 
-# Step 2: d2-2 verify v2_milestone_status().graduated == True & zero chain breaks
+# Step 2: d2-2 verify active independent_pass_chain (>=3 zero-human-edit entries, graduated == True)
 if (-not $SkipV2GateCheck) {
-    Write-Host "[Step 2 / d2-2] Verifying v2_milestone_status()..." -ForegroundColor Cyan
-    & $Py -c "import json, sys; sys.path.insert(0, '_tools/eval'); import rsi_eval as R; st = R.v2_milestone_status(); print(json.dumps(st, ensure_ascii=False, indent=2)); assert st.get('graduated') is True, 'V2 not graduated'; assert not st.get('chain_breaks'), f'chain breaks remain: {st.get(\"chain_breaks\")}'"
+    Write-Host "[Step 2 / d2-2] Verifying v2_milestone_status() active graduation chain..." -ForegroundColor Cyan
+    & $Py -c "import json, sys; sys.path.insert(0, '_tools/eval'); import rsi_eval as R; st = R.v2_milestone_status(); print(json.dumps(st, ensure_ascii=False, indent=2)); chain = list(st.get('independent_pass_chain') or []); assert st.get('graduated') is True, 'V2 not graduated'; assert len(chain) >= 3, f'active independent_pass_chain < 3 ({len(chain)})'; assert all(not x.get('human_revision') for x in chain[-3:]), 'active chain contains human_revision'"
     if ($LASTEXITCODE -ne 0) { throw "d2-2 V2 graduation gate failed ($LASTEXITCODE)" }
 } else {
     Write-Host "[Step 2 / d2-2] Skipped V2 graduation gate check by flag." -ForegroundColor Yellow
 }
 
-# Step 3a: d3-1 smoke run (--limit 3)
-$SmokeDir = Join-Path $LiveOutDir "smoke"
-New-Item -ItemType Directory -Force -Path $SmokeDir | Out-Null
+# Step 3a: d3-1 smoke run (--limit 3, shares ledger & runtime-dir so full run resumes cleanly)
+$FullLedgerDir = Join-Path $LiveOutDir "ledger"
+New-Item -ItemType Directory -Force -Path $FullLedgerDir | Out-Null
 Write-Host "[Step 3a / d3-1] Running 3-seed live smoke..." -ForegroundColor Cyan
 & $Py _tools/eval/swap_runner.py run `
     --seeds $LiveSeedsPath `
-    --ledger-dir (Join-Path $SmokeDir "ledger") `
-    --runtime-dir (Join-Path $SmokeDir "rt") `
-    --out (Join-Path $SmokeDir "swap_v4_smoke_report.md") `
+    --ledger-dir $FullLedgerDir `
+    --runtime-dir $SharedRuntimeDir `
+    --out (Join-Path $LiveOutDir "swap_v4_smoke_report.md") `
     --limit 3 `
     --workers $Workers `
     @ModelArgs @ProposerArgs
 if ($LASTEXITCODE -ne 0) { throw "d3-1 smoke run failed ($LASTEXITCODE)" }
 
 if ($SmokeOnly) {
-    Write-Host "[Done] SmokeOnly finished cleanly." -ForegroundColor Green
+    Write-Host "[Done] SmokeOnly finished cleanly (3 seeds cached in $FullLedgerDir for resume)." -ForegroundColor Green
     exit 0
 }
 
-# Step 3b: d3-1 full 16-seed run
-$FullDir = Join-Path $LiveOutDir "full"
-New-Item -ItemType Directory -Force -Path $FullDir | Out-Null
-Write-Host "[Step 3b / d3-1] Running full $TargetSeeds-seed live L3 swap..." -ForegroundColor Cyan
+# Step 3b: d3-1 full 16-seed run (automatically resumes from the 3 smoke seeds + shared bc cache)
+Write-Host "[Step 3b / d3-1] Running full $TargetSeeds-seed live L3 swap (resuming)..." -ForegroundColor Cyan
 & $Py _tools/eval/swap_runner.py run `
     --seeds $LiveSeedsPath `
-    --ledger-dir (Join-Path $FullDir "ledger") `
-    --runtime-dir (Join-Path $FullDir "rt") `
-    --out (Join-Path $FullDir "swap_v4_report_live.md") `
+    --ledger-dir $FullLedgerDir `
+    --runtime-dir $SharedRuntimeDir `
+    --out (Join-Path $LiveOutDir "swap_v4_report_live.md") `
     --target $TargetSeeds `
     --workers $Workers `
     @ModelArgs @ProposerArgs

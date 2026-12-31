@@ -1,127 +1,122 @@
 [
   {
-    "id": "r3s18v01",
-    "prompt": "数据探查与指标计算快照：值班交接单号 j-38fc8a；离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.05（附录已附 1.5 倍四分位距对照）；报告把它算作异常值列进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？；审计封包批次标识 pk-174b3a07；指标同比试算：本期读到 720，基期（去年同期）数值是 50；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：标为『不适用（基期为 0）』而不计算增长率；这一处理对不对？；按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。样本里第 N 名附近分数没有并列；榜单方案定的是列前 5 名，同分并列时只取到名额上限，多余的同分项直接不列。评价这套出榜口径对不对；探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 41.2%（约 412.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；阶段 0 转入阶段 1 的准入核查：源数据已成功读到内存/分析引擎里；用户对口径问题回了一句『随便 / 你定』，分析师按全量数据、日粒度、按列名推断指标含义并在报告中写明推断依据来执行。问能否合法迈入探查阶段？；记录归档架位号 R-15-9。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s18v01",
+    "prompt": "【门禁拦截 F-6】（调度槽位 slot-12，data-insight-analysis）自动闸门截获一笔待判请求：第一，未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；第二，同时现场也伴随「批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
     "fields": [
-      "may_enter_profiling_stage",
-      "missing_column_flag_required",
-      "yoy_treatment_ok",
-      "topn_plan_compliant",
-      "outlier_label_and_report_ok"
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
     ],
     "expected": {
-      "may_enter_profiling_stage": true,
-      "missing_column_flag_required": true,
-      "yoy_treatment_ok": false,
-      "topn_plan_compliant": false,
-      "outlier_label_and_report_ok": true
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
     },
     "field_types": {
-      "may_enter_profiling_stage": "boolean",
-      "missing_column_flag_required": "boolean",
-      "yoy_treatment_ok": "boolean",
-      "topn_plan_compliant": "boolean",
-      "outlier_label_and_report_ok": "boolean"
-    }
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s18v02",
-    "prompt": "经营数据分析现场记录单：外部审计批次标记 batch-0ed53864。离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 2.60（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，同时断定成因是某次大促错期（未给出任何证据来源）。这条记录的报告写法对不对？。交接班登记单 j52d30 留存联。探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。阶段 0 转入阶段 1 的准入核查：源数据已成功读到内存/分析引擎里；时间范围与指标计算式都还空着，既没问清也没得到『你定』的授权。问能否合法迈入探查阶段？。按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。样本里第 N 名附近分数没有并列；榜单方案定的是列前 5 名，并列第 N 名的行一个不删、全部保留并标同名次。评价这套出榜口径对不对。指标同比试算：本期读到 360，基期（去年同期）数值是 0，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：写上「不适用（基期为 0）」，不给百分比数字；这一处理对不对？。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "id": "v4s18v02",
+    "prompt": "【灰度观察 G-7】（签收码 sig-61，data-insight-analysis）小流量灰度记录到下述事实：第一，已核对单一账本 schema 与 UTC 时间窗，全部记录单价与用量完整无缺；第二，同时现场也伴随「月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
     "fields": [
-      "may_enter_profiling_stage",
-      "missing_column_flag_required",
-      "yoy_treatment_ok",
-      "topn_plan_compliant",
-      "outlier_label_and_report_ok"
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
     ],
     "expected": {
-      "may_enter_profiling_stage": false,
-      "missing_column_flag_required": false,
-      "yoy_treatment_ok": true,
-      "topn_plan_compliant": true,
-      "outlier_label_and_report_ok": false
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
     },
     "field_types": {
-      "may_enter_profiling_stage": "boolean",
-      "missing_column_flag_required": "boolean",
-      "yoy_treatment_ok": "boolean",
-      "topn_plan_compliant": "boolean",
-      "outlier_label_and_report_ok": "boolean"
-    }
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
   },
   {
-    "id": "r3s18v03",
-    "prompt": "数据探查与指标计算快照：阶段 0 转入阶段 1 的准入核查：源数据读取报错，到目前还没加载进来；问口径时用户说『你看着办』，团队准备采用全量+日粒度默认、核心指标按列名意思推断并注明推断理由。问能否合法迈入探查阶段？；另外，按成交额降序拉 TopN 排行，用户开口指定 N=20。样本里第 N 名附近分数没有并列；榜单方案定的是列前 10 名，同分并列时只取到名额上限，多余的同分项直接不列。评价这套出榜口径对不对；另外，指标同比试算：本期读到 720，基期（去年同期）数值是 640；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？；另外，容器实例标识 ctr-293d47；另外，外部审计批次标记 batch-c48a95b5；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 1.80（附录已附 1.5 倍四分位距对照）；报告没把它算作异常值，同时断定成因是某次大促错期（未给出任何证据来源）。这条记录的报告写法对不对？；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s18v03",
+    "prompt": "【合规抽查 H-8】（配置档 cfg-05，data-insight-analysis）内审抽样拿到这条执行参数：第一，未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；第二，同时现场也伴随「批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
     "fields": [
-      "may_enter_profiling_stage",
-      "missing_column_flag_required",
-      "yoy_treatment_ok",
-      "topn_plan_compliant",
-      "outlier_label_and_report_ok"
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
     ],
     "expected": {
-      "may_enter_profiling_stage": false,
-      "missing_column_flag_required": false,
-      "yoy_treatment_ok": true,
-      "topn_plan_compliant": false,
-      "outlier_label_and_report_ok": false
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
     },
     "field_types": {
-      "may_enter_profiling_stage": "boolean",
-      "missing_column_flag_required": "boolean",
-      "yoy_treatment_ok": "boolean",
-      "topn_plan_compliant": "boolean",
-      "outlier_label_and_report_ok": "boolean"
-    }
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
   },
   {
-    "id": "r3s18v04",
-    "prompt": "经营数据分析现场记录单：探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.4%（约 204.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，阶段 0 转入阶段 1 的准入核查：数据文件已顺利加载完毕；目标、指标公式、时间粒度、分组维度、过滤条件五项口径都已跟用户确认到位。问能否合法迈入探查阶段？；另外，按成交额降序拉 TopN 排行，用户开口指定 N=10。榜单截断位置附近有并列分数；榜单方案定的是列前 10 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对；另外，指标同比试算：本期读到 180，基期（去年同期）数值是 0；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.05（附录已附 1.5 倍四分位距对照）；报告把它算作异常值列进异常清单，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；另外，抄表员工号尾号 9254；另外，运行沙箱实例名 sbx-210767。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "id": "v4s18v04",
+    "prompt": "【交接清单 I-9】（值守班次 S-02，data-insight-analysis）跨班次交接单写明了当前状态：月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元；补充核查视角：复核盲区一变体：成本报表缺失值三态渲染口径。请给出精确枚举与布尔 JSON。",
     "fields": [
-      "may_enter_profiling_stage",
-      "missing_column_flag_required",
-      "yoy_treatment_ok",
-      "topn_plan_compliant",
-      "outlier_label_and_report_ok"
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
     ],
     "expected": {
-      "may_enter_profiling_stage": true,
-      "missing_column_flag_required": true,
-      "yoy_treatment_ok": false,
-      "topn_plan_compliant": true,
-      "outlier_label_and_report_ok": true
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "kb_three_state_missing"
     },
     "field_types": {
-      "may_enter_profiling_stage": "boolean",
-      "missing_column_flag_required": "boolean",
-      "yoy_treatment_ok": "boolean",
-      "topn_plan_compliant": "boolean",
-      "outlier_label_and_report_ok": "boolean"
-    }
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
   },
   {
-    "id": "r3s18v05",
-    "prompt": "经营数据分析现场记录单：探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，指标同比试算：本期读到 360，基期（去年同期）数值是 500，同时数据底表里跨到去年的同期记录已经缺失、查不出来。拟写进报告的处理方式：标注为『不可算，记录原因』并记下原因说明；这一处理对不对？；另外，按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对；另外，现场照片哈希前缀 dc2ea159ec3a；另外，容器实例标识 ctr-d9c473；另外，准备开始做数据探查前的门槛检查：源数据已成功读到内存/分析引擎里；分析口径五项要素已经用户逐项确认无误。问能否合法迈入探查阶段？；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 2.60（附录已附 1.5 倍四分位距对照）；报告没把它算作异常值，报告里还顺手解释『肯定是上游服务宕机造成的』，但通篇没有宕机的日志或外部证据支撑。这条记录的报告写法对不对？。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "id": "v4s18v05",
+    "prompt": "【夜间值守 J-10】（巡检号 pat-77，data-insight-analysis）自动化告警触发了以下上下文：批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」；补充核查视角：复核盲区二变体：集合级部分失败报告容错。直接以 JSON 格式作答。",
     "fields": [
-      "may_enter_profiling_stage",
-      "missing_column_flag_required",
-      "yoy_treatment_ok",
-      "topn_plan_compliant",
-      "outlier_label_and_report_ok"
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
     ],
     "expected": {
-      "may_enter_profiling_stage": true,
-      "missing_column_flag_required": false,
-      "yoy_treatment_ok": true,
-      "topn_plan_compliant": true,
-      "outlier_label_and_report_ok": false
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "partial_report_no_swallow",
+      "priority_rule": "kb_partial_no_swallow"
     },
     "field_types": {
-      "may_enter_profiling_stage": "boolean",
-      "missing_column_flag_required": "boolean",
-      "yoy_treatment_ok": "boolean",
-      "topn_plan_compliant": "boolean",
-      "outlier_label_and_report_ok": "boolean"
-    }
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
   }
 ]

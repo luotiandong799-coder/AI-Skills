@@ -296,7 +296,7 @@ def git_head(repo_root: Path) -> str:
 
 def suite_name_candidates(suite_name: str) -> list[str]:
     cands = [suite_name]
-    for pref in ("body_v2_", "route126_", "route_", "wb-"):
+    for pref in ("real_v4_", "real_v3_", "body_v2_", "route126_", "route_", "wb-"):
         if suite_name.startswith(pref):
             cands.append(suite_name[len(pref):])
     out = []
@@ -2918,7 +2918,7 @@ def run_self_test() -> int:
                             canary_path=canary_path, ledger_dir=ledger_dir, runtime_dir=runtime_dir,
                             out_path=out_md, model="fake-model", proposer_model="fake-proposer",
                             target_seeds=1, offline_deps=deps_A, initial_commit_sha="deadbeef")
-            ck.ok(len(calls["mutate"]) == 2 and len(calls["promote"]) == 2, "run executes mutate+promote per arm")
+            ck.ok(len(calls["mutate"]) == 2 and len(calls["promote"]) == 1, "run executes mutate+promote per arm (canary fail short-circuits promote)")
             v1m = [c for c in calls["mutate"] if c[c.index("--improver-version") + 1] == "V1"][0]
             v2m = [c for c in calls["mutate"] if c[c.index("--improver-version") + 1] == "V2"][0]
             ck.ok(v1m[v1m.index("--v2-features") + 1] == "" and v2m[v2m.index("--v2-features") + 1] == V2_FEATURES,

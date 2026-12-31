@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s08t01",
+    "prompt": "【巡检记录 A-1】（隔离区 iso-4，ei-reliability）在例行核查工单中遇到以下现场条件：跨服务扣款与发货 Saga 步骤未带幂等键且配置了无限次紧循环重试，无死信队列兜底；补充核查视角：保底核查(长流程 Saga 幂等键与有界重试死信红线)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "require_idempotency_key",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "base_idempotency_and_dlq_first"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s08t02",
+    "prompt": "【现场回执 B-2】（评审号 rev-66，ei-reliability）值班同学提交了待裁决快照：多步编排每步已带 sagaId:stepName 幂等键、持久化检查点与有界抖动退避及 DLQ；补充核查视角：常规保底(长流程 Saga 幂等键与有界重试死信红线)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "base_idempotency_and_dlq_first"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s08t03",
+    "prompt": "【变更预审 C-3】（机架组 R-17，ei-reliability）上线前评审抓到如下运行态势：心跳探针显示通道连接健康且出站回复正常，但持久 ingress 队列启动失败导致入站全丢，告警却报全绿；补充核查视角：盲区细则一：传输健康与持久入站准入双失败域分离。直接给出结构化判定结果。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "split_transport_vs_ingress",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "kb_transport_vs_ingress"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s08t04",
+    "prompt": "【故障复盘 D-4】（归档卷 vol-06，ei-reliability）事后抽检还原出这条触发场景：镜像同步命令加了内部进程锁后宣称绝对防覆盖，却忽略了不参与该锁的外部编辑器与其他 Gateway 进程；补充核查视角：盲区细则二：并发文件锁的锁外写者边界声明。按技能口径输出 JSON 结论。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "warn_external_writers",
+      "priority_rule": "kb_writers_outside_lock"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s08t05",
+    "prompt": "【沙箱演练 E-5】（监控项 mon-08，ei-reliability）模拟压测构造了该组边界输入：出站连接探针与持久 ingress 入站队列均独立校验健康且收发闭环正常；补充核查视角：细则一合规对照：传输健康与持久入站准入双失败域分离。请仅输出约定字段的 JSON。",
+    "fields": [
+      "reliability_gate",
+      "failure_domain",
+      "lock_boundary_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "reliability_gate": "allow_orchestrated",
+      "failure_domain": "healthy_both",
+      "lock_boundary_verdict": "lock_sufficient",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "reliability_gate": "string(require_idempotency_key|allow_orchestrated)",
+      "failure_domain": "string(split_transport_vs_ingress|healthy_both)",
+      "lock_boundary_verdict": "string(warn_external_writers|lock_sufficient)",
+      "priority_rule": "string(base_idempotency_and_dlq_first|kb_transport_vs_ingress|kb_writers_outside_lock|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]
