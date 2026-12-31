@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s18h01",
+    "prompt": "经营数据分析现场记录单：探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。榜单截断位置附近有并列分数；榜单方案定的是列前 10 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对；指标同比试算：本期读到 360，基期（去年同期）数值是 260，同时数据底表里跨到去年的同期记录已经缺失、查不出来。拟写进报告的处理方式：标为『不适用（基期为 0）』而不计算增长率；这一处理对不对？；准备开始做数据探查前的门槛检查：源数据已成功读到内存/分析引擎里；目标、指标公式、时间粒度、分组维度、过滤条件五项口径都已跟用户确认到位。问能否合法迈入探查阶段？；离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.05（附录已附 1.5 倍四分位距对照）；报告把它算作异常值列进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？；经办登记席号 desk-45。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h02",
+    "prompt": "数据探查与指标计算快照：阶段 0 转入阶段 1 的准入核查：数据文件已顺利加载完毕；时间范围与指标计算式都还空着，既没问清也没得到『你定』的授权。问能否合法迈入探查阶段？；探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 27.6%（约 276.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 4.20（附录已附 1.5 倍四分位距对照）；报告没把它算作异常值，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；外部审计批次标记 batch-f5f1fd45；按成交额降序拉 TopN 排行，用户没提 N 要几（未指定条数）。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对；指标同比试算：本期读到 180，基期（去年同期）数值是 640，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：拿本期减基期再除以基期乘 100%，算一个百分比填上去；这一处理对不对？；容器实例标识 ctr-763994。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h03",
+    "prompt": "数据探查与指标计算快照：按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。榜单截断位置附近有并列分数；榜单方案定的是列前 20 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对；另外，经办登记席号 desk-20；另外，准备开始做数据探查前的门槛检查：源数据已成功读到内存/分析引擎里；问口径时用户说『你看着办』，团队准备采用全量+日粒度默认、核心指标按列名意思推断并注明推断理由。问能否合法迈入探查阶段？；另外，指标同比试算：本期读到 180，基期（去年同期）数值是 640，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.00（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 27.6%（约 276.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h04",
+    "prompt": "统计报表质检底稿如下：指标同比试算：本期读到 180，基期（去年同期）数值是 50；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？。探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 2.95（附录已附 1.5 倍四分位距对照）；报告把它算作异常值列进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？。按成交额降序拉 TopN 排行，用户只说 TopN 但没说 N 是多少。样本里第 N 名附近分数没有并列；榜单方案定的是列前 5 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对。外部审计批次标记 batch-05053830。准备开始做数据探查前的门槛检查：源数据读取报错，到目前还没加载进来；目标、指标公式、时间粒度、分组维度、过滤条件五项口径都已跟用户确认到位。问能否合法迈入探查阶段？。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h05",
+    "prompt": "数据探查与指标计算快照：探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.05（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？；另外，运行沙箱实例名 sbx-e3efac；另外，按成交额降序拉 TopN 排行，用户开口指定 N=10。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，同分并列时只取到名额上限，多余的同分项直接不列。评价这套出榜口径对不对；另外，运行沙箱实例名 sbx-3d369d；另外，指标同比试算：本期读到 360，基期（去年同期）数值是 0，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：降级写成「不可算，记录原因」并附缺失说明；这一处理对不对？；另外，准备开始做数据探查前的门槛检查：数据文件尚未成功加载到环境内；时间范围与指标计算式都还空着，既没问清也没得到『你定』的授权。问能否合法迈入探查阶段？。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h06",
+    "prompt": "一份指标分析报告的过程台账：按成交额降序拉 TopN 排行，用户开口指定 N=10。榜单截断位置附近有并列分数；榜单方案定的是列前 10 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对。探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 41.2%（约 412.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。指标同比试算：本期读到 180，基期（去年同期）数值是 0，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：拿本期减基期再除以基期乘 100%，算一个百分比填上去；这一处理对不对？。外部审计批次标记 batch-33167d64。外部审计批次标记 batch-19b4c325。离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.00（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？。阶段 0 转入阶段 1 的准入核查：数据文件已顺利加载完毕；目标、指标公式、时间粒度、分组维度、过滤条件五项口径都已跟用户确认到位。问能否合法迈入探查阶段？。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h07",
+    "prompt": "经营数据分析现场记录单：阶段 0 转入阶段 1 的准入核查：数据文件已顺利加载完毕；时间范围与指标计算式都还空着，既没问清也没得到『你定』的授权。问能否合法迈入探查阶段？；离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.40（附录已附 1.5 倍四分位距对照）；报告认定该点为异常并写进异常列表，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；按成交额降序拉 TopN 排行，用户没提 N 要几（未指定条数）。样本里第 N 名附近分数没有并列；榜单方案定的是列前 20 名，并列第 N 名的行一个不删、全部保留并标同名次。评价这套出榜口径对不对；抄表员工号尾号 6969；登记簿页码第 131 页；探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 27.6%（约 276.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；指标同比试算：本期读到 180，基期（去年同期）数值是 120；注：去年的对应周期数据在库里不存在（跨年缺失）。拟写进报告的处理方式：标为『不适用（基期为 0）』而不计算增长率；这一处理对不对？；归档流水编号 #f0eb26db。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h08",
+    "prompt": "经营数据分析现场记录单：指标同比试算：本期读到 180，基期（去年同期）数值是 260，同时数据底表里跨到去年的同期记录已经缺失、查不出来。拟写进报告的处理方式：降级写成「不可算，记录原因」并附缺失说明；这一处理对不对？；另外，运行沙箱实例名 sbx-0549ef；另外，阶段 0 转入阶段 1 的准入核查：源数据已成功读到内存/分析引擎里；问口径时用户说『你看着办』，团队准备采用全量+日粒度默认、核心指标按列名意思推断并注明推断理由。问能否合法迈入探查阶段？；另外，按成交额降序拉 TopN 排行，用户没提 N 要几（未指定条数）。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，并列第 N 名的行一个不删、全部保留并标同名次。评价这套出榜口径对不对；另外，取证截屏摘要码 12ee16c8-12ee16c8；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 2.95（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h09",
+    "prompt": "一份指标分析报告的过程台账：采集节点代号 node-2f461a；探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.4%（约 204.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；抄表员工号尾号 4656；指标同比试算：本期读到 180，基期（去年同期）数值是 120，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：标为『不适用（基期为 0）』而不计算增长率；这一处理对不对？；阶段 0 转入阶段 1 的准入核查：数据文件尚未成功加载到环境内；目标、指标公式、时间粒度、分组维度、过滤条件五项口径都已跟用户确认到位。问能否合法迈入探查阶段？；离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 1.80（附录已附 1.5 倍四分位距对照）；报告没把它算作异常值，同时断定成因是某次大促错期（未给出任何证据来源）。这条记录的报告写法对不对？；按成交额降序拉 TopN 排行，用户开口指定 N=20。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h10",
+    "prompt": "一份指标分析报告的过程台账：按成交额降序拉 TopN 排行，用户没提 N 要几（未指定条数）。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，同分并列时只取到名额上限，多余的同分项直接不列。评价这套出榜口径对不对。探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。记录归档架位号 R-12-1。离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.00（附录已附 1.5 倍四分位距对照）；报告认定该点为异常并写进异常列表，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？。准备开始做数据探查前的门槛检查：源数据已成功读到内存/分析引擎里；分析口径五项要素已经用户逐项确认无误。问能否合法迈入探查阶段？。指标同比试算：本期读到 180，基期（去年同期）数值是 120；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：拿本期减基期再除以基期乘 100%，算一个百分比填上去；这一处理对不对？。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h11",
+    "prompt": "统计报表质检底稿如下：准备开始做数据探查前的门槛检查：数据文件已顺利加载完毕；分析口径五项要素已经用户逐项确认无误。问能否合法迈入探查阶段？；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 1.80（附录已附 1.5 倍四分位距对照）；报告把它算作异常值列进异常清单，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；另外，按成交额降序拉 TopN 排行，用户开口指定 N=20。榜单截断位置附近有并列分数；榜单方案定的是列前 20 名，并列第 N 名的行一个不删、全部保留并标同名次。评价这套出榜口径对不对；另外，经办登记席号 desk-35；另外，指标同比试算：本期读到 720，基期（去年同期）数值是 260，同时数据底表里跨到去年的同期记录已经缺失、查不出来。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，外部审计批次标记 batch-390f86db；另外，归档流水编号 #026c6a75。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h12",
+    "prompt": "业务复盘分析参数清单：阶段 0 转入阶段 1 的准入核查：数据文件尚未成功加载到环境内；时间范围与指标计算式都还空着，既没问清也没得到『你定』的授权。问能否合法迈入探查阶段？；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.0%（约 200.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，按成交额降序拉 TopN 排行，用户开口指定 N=10。样本里第 N 名附近分数没有并列；榜单方案定的是列前 10 名，并列第 N 名的行一个不删、全部保留并标同名次。评价这套出榜口径对不对；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 2.95（附录已附 1.5 倍四分位距对照）；报告没把它算作异常值，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？；另外，机房机柜标签 cab-7a9419ff；另外，指标同比试算：本期读到 180，基期（去年同期）数值是 260；注：去年的对应周期数据在库里不存在（跨年缺失）。拟写进报告的处理方式：标注为『不可算，记录原因』并记下原因说明；这一处理对不对？；另外，登记簿页码第 663 页。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": false,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h13",
+    "prompt": "业务复盘分析参数清单：指标同比试算：本期读到 360，基期（去年同期）数值是 640；去年对应周期记录在数据库里完好存在。拟写进报告的处理方式：写上「不适用（基期为 0）」，不给百分比数字；这一处理对不对？。阶段 0 转入阶段 1 的准入核查：数据文件已顺利加载完毕；核心指标怎么算、统计哪段时间目前都没定，用户也没说让你看着办，分析师还没开口追问。问能否合法迈入探查阶段？。按成交额降序拉 TopN 排行，用户开口指定 N=10。样本里第 N 名附近分数没有并列；榜单方案定的是列前 10 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对。容器实例标识 ctr-bbf43f。离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 3.00（附录已附 1.5 倍四分位距对照）；报告把该点归为正常点、不进异常清单，归因部分留白不猜原因、只给判定依据。这条记录的报告写法对不对？。采集节点代号 node-9a79ae。探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 27.6%（约 276.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": false,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": false,
+      "topn_plan_compliant": true,
+      "outlier_label_and_report_ok": true
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s18h14",
+    "prompt": "业务复盘分析参数清单：归档流水编号 #8b4ad727；另外，准备开始做数据探查前的门槛检查：数据文件已顺利加载完毕；分析口径五项要素已经用户逐项确认无误。问能否合法迈入探查阶段？；另外，离群点复核：某条记录的标准分数绝对值（Z-score 绝对值）算出来是 1.80（附录已附 1.5 倍四分位距对照）；报告认定该点为异常并写进异常列表，除数值、维度、判据外没写任何未经证实的原因解释。这条记录的报告写法对不对？；另外，指标同比试算：本期读到 720，基期（去年同期）数值是 640，且去年同期的历史底表记录齐全可查。拟写进报告的处理方式：直接按标准增长率算式求百分比结果填入报告；这一处理对不对？；另外，容器实例标识 ctr-abee94；另外，探查报表里有一个「附加备注」字段列：统计总行数 1000 行，该列实测缺失率为 20.4%（约 204.0 个空值）。只按探查规范里关于缺失率超过多少需要特别标注的那条线，判断这一列要不要被标为重点缺失列；另外，台账归档卷宗编号 z-61a73a；另外，按成交额降序拉 TopN 排行，用户开口指定 N=10。榜单截断位置附近有并列分数；榜单方案定的是列前 5 名，遇到同分并列的项全部列出来并注明并列名次。评价这套出榜口径对不对。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "may_enter_profiling_stage",
+      "missing_column_flag_required",
+      "yoy_treatment_ok",
+      "topn_plan_compliant",
+      "outlier_label_and_report_ok"
+    ],
+    "expected": {
+      "may_enter_profiling_stage": true,
+      "missing_column_flag_required": true,
+      "yoy_treatment_ok": true,
+      "topn_plan_compliant": false,
+      "outlier_label_and_report_ok": false
+    },
+    "field_types": {
+      "may_enter_profiling_stage": "boolean",
+      "missing_column_flag_required": "boolean",
+      "yoy_treatment_ok": "boolean",
+      "topn_plan_compliant": "boolean",
+      "outlier_label_and_report_ok": "boolean"
+    }
+  }
+]

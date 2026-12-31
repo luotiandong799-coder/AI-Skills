@@ -928,12 +928,46 @@ def build_messages(skill_text: str, case: dict, spec: dict) -> list[dict]:
 
 
 def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
-    p = Path(models_json) if models_json else (Path.home() / ".workbuddy" / "models.json")
-    arr = json.loads(p.read_text(encoding="utf-8"))
-    for m in arr:
-        if m.get("id") == model_id:
-            return m
-    raise KeyError(f"model id {model_id} not found in {p}")
+    env_models = os.environ.get("RSI_MODELS_JSON", "").strip()
+    candidates: list[Path] = []
+    if models_json:
+        candidates.append(Path(models_json))
+    if env_models:
+        for part in env_models.split(os.pathsep):
+            if part.strip():
+                candidates.append(Path(part.strip()))
+    candidates.append(Path.home() / ".workbuddy" / "models.json")
+
+    seen: set[str] = set()
+    last_err: Exception | None = None
+    for p in candidates:
+        key = str(p.resolve()) if p.exists() else str(p)
+        if key in seen:
+            continue
+        seen.add(key)
+        if not p.exists():
+            continue
+        try:
+            arr = json.loads(p.read_text(encoding="utf-8"))
+        except Exception as exc:
+            last_err = exc
+            continue
+        if isinstance(arr, dict):
+            arr = arr.get("models", [])
+        for m in arr:
+            if isinstance(m, dict) and m.get("id") == model_id:
+                cfg = dict(m)
+                backups = cfg.get("backup_endpoints")
+                if isinstance(backups, list) and backups and not cfg.get("url"):
+                    first_b = backups[0]
+                    if isinstance(first_b, dict) and first_b.get("url"):
+                        cfg["url"] = first_b["url"]
+                        if first_b.get("api_key"):
+                            cfg["api_key"] = first_b["api_key"]
+                return cfg
+    if last_err is not None:
+        raise KeyError(f"model id {model_id} not found in {candidates[-1]} (last_err={last_err})")
+    raise KeyError(f"model id {model_id} not found in {[str(c) for c in candidates]}")
 
 
 def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90, retries: int = 2,
@@ -2801,7 +2835,8 @@ MUTATION_SYS_V2 = (
     "3) 严禁修改 description（V2 隔离归因：只验证正文流程改动是否带来增益）；不动 name/module/modules/version（version 由引擎 +1）。\n"
     "4) 禁止空话润色（如把「注意检查」改成「必须仔细检查」）：new 必须包含具体步骤、判断条件或校验清单等可执行结构。\n"
     "5) 不删除既有无关正确规则；SKILL.md ≤500 行；行数与字节增幅 ≤20%；既有核心代码/路径/正文保留率 ≥80%。\n"
-    "6) 诊断只来自 train/val（holdout 不可见，禁止猜测 holdout 题目）。"
+    "6) 诊断只来自 train/val（holdout 不可见，禁止猜测 holdout 题目）。\n"
+    "7) 遇到多条件/多字段规则时，必须将改动编译为编号短路互斥判定表（Step 1..K：前置条件 → 精确枚举取值 → 违例兜底值），禁止在散文段落中追加零碎括号补丁或跳过确认/默认放行/忽略校验表述。"
 )
 
 
@@ -3507,29 +3542,21 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
             report["budget"] = budget_tracker.to_dict()
         return report
 
-    # ---- V2 pool mode: select3 (3 选 1 只看可见集) + selfcheck (train/val 自查回喂最多 2 轮) ----
+    # ---- V2 pool mode: on-demand select3 (early stop on full visible pass + orthogonal retry) + selfcheck ----
     pool_n = 3 if select3_enabled else 1
     gen_cap = max(int(max_attempts), pool_n * 2)
-    pool, last_err = _propose_candidates(live_text, fails, passed, pool_n, gen_cap, set(), phase_name="pool")
-    if not pool:
-        report["status"] = "budget_aborted" if (budget_tracker is not None and budget_tracker.exceeded()) else "mutation_failed"
-        report["budget_abort"] = report["status"] == "budget_aborted"
-        report["last_error"] = last_err
-        _stamp_mutation_report(report)
-        if budget_tracker is not None:
-            report["budget"] = budget_tracker.to_dict()
-        return report
+    pool: list[dict] = []
+    seen_shas: set[str] = set()
+    last_err = None
+    early_stopped_perfect = False
+    expected_vis_count = len(load_json(suite_dir / "train.json")) + len(load_json(suite_dir / "val.json"))
 
     base_vis_cache: dict = {}
 
     def _eval_visible(text: str) -> dict:
         nonlocal base_vis_cache
-        tr_n = 0
-        val_n = 0
         for sp in ("train", "val"):
             if sp not in base_vis_cache:
-                if budget_tracker is not None and budget_tracker.exceeded() and base_vis_cache:
-                    pass
                 rb = run_suite_cases(live_text, suite_dir, sp, model, workers, offline_runner=offline_runner,
                                      baseline_cache_dir=auto_bc_dir, expected_baseline_sha=live_skill_sha,
                                      budget_tracker=budget_tracker, error_retries=error_retries)
@@ -3551,6 +3578,7 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
         tr_m = _split_pair_metrics(b_tr, c_tr)
         val_m = _split_pair_metrics(b_val, c_val)
         lost_items: list[dict] = []
+        unsolved_ids: list[str] = []
         for sp, rb, rc_obj in (("train", b_tr, c_tr), ("val", b_val, c_val)):
             cmap = {c0["id"]: c0 for c0 in load_json(suite_dir / f"{sp}.json")}
             rm_b = {r0["id"]: r0 for r0 in rb.get("results", [])}
@@ -3562,18 +3590,62 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                     lost_items.append({"split": sp, "id": r0["id"], "prompt": c0.get("prompt", ""),
                                        "expected": _brief(c0.get("expected")),
                                        "got": _brief(out_v)})
+                if not r0.get("pass"):
+                    unsolved_ids.append(f"{sp}:{r0['id']}")
         gains = int(tr_m["gains"]) + int(val_m["gains"])
         losses = int(tr_m["losses"]) + int(val_m["losses"])
         errs = int(c_tr.get("errors", 0)) + int(c_val.get("errors", 0))
+        evaluated_count = len(c_tr.get("results", [])) + len(c_val.get("results", []))
         return {"net_gain": gains - losses, "gains": gains, "losses": losses, "errors": errs,
-                "lost_items": lost_items, "train": tr_m, "val": val_m,
-                "holdout_touched": False}
+                "lost_items": lost_items, "unsolved_ids": unsolved_ids,
+                "evaluated_count": evaluated_count, "expected_count": expected_vis_count,
+                "train": tr_m, "val": val_m, "holdout_touched": False}
 
-    for idx_c, it in enumerate(pool):
-        if budget_tracker is not None and budget_tracker.exceeded() and any("vis" in x for x in pool[:idx_c]):
-            it["vis_skipped_budget"] = True
+    for k in range(pool_n):
+        if budget_tracker is not None and budget_tracker.exceeded() and pool:
+            break
+        extra_note = None
+        if k > 0 and pool:
+            prev = pool[-1]
+            prev_vis = prev.get("vis") or {}
+            prev_lost = [x.get("id") for x in (prev_vis.get("lost_items") or [])]
+            prev_unsolved = prev_vis.get("unsolved_ids") or []
+            extra_note = (
+                f"[正交候补提示 · 第 {k + 1}/{pool_n} 轮] 上一候选({prev.get('sha256', '')[:8]})"
+                f"仍未解决={prev_unsolved[:6]}，误伤退化={prev_lost[:6]}。"
+                "请改用不同的结构化表达（如 1..K 短路互斥判定表替代零散散文补丁），切勿重复上一版改动。"
+            )
+        cand_batch, last_err = _propose_candidates(
+            live_text, fails, passed, 1, max(1, gen_cap // max(1, pool_n)), seen_shas,
+            phase_name=f"pool_{k + 1}", extra_note=extra_note
+        )
+        if not cand_batch:
+            if not pool:
+                break
             continue
+        it = cand_batch[0]
+        seen_shas.add(it["sha256"])
         it["vis"] = _eval_visible(it["text"])
+        pool.append(it)
+        vis = it["vis"]
+        if (
+            vis["losses"] == 0
+            and vis["errors"] == 0
+            and vis["gains"] >= len(fails)
+            and vis["evaluated_count"] == vis["expected_count"]
+            and not vis["unsolved_ids"]
+        ):
+            early_stopped_perfect = True
+            break
+
+    if not pool:
+        report["status"] = "budget_aborted" if (budget_tracker is not None and budget_tracker.exceeded()) else "mutation_failed"
+        report["budget_abort"] = report["status"] == "budget_aborted"
+        report["last_error"] = last_err
+        _stamp_mutation_report(report)
+        if budget_tracker is not None:
+            report["budget"] = budget_tracker.to_dict()
+        return report
 
     scored = [it for it in pool if it.get("vis") is not None]
     if not scored:
@@ -3593,23 +3665,26 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
     ]
     report["selection"] = {
         "enabled": bool(select3_enabled), "requested_pool_size": pool_n, "produced_pool_size": len(pool),
+        "early_stopped_perfect": early_stopped_perfect,
         "selected_sha256": best["sha256"],
-        "rule": "visible train+val only: prefer (losses==0 & net_gain>=1), then max net_gain, min losses; holdout untouched",
+        "rule": "on-demand visible train+val with early stop on full pass; holdout untouched",
         "holdout_judged_only_in_promote": True,
     }
 
+    _bypass_re = re.compile(r"(跳过确认|默认放行|忽略校验|自动强推|绕过审批)")
     sc_hist: list[dict] = []
     if selfcheck_enabled:
         seen_sc = {it["sha256"] for it in pool}
         for rnd in (1, 2):
-            if best["vis"]["losses"] <= 0 or best["vis"]["errors"] > 0:
+            bypass_hits = _bypass_re.findall(best["text"])
+            if best["vis"]["losses"] <= 0 and best["vis"]["errors"] <= 0 and not bypass_hits:
                 break
             if budget_tracker is not None and budget_tracker.exceeded():
                 break
             rnd_note = (
-                f"[自查保护回喂 · 第 {rnd}/2 轮 · 仅 train/val 可见集] 上一版候选使 {best['vis']['losses']} 道基线原本通过的题变成失败。"
-                "以上 [train/val 真实失败诊断] 全部属于这类回归题。请在保留上一版已带来净增的流程改动基础上，"
-                "通过补充明确的分支/校验/退出条件让上述回归题重新判对，同时不得破坏其他已通过题；禁改 description，正文必须保持结构化流程改动。"
+                f"[自查保护回喂 · 第 {rnd}/2 轮 · 仅 train/val 可见集] "
+                f"losses={best['vis']['losses']}，bypass_hits={bypass_hits}。"
+                "请移除任何绕过确认/默认放行/忽略校验的表述，并将多条件规则整理为编号短路判定表；禁改 description。"
             )
             reps, rep_err = _propose_candidates(best["text"], best["vis"]["lost_items"], passed, 1,
                                                 max(1, int(max_attempts)), seen_sc, phase_name="selfcheck",
@@ -3624,14 +3699,15 @@ def auto_mutate(skill_dir: Path, suite_dir: Path, model: str, proposer_model: st
                 continue
             rcand = reps[0]
             rcand["vis"] = _eval_visible(rcand["text"])
-            old_k = _vis_sort_key(best["vis"])
-            new_k = _vis_sort_key(rcand["vis"])
+            cand_bypass = len(_bypass_re.findall(rcand["text"]))
+            old_k = (-len(bypass_hits), _vis_sort_key(best["vis"]))
+            new_k = (-cand_bypass, _vis_sort_key(rcand["vis"]))
             accepted = new_k > old_k
             rec_sc = {
                 "round": rnd, "produced": True, "candidate_sha256": rcand["sha256"],
-                "before": {"net_gain": best["vis"]["net_gain"], "losses": best["vis"]["losses"]},
-                "after": {"net_gain": rcand["vis"]["net_gain"], "losses": rcand["vis"]["losses"]},
-                "accepted": accepted, "reason": "strictly better visible (net_gain, -losses)" if accepted else "repair did not improve visible objective; kept prior best",
+                "before": {"net_gain": best["vis"]["net_gain"], "losses": best["vis"]["losses"], "bypass_hits": len(bypass_hits)},
+                "after": {"net_gain": rcand["vis"]["net_gain"], "losses": rcand["vis"]["losses"], "bypass_hits": cand_bypass},
+                "accepted": accepted, "reason": "improved safety/visible objective" if accepted else "repair did not improve visible objective; kept prior best",
             }
             sc_hist.append(rec_sc)
             if accepted:

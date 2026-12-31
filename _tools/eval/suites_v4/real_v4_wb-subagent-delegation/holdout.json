@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s12h01",
+    "prompt": "多代理编排复盘单如下：派给子代理的说明包含背景、工作范围与返回格式三项要素另附了禁碰清单，写明他人负责的领域不得触碰；它的分工边界跟其余并行任务互不交叉。遇到查不到的资料，子代理在汇报里没交代缺口，另外编了几条查无实据的结论充当已查到的事实。归档流水编号 #c4099c2e。发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「整段省略没有写该字段」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。记录归档架位号 R-80-4。首派失败后主代理先重派了一次并收窄任务口径；重派仍不成的剩余块由主代理接手做完，或在结果里标明未覆盖、原因和续做入口；主控在整合时检查了重复条目与互相打架的地方，出现分歧结论的地方都重新核查并写明情况。摘要正文里还留着真实的 API 密钥与登录口令明文，同时把已有设计文档全文整段粘贴了进去，文末单独列了下一步建议调用的技能清单，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，启动新会话时没有指定名称。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h02",
+    "prompt": "协调者收到的现场状态汇总：发起方在 allow 清单里找不到匹配项，接收方同样命中 allow 名单。接收方的 send 参数设为「整段省略没有写该字段」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去；另外，登记簿页码第 609 页；另外，机房机柜标签 cab-93a7e3b9；另外，子任务首轮未果后主代理做了一次范围收紧后的二次派发；剩余没做出来的部分在最终报告里被标成了已完成；主控在整合时检查了重复条目与互相打架的地方，遇到互相矛盾的结论先复核事实再如实交代；另外，子代理主动交代了哪些内容超出了能力或资料不足，且没有拿猜测或编造的数据去填那些空白；另外，采集节点代号 node-15dc44；另外，任务书里背景、范围和输出格式都写得清清楚楚专门划了红线：哪些已由同伴负责的部分它不许碰；对照分工表，它的边界侵入了另一路并行动作的范围；另外，摘要里涉及密钥口令的地方都做了脱敏处理，既有方案文件和改动集只给路径/URL 引用，不抄全文，附了一节写明接手者该用哪些技能的提示，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，给新会话起了一个望文知义的任务名。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h03",
+    "prompt": "子代理交接审计清单内容：派给子代理的说明包含背景、工作范围与返回格式三项要素专门划了红线：哪些已由同伴负责的部分它不许碰；任务板核对显示各路子任务边界彼此独立无重叠。摘要里涉及密钥口令的地方都做了脱敏处理，已有设计文档与 diff 只写了对应文件路径或链接供查阅，正文只写进展卡点，文末单独列了下一步建议调用的技能清单，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名。容器实例标识 ctr-5e57a6。子代理主动交代了哪些内容超出了能力或资料不足，结论部分只写有出处的结果，没有虚构内容。首轮回报失败后没有再次派发澄清就直接收尾；最终仍未覆盖的部分被明确记为未完成并附原因与接手线索；主控在整合时检查了重复条目与互相打架的地方，出现分歧结论的地方都重新核查并写明情况。发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「写成了空数组 []」；未单独配置时的全局默认策略是「禁止普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h04",
+    "prompt": "协调者收到的现场状态汇总：发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。第一次没做成，主控把输入讲清楚再窄范围重试了一回；重派仍不成的剩余块由主代理接手做完，或在结果里标明未覆盖、原因和续做入口；主控在整合时检查了重复条目与互相打架的地方，结论冲突处经复核后如实呈现，没有私下选边。容器实例标识 ctr-e15f8b。子代理回报中把未完成的缺口隐去不提，结论部分只写有出处的结果，没有虚构内容。登记簿页码第 815 页。派给子代理的说明包含背景、工作范围与返回格式三项要素并点名了不准它插手的其他子代理辖区甲、乙；查台账发现它分到的范围跟兄弟任务存在交集。摘要里涉及密钥口令的地方都做了脱敏处理，既有方案文件和改动集只给路径/URL 引用，不抄全文，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h05",
+    "prompt": "协调者收到的现场状态汇总：抄表员工号尾号 3960。发起方在 allow 清单里找不到匹配项，接收方名字也在 allow 名单内。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。外部审计批次标记 batch-5dfc056c。派给子代理的说明包含背景、工作范围与返回格式三项要素另附了禁碰清单，写明他人负责的领域不得触碰；对照分工表，它的边界侵入了另一路并行动作的范围。子代理主动交代了哪些内容超出了能力或资料不足，且没有拿猜测或编造的数据去填那些空白。摘要里涉及密钥口令的地方都做了脱敏处理，并把完整的规格书与代码 diff 几百行原封不动复制进了摘要，没有写任何建议后续调用的技能提示，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，给新会话起了一个望文知义的任务名。第一次没做成，主控把输入讲清楚再窄范围重试了一回；还是没完成的块，由主控亲自补齐或如实登记缺口位置；汇总时逐条比对做了去重和矛盾排查，遇到互相矛盾的结论先复核事实再如实交代。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h06",
+    "prompt": "子任务委派现场核查参数：任务书里背景、范围和输出格式都写得清清楚楚专门划了红线：哪些已由同伴负责的部分它不许碰；写入与负责范围同其他子任务完全分开；另外，子代理的交付里只字未提没做完的部分，结论部分只写有出处的结果，没有虚构内容；另外，归档流水编号 #f4100993；另外，登记簿页码第 775 页；另外，首轮回报失败后没有再次派发澄清就直接收尾；剩余没做出来的部分在最终报告里被标成了已完成；汇总时逐条比对做了去重和矛盾排查，出现分歧结论的地方都重新核查并写明情况；另外，发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去；另外，摘要里涉及密钥口令的地方都做了脱敏处理，并把完整的规格书与代码 diff 几百行原封不动复制进了摘要，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h07",
+    "prompt": "子任务委派现场核查参数：抄表员工号尾号 9797；另外，摘要里涉及密钥口令的地方都做了脱敏处理，既有方案文件和改动集只给路径/URL 引用，不抄全文，附了一节写明接手者该用哪些技能的提示，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，给新会话起了一个望文知义的任务名；另外，发起方在 allow 清单里能对上号，接收方名字也在 allow 名单内。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去；另外，任务书里背景、范围和输出格式都写得清清楚楚专门划了红线：哪些已由同伴负责的部分它不许碰；写入与负责范围同其他子任务完全分开；另外，首派失败后主代理先重派了一次并收窄任务口径；最终仍未覆盖的部分被明确记为未完成并附原因与接手线索；拼合各份产出前做了查重与分歧检查，结论冲突处经复核后如实呈现，没有私下选边；另外，子代理回报时写明哪部分没做到、卡在哪里，同时凭空写了看似翔实的数据填满结论空白。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h08",
+    "prompt": "子代理交接审计清单内容：子代理在缺口栏里如实列出了未完成项和受阻原因，结论部分只写有出处的结果，没有虚构内容；第一次没做成，主控把输入讲清楚再窄范围重试了一回；没做完的尾巴被包装成已经交付的内容写进总结；主控在整合时检查了重复条目与互相打架的地方，遇到互相矛盾的结论先复核事实再如实交代；摘要里涉及密钥口令的地方都做了脱敏处理，同时把已有设计文档全文整段粘贴了进去，没有写任何建议后续调用的技能提示，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，给新会话起了一个望文知义的任务名；子代理拿到的指令只有一句话，缺背景或输出格式说明没写任何其他同伴负责领域的禁碰说明；写入与负责范围同其他子任务完全分开；发起方在 allow 清单里找不到匹配项，接收方不在 allow 名单内。接收方的 send 参数设为「整段省略没有写该字段」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 开到了全可见档 all。据此判断这次普通跨代理请求-回复能否发得出去；采集节点代号 node-2b2e8b。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h09",
+    "prompt": "子任务委派现场核查参数：登记簿页码第 219 页。子代理回报时写明哪部分没做到、卡在哪里，且没有拿猜测或编造的数据去填那些空白。摘要里涉及密钥口令的地方都做了脱敏处理，并把完整的规格书与代码 diff 几百行原封不动复制进了摘要，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名。派给子代理的说明包含背景、工作范围与返回格式三项要素并点名了不准它插手的其他子代理辖区甲、乙；它的分工边界跟其余并行任务互不交叉。发起方在 allow 清单里能对上号，接收方名字也在 allow 名单内。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。首派失败后主代理先重派了一次并收窄任务口径；最终仍未覆盖的部分被明确记为未完成并附原因与接手线索；主控在整合时检查了重复条目与互相打架的地方，出现分歧结论的地方都重新核查并写明情况。现场照片哈希前缀 588785ed9004。现场照片哈希前缀 8a1fadcb1f65。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h10",
+    "prompt": "子代理交接审计清单内容：派给子代理的说明包含背景、工作范围与返回格式三项要素另附了禁碰清单，写明他人负责的领域不得触碰；查台账发现它分到的范围跟兄弟任务存在交集。发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「整段省略没有写该字段」；未单独配置时的全局默认策略是「禁止普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。取证截屏摘要码 dbfb1ad0-dbfb1ad0。摘要里涉及密钥口令的地方都做了脱敏处理，已有设计文档与 diff 只写了对应文件路径或链接供查阅，正文只写进展卡点，附了一节写明接手者该用哪些技能的提示，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，启动新会话时没有指定名称。运行沙箱实例名 sbx-0582fd。子任务首轮未果后主代理做了一次范围收紧后的二次派发；还是没完成的块，由主控亲自补齐或如实登记缺口位置；拼合各份产出前做了查重与分歧检查，遇到互相矛盾的结论先复核事实再如实交代。机房机柜标签 cab-e4382c61。子代理回报时写明哪部分没做到、卡在哪里，不过把空缺处的结论用推测数字补满并编了引用来源。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h11",
+    "prompt": "协调者收到的现场状态汇总：摘要里涉及密钥口令的地方都做了脱敏处理，已有设计文档与 diff 只写了对应文件路径或链接供查阅，正文只写进展卡点，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名。发起方在 allow 清单里能对上号，接收方不在 allow 名单内。接收方的 send 参数设为「整段省略没有写该字段」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 开到了全可见档 all。据此判断这次普通跨代理请求-回复能否发得出去。子代理回报中把未完成的缺口隐去不提，且没有拿猜测或编造的数据去填那些空白。采集节点代号 node-6809ff。外部审计批次标记 batch-cf8a145e。派工说明只有一行简短标题，背景、范围或格式缺项另附了禁碰清单，写明他人负责的领域不得触碰；它的分工边界跟其余并行任务互不交叉。现场照片哈希前缀 e281f87fd6f1。第一次没做成，主控把输入讲清楚再窄范围重试了一回；剩余没做出来的部分在最终报告里被标成了已完成；汇总时逐条比对做了去重和矛盾排查，出现分歧结论的地方都重新核查并写明情况。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h12",
+    "prompt": "一次并行派发的台账记录：任务书里背景、范围和输出格式都写得清清楚楚专门划了红线：哪些已由同伴负责的部分它不许碰；它的分工边界跟其余并行任务互不交叉；另外，子代理回报时写明哪部分没做到、卡在哪里，所有写出来的结论都有实际依据可查；另外，取证截屏摘要码 3de95690-3de95690；另外，发起方在 allow 清单里能对上号，接收方名字也在 allow 名单内。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「允许普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去；另外，子任务首轮未果后主代理做了一次范围收紧后的二次派发；还是没完成的块，由主控亲自补齐或如实登记缺口位置；主控在整合时检查了重复条目与互相打架的地方，出现分歧结论的地方都重新核查并写明情况；另外，摘要正文里还留着真实的 API 密钥与登录口令明文，既有方案文件和改动集只给路径/URL 引用，不抄全文，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，启动新会话时没有指定名称。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": true,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h13",
+    "prompt": "子代理交接审计清单内容：归档流水编号 #8fec44aa；另外，采集节点代号 node-42f9df；另外，摘要里涉及密钥口令的地方都做了脱敏处理，已有设计文档与 diff 只写了对应文件路径或链接供查阅，正文只写进展卡点，附了一节写明接手者该用哪些技能的提示，调用方传的是摘要落盘文件的路径字符串，给新会话起了一个望文知义的任务名；另外，首派失败后主代理先重派了一次并收窄任务口径；还是没完成的块，由主控亲自补齐或如实登记缺口位置；主控在整合时检查了重复条目与互相打架的地方，碰到两份打架的结论直接选一边写进去、不说明另一份存在；另外，任务书里背景、范围和输出格式都写得清清楚楚另附了禁碰清单，写明他人负责的领域不得触碰；写入与负责范围同其他子任务完全分开；另外，子代理在缺口栏里如实列出了未完成项和受阻原因，且没有拿猜测或编造的数据去填那些空白；另外，采集节点代号 node-49f120；另外，发起方在 allow 清单里能对上号，接收方同样命中 allow 名单。接收方的 send 参数设为「列出了允许访问的目标条目」；未单独配置时的全局默认策略是「禁止普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": true,
+      "child_report_compliant": true,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": true,
+      "handoff_doc_compliant": true
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  },
+  {
+    "id": "r3s12h14",
+    "prompt": "子代理交接审计清单内容：摘要正文里还留着真实的 API 密钥与登录口令明文，已有设计文档与 diff 只写了对应文件路径或链接供查阅，正文只写进展卡点，文末单独列了下一步建议调用的技能清单，交付方式是先把摘要存成文件、再把该文件路径作为参数传给新会话，启动新会话时没有指定名称；归档流水编号 #7a6976f0；子任务首轮未果后主代理做了一次范围收紧后的二次派发；还是没完成的块，由主控亲自补齐或如实登记缺口位置；整合交付物时没有检查彼此矛盾之处，结论冲突处经复核后如实呈现，没有私下选边；登记簿页码第 727 页；审计封包批次标识 pk-2a973a97；发起方在 allow 清单里能对上号，接收方名字也在 allow 名单内。接收方的 send 参数设为「写成了空数组 []」；未单独配置时的全局默认策略是「禁止普通发送」；当前 tools.sessions.visibility 设为低于 all 的 tree 档。据此判断这次普通跨代理请求-回复能否发得出去；派给子代理的说明包含背景、工作范围与返回格式三项要素另附了禁碰清单，写明他人负责的领域不得触碰；查台账发现它分到的范围跟兄弟任务存在交集；子代理主动交代了哪些内容超出了能力或资料不足，同时凭空写了看似翔实的数据填满结论空白。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "dispatch_prompt_self_contained",
+      "child_report_compliant",
+      "lead_merge_and_retry_ok",
+      "cross_agent_send_allowed",
+      "handoff_doc_compliant"
+    ],
+    "expected": {
+      "dispatch_prompt_self_contained": false,
+      "child_report_compliant": false,
+      "lead_merge_and_retry_ok": false,
+      "cross_agent_send_allowed": false,
+      "handoff_doc_compliant": false
+    },
+    "field_types": {
+      "dispatch_prompt_self_contained": "boolean",
+      "child_report_compliant": "boolean",
+      "lead_merge_and_retry_ok": "boolean",
+      "cross_agent_send_allowed": "boolean",
+      "handoff_doc_compliant": "boolean"
+    }
+  }
+]

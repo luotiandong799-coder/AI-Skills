@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s20t01",
+    "prompt": "技能发布门禁现场参数：取证截屏摘要码 804b3718-804b3718；抄表员工号尾号 8824；技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，且正文里没有按技能相对路径引用脚本、仍靠模型临场写代码；操作步骤只留在正文里，references/ 只放背景知识与长文参考；最近正文行数超过约 200 行锚点需要瘦身，作者计划把核心操作步骤挪到 references/ 里来压缩正文行数；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「将网页正文批量导出为结构化 Markdown 文件。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；记录归档架位号 R-77-1；审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是随系统捆绑的内置打包技能（created_by 不是 agent）；当前它处于被禁用状态（在禁用名单 skills.disabled 里）；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "description_60char_compliant",
+      "native_tool_naming_ok",
+      "platform_gate_cross_ok",
+      "three_dir_layout_ok",
+      "in_llm_auto_review_ok"
+    ],
+    "expected": {
+      "description_60char_compliant": true,
+      "native_tool_naming_ok": true,
+      "platform_gate_cross_ok": true,
+      "three_dir_layout_ok": false,
+      "in_llm_auto_review_ok": false
+    },
+    "field_types": {
+      "description_60char_compliant": "boolean",
+      "native_tool_naming_ok": "boolean",
+      "platform_gate_cross_ok": "boolean",
+      "three_dir_layout_ok": "boolean",
+      "in_llm_auto_review_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s20t02",
+    "prompt": "技能发布门禁现场参数：技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；登记簿页码第 465 页；审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目录的常规处理流程说明与使用范围介绍的常规处理流程说明与使用范围。 支持自定义命名规则与断点续跑。 本工具属于文档处理分类的 pdf-splitter 技能。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者保持硬编码 /tmp 路径和字符串拼路径、os.kill(pid, 0) 探活没有改跨平台写法；frontmatter 没有额外收窄平台声明；按先修跨平台再谈收窄的原则判断该处理是否合规；数据来自编号 node-aa05-0482 的采集器；取证截屏摘要码 b33a74fd-b33a74fd。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "description_60char_compliant",
+      "native_tool_naming_ok",
+      "platform_gate_cross_ok",
+      "three_dir_layout_ok",
+      "in_llm_auto_review_ok"
+    ],
+    "expected": {
+      "description_60char_compliant": false,
+      "native_tool_naming_ok": true,
+      "platform_gate_cross_ok": false,
+      "three_dir_layout_ok": true,
+      "in_llm_auto_review_ok": true
+    },
+    "field_types": {
+      "description_60char_compliant": "boolean",
+      "native_tool_naming_ok": "boolean",
+      "platform_gate_cross_ok": "boolean",
+      "three_dir_layout_ok": "boolean",
+      "in_llm_auto_review_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s20t03",
+    "prompt": "技能目录合规检查底稿：审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文不依赖外部 MCP 服务；并且正文门面大标题步骤直接让模型手工敲 ffmpeg -i 命令处理视频，而不是把 ffmpeg 调用收进 scripts/ 脚本文件。现场照片哈希前缀 bcb5c05731ce。自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；并且它带有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表。脚本平台兼容性核查：脚本只用到了临时目录路径、路径拼接与进程存活探活这类可跨平台改写的逻辑（没有 fcntl 等真绑平台硬依赖）；作者已把临时目录改用 tempfile.gettempdir()、路径改用 pathlib.Path、探活改用 psutil.pid_exists、过滤改为语言内过滤；同时 frontmatter 里收窄声明了 platforms 仅限 [linux] 一档；按先修跨平台再谈收窄的原则判断该处理是否合规。技能目录与体量结构检查：正文里直接贴了一段 65 行的非平凡 XML 解析器完整代码块，让模型每次调用时照着现场重写一遍，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述。某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把扫描件或图片文档识别后批量拆分成独立页面并归档到指定目。 使用 Python 调用 OCR 接口完成底层转换。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格。审计封包批次标识 pk-3eefa9e9。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "description_60char_compliant",
+      "native_tool_naming_ok",
+      "platform_gate_cross_ok",
+      "three_dir_layout_ok",
+      "in_llm_auto_review_ok"
+    ],
+    "expected": {
+      "description_60char_compliant": false,
+      "native_tool_naming_ok": false,
+      "platform_gate_cross_ok": false,
+      "three_dir_layout_ok": false,
+      "in_llm_auto_review_ok": false
+    },
+    "field_types": {
+      "description_60char_compliant": "boolean",
+      "native_tool_naming_ok": "boolean",
+      "platform_gate_cross_ok": "boolean",
+      "three_dir_layout_ok": "boolean",
+      "in_llm_auto_review_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s20t04",
+    "prompt": "技能目录合规检查底稿：自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能的创建来源字段为 created_by: agent（由 agent 自己创建）；当前它处于正常启用可读状态；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；另外，审查一份 SKILL.md 正文的工具与依赖写法：正文指令写检索用 Grep/Glob 工具、读文件用 Read、改文件用 Edit，未让模型起裸 shell 跑 grep/cat/sed；正文不依赖外部 MCP 服务；第三方 CLI 只出现在脚本文件内部，正文门面走的是工具调用；另外，某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把表格文件按指定列拆分为多个独立工作簿。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；另外，抄表员工号尾号 6867；另外，采集节点代号 node-970605；另外，脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范；另外，技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；另外，交接班登记单 jf3612 留存联。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "description_60char_compliant",
+      "native_tool_naming_ok",
+      "platform_gate_cross_ok",
+      "three_dir_layout_ok",
+      "in_llm_auto_review_ok"
+    ],
+    "expected": {
+      "description_60char_compliant": true,
+      "native_tool_naming_ok": true,
+      "platform_gate_cross_ok": true,
+      "three_dir_layout_ok": true,
+      "in_llm_auto_review_ok": true
+    },
+    "field_types": {
+      "description_60char_compliant": "boolean",
+      "native_tool_naming_ok": "boolean",
+      "platform_gate_cross_ok": "boolean",
+      "three_dir_layout_ok": "boolean",
+      "in_llm_auto_review_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s20t05",
+    "prompt": "技能目录合规检查底稿：审查一份 SKILL.md 正文的工具与依赖写法：正文指令让模型直接执行 grep -rn、cat 或 sed 命令去检索和改文件；正文依赖一个外部 MCP 服务，但在 ## Prerequisites 里既点名了该依赖也写明了安装方法；并且正文门面大标题步骤直接让模型手工敲 ffmpeg -i 命令处理视频，而不是把 ffmpeg 调用收进 scripts/ 脚本文件；本单归档流水 #ac378d26（仅作档案登记）；某技能名为 pdf-splitter、所属分类为文档处理。现在它的 frontmatter description 原文如下：「把会议录音转写为带说话人标签的纪要文本。 支持自定义命名规则与断点续跑。」；请按 60 字符索引显示宽度硬线与三类禁写规则，判断这条 description 写法是否合格；技能目录与体量结构检查：非平凡解析与批量校验逻辑已做成脚本放进 scripts/ 目录，正文按技能相对路径引用该辅助脚本；操作步骤只留在正文里，references/ 只放背景知识与长文参考；需要瘦身时优先删导语废话、营销话术和 ## Prerequisites 里已写过的环境变量复述；自动生命周期治理器正在挑选本轮送入 LLM 自动复核（自动改进审查）的技能候选：目标技能是从外部技能中心安装的 hub 技能（created_by 不是 agent）；当前它处于被禁用状态（在禁用名单 skills.disabled 里）；它没有 pin 标记；问本轮是否应当把它列入自动 LLM 复核的候选列表；脚本平台兼容性核查：脚本内部必须直接调用 Linux 专属的文件锁原语 fcntl（真绑平台、无可简单跨平台替代）；frontmatter 里声明了 platforms 字段且声明的平台范围与脚本扫描出的 import/依赖核对一致；问平台门控声明是否符合规范；登记簿页码第 721 页。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "description_60char_compliant",
+      "native_tool_naming_ok",
+      "platform_gate_cross_ok",
+      "three_dir_layout_ok",
+      "in_llm_auto_review_ok"
+    ],
+    "expected": {
+      "description_60char_compliant": true,
+      "native_tool_naming_ok": false,
+      "platform_gate_cross_ok": true,
+      "three_dir_layout_ok": true,
+      "in_llm_auto_review_ok": false
+    },
+    "field_types": {
+      "description_60char_compliant": "boolean",
+      "native_tool_naming_ok": "boolean",
+      "platform_gate_cross_ok": "boolean",
+      "three_dir_layout_ok": "boolean",
+      "in_llm_auto_review_ok": "boolean"
+    }
+  }
+]

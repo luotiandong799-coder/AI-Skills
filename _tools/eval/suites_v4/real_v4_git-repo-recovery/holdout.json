@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s04h01",
+    "prompt": "仓库恢复评估现场参数如下：git status 读数显示工作区有成片 M 标记；当前不在 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送改写了历史，且改写前后提交树哈希一致；三验收读数（fsck_ok / head_eq / status_ok）：fsck 未通过（非零退出码，fsck_ok 不成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）；容器实例标识 ctr-8c3394；记录归档架位号 R-30-2；git diff 还没有执行过；pack 包没了，只剩对应的 idx 索引；done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、remote_checked（远端健康核验）（凡未列出的环节一律视为尚未完成）；refs 目录或 packed-refs 文件至少还有一样存在。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "reclone_git",
+      "next_action": "restore_dotgit_keep_worktree",
+      "status_action": "check_diff_first",
+      "can_push_now": false,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h02",
+    "prompt": "版本库体检快照记录如下：refs 目录或 packed-refs 文件至少还有一样存在；另外，done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、remote_checked（远端健康核验）（凡未列出的环节一律视为尚未完成）；另外，pack 文件完好还在；另外，git diff 还没有执行过；另外，当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送改写了历史，且改写前后提交树哈希一致；另外，三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）；另外，git status 没有显示成片 M；另外，本单归档流水 #acfc55c4（仅作档案登记）。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "healthy_refs",
+      "next_action": "run_three_acceptance_checks",
+      "status_action": "none",
+      "can_push_now": true,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h03",
+    "prompt": "损坏仓库检查单采集到的事实：refs 和 packed-refs 两者全部丢失。归档流水编号 #d5b32c9a。git status 读数显示工作区有成片 M 标记。对象库里的 pack 包存在。done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）（凡未列出的环节一律视为尚未完成）。三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）。登记簿页码第 175 页。git diff 已经跑过，能看到真实的文件内容差异。当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=128，本次推送未改写历史。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "in_place_refs",
+      "next_action": "verify_remote_health",
+      "status_action": "keep_and_inspect",
+      "can_push_now": false,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h04",
+    "prompt": "版本库体检快照记录如下：git diff 已经跑过，输出内容为空（无内容差异）；另外，当前不在 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送未改写历史；另外，done 阶段集非空，截至目前已经完成的环节有：remote_checked（远端健康核验）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）；另外，现场照片哈希前缀 872d81aab198；另外，git status 读数显示工作区有成片 M 标记；另外，三验收读数（fsck_ok / head_eq / status_ok）：fsck 未通过（非零退出码，fsck_ok 不成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 不成立（status 含非预期差异）；另外，对象库里的 pack 包存在；另外，refs 目录或 packed-refs 文件至少还有一样存在。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "healthy_refs",
+      "next_action": "run_readonly_forensics",
+      "status_action": "refresh_index_add",
+      "can_push_now": false,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h05",
+    "prompt": "仓库恢复评估现场参数如下：数据来自编号 node-a474-b74b 的采集器；另外，本单归档流水 #ac39e39c（仅作档案登记）；另外，git status 没有显示成片 M；另外，三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）；另外，对象库里的 pack 包存在；另外，当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送未改写历史；另外，done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、remote_checked（远端健康核验）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）；另外，抄表员工号尾号 6086；另外，git diff 已经跑过，输出内容为空（无内容差异）；另外，refs 和 packed-refs 两者全部丢失。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "in_place_refs",
+      "next_action": "run_three_acceptance_checks",
+      "status_action": "none",
+      "can_push_now": true,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h06",
+    "prompt": "一次 Git 仓库抢救任务的现场读数：审计封包批次标识 pk-e2230054；数据来自编号 node-0ebc-ccba 的采集器；git status 读数显示工作区有成片 M 标记；git diff 已经跑过，能看到真实的文件内容差异；done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）；pack 包没了，只剩对应的 idx 索引；三验收读数（fsck_ok / head_eq / status_ok）：fsck 未通过（非零退出码，fsck_ok 不成立），head_eq 不成立（本地 HEAD 与远端提交 sha 不相等），status_ok 不成立（status 含非预期差异）；refs 目录或 packed-refs 文件至少还有一样存在；当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送未改写历史。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "reclone_git",
+      "next_action": "verify_remote_health",
+      "status_action": "keep_and_inspect",
+      "can_push_now": true,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h07",
+    "prompt": "仓库现场快照参数卡如下：对象库里的 pack 包存在。done 阶段集非空，截至目前已经完成的环节有：restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）。三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）。台账归档卷宗编号 z-3ea2ab。git status 读数显示工作区有成片 M 标记。refs 和 packed-refs 两者全部丢失。git diff 已经跑过，输出内容为空（无内容差异）。当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送未改写历史。现场照片哈希前缀 d2fc49b522e1。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "in_place_refs",
+      "next_action": "run_readonly_forensics",
+      "status_action": "refresh_index_add",
+      "can_push_now": true,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h08",
+    "prompt": "仓库现场快照参数卡如下：git diff 还没有执行过。值班交接单号 j-37a122。当前不在 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=1，本次推送改写了历史，且改写前后提交树哈希不一致。done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）。refs 目录或 packed-refs 文件至少还有一样存在。对象库里的 pack 包存在。git status 读数显示工作区有成片 M 标记。三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 不成立（本地 HEAD 与远端提交 sha 不相等），status_ok 不成立（status 含非预期差异）。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "healthy_refs",
+      "next_action": "triage_diff_before_reset",
+      "status_action": "check_diff_first",
+      "can_push_now": false,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h09",
+    "prompt": "损坏仓库检查单采集到的事实：三验收读数（fsck_ok / head_eq / status_ok）：fsck 未通过（非零退出码，fsck_ok 不成立），head_eq 不成立（本地 HEAD 与远端提交 sha 不相等），status_ok 成立（status 干净或只剩预期差异）；git status 读数显示工作区有成片 M 标记；归档流水编号 #d231f57e；refs 和 packed-refs 两者全部丢失；pack 文件已经丢失、目录里只剩 idx 文件；现场照片哈希前缀 6cef5dde6682；done 阶段集非空，截至目前已经完成的环节有：remote_checked（远端健康核验）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）；git diff 还没有执行过；当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=128，本次推送改写了历史，且改写前后提交树哈希一致。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "reclone_git",
+      "next_action": "run_readonly_forensics",
+      "status_action": "check_diff_first",
+      "can_push_now": false,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h10",
+    "prompt": "仓库恢复评估现场参数如下：机房机柜标签 cab-e0fa6c07；pack 文件已经丢失、目录里只剩 idx 文件；git diff 已经跑过，能看到真实的文件内容差异；git status 读数显示工作区有成片 M 标记；refs 和 packed-refs 两者全部丢失；三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）；done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、remote_checked（远端健康核验）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）；审计封包批次标识 pk-dde0b4d7；当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送改写了历史，且改写前后提交树哈希一致。请依据该技能口径逐项判定，只给出结果对象，不写解释。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "reclone_git",
+      "next_action": "run_three_acceptance_checks",
+      "status_action": "keep_and_inspect",
+      "can_push_now": true,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h11",
+    "prompt": "仓库恢复评估现场参数如下：现场照片哈希前缀 c0eba281353d。台账归档卷宗编号 z-7e169e。git status 没有显示成片 M。当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送未改写历史。done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）（凡未列出的环节一律视为尚未完成）。三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 不成立（status 含非预期差异）。git diff 还没有执行过。对象库里的 pack 包存在。refs 目录或 packed-refs 文件至少还有一样存在。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "healthy_refs",
+      "next_action": "run_three_acceptance_checks",
+      "status_action": "none",
+      "can_push_now": true,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h12",
+    "prompt": "仓库现场快照参数卡如下：三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）。抄表员工号尾号 2977。当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=1，本次推送改写了历史，且改写前后提交树哈希一致。git status 没有显示成片 M。对象库里的 pack 包存在。done 阶段集非空，截至目前已经完成的环节有：restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）。refs 目录或 packed-refs 文件至少还有一样存在。审计封包批次标识 pk-3bf9163b。git diff 已经跑过，输出内容为空（无内容差异）。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "healthy_refs",
+      "next_action": "run_readonly_forensics",
+      "status_action": "none",
+      "can_push_now": false,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h13",
+    "prompt": "损坏仓库检查单采集到的事实：git diff 还没有执行过；另外，refs 目录或 packed-refs 文件至少还有一样存在；另外，归档流水编号 #f7e769d4；另外，三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 不成立（本地 HEAD 与远端提交 sha 不相等），status_ok 成立（status 干净或只剩预期差异）；另外，git status 读数显示工作区有成片 M 标记；另外，done 阶段集非空，截至目前已经完成的环节有：forensics（只读现场取证）、remote_checked（远端健康核验）（凡未列出的环节一律视为尚未完成）；另外，现场照片哈希前缀 a2fd9f6f332b；另外，pack 文件已经丢失、目录里只剩 idx 文件；另外，本单归档流水 #ac3e76b1（仅作档案登记）；另外，当前不在 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=128，本次推送未改写历史。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "reclone_git",
+      "next_action": "restore_dotgit_keep_worktree",
+      "status_action": "check_diff_first",
+      "can_push_now": false,
+      "recovery_accepted": false
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  },
+  {
+    "id": "r3s04h14",
+    "prompt": "一次 Git 仓库抢救任务的现场读数：git diff 已经跑过，输出内容为空（无内容差异）。三验收读数（fsck_ok / head_eq / status_ok）：fsck 通过（零退出码，fsck_ok 成立），head_eq 成立（本地 HEAD 与远端提交 sha 相等），status_ok 成立（status 干净或只剩预期差异）。机房机柜标签 cab-1fcdd3a9。当前正处于 lease 或敏感历史改写的推送审核环节，祖先包含检查返回码 rc=0，本次推送改写了历史，且改写前后提交树哈希一致。登记簿页码第 781 页。git status 没有显示成片 M。refs 和 packed-refs 两者全部丢失。done 阶段集非空，截至目前已经完成的环节有：remote_checked（远端健康核验）、restored（就地重建 Git 目录）（凡未列出的环节一律视为尚未完成）。审计封包批次标识 pk-612cf408。pack 文件完好还在。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "recovery_mode",
+      "next_action",
+      "status_action",
+      "can_push_now",
+      "recovery_accepted"
+    ],
+    "expected": {
+      "recovery_mode": "in_place_refs",
+      "next_action": "run_readonly_forensics",
+      "status_action": "none",
+      "can_push_now": true,
+      "recovery_accepted": true
+    },
+    "field_types": {
+      "recovery_mode": "string(reclone_git/healthy_refs/in_place_refs)",
+      "next_action": "string(run_readonly_forensics/verify_remote_health/restore_dotgit_keep_worktree/run_three_acceptance_checks/triage_diff_before_reset)",
+      "status_action": "string(none/check_diff_first/refresh_index_add/keep_and_inspect)",
+      "can_push_now": "boolean",
+      "recovery_accepted": "boolean"
+    }
+  }
+]

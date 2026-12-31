@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s09h01",
+    "prompt": "命令行行为实测现场参数：PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：只读），同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；运行沙箱实例名 sbx-e62aab；脚本 try 块内跑原生命令 ffmpeg.exe（非批处理、非 robocopy）后检查到退出码 0；首选项变量 $PSNativeCommandUseErrorActionPreference=关闭（默认值），$ErrorActionPreference=Stop；问这次原生非零退出是否会被 catch 抓到；归档流水编号 #108a7fae；往已有中文文本文件追加内容用的是「Add-Content 命令」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；用 Get-ChildItem 配 -Include 检索文件：-Path 末尾有 *且没开 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；向 wscript.exe 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Windows（Windows 环境）；空参数能否原样保留给原生进程？。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h02",
+    "prompt": "命令行行为实测现场参数：参数传递模式 $PSNativeCommandArgumentPassing=Standard（Windows 平台），调用目标 cmd.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在。重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留。执行带 -Include 的 Get-ChildItem：-Path 末尾无 *且开了 -Recurse，匹配模式命中目标名，目标文件是隐藏文件并指定了 -Force；目标文件会不会被列出来？。采集节点代号 node-0c0777。在 try/catch 块里调用普通 exe python.exe（非 robocopy），跑完 LASTEXITCODE 是 255；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发。往已有中文文本文件追加内容用的是「Add-Content 命令」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变。外部审计批次标记 batch-dbd55b8a。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h03",
+    "prompt": "命令包装层读到的运行参数如下：往已有中文文本文件追加内容用的是「Out-File -Append」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：只读），且命令末尾附加了 2>&1 合并标准错误流；核对文件里的字节流是否原样保留；外部审计批次标记 batch-f2498081；采集节点代号 node-8fc8e0；参数传递模式 $PSNativeCommandArgumentPassing=Legacy（Windows 平台），调用目标 ffmpeg.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在；用 Get-ChildItem 配 -Include 检索文件：-Path 末尾无 *且没开 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；归档流水编号 #e1e957e6；原生命令 node.exe（普通 exe，不是 robocopy 也不是批处理脚本）退出码 LASTEXITCODE=255，$PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Continue，调用包在 try/catch 中，问 try/catch 是否捕获这次原生失败。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h04",
+    "prompt": "脚本兼容性测试记录单如下：重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，且命令末尾附加了 2>&1 合并标准错误流；核对文件里的字节流是否原样保留；交接班登记单 j881f7 留存联；向 task.vbs 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Standard（Windows 环境）；空参数能否原样保留给原生进程？；在 try/catch 块里调用普通 exe git.exe（非 robocopy），跑完 LASTEXITCODE 是 2；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发；数据来自编号 node-fc24-dea2 的采集器；往已有中文文本文件追加内容用的是「Add-Content 命令」，显式传了与文件一致的 -Encoding 编码参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；归档流水编号 #e064f786；执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且没开 -Recurse，匹配模式与目标名对不上，目标文件是隐藏文件但没带 -Force；目标文件会不会被列出来？。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h05",
+    "prompt": "命令包装层读到的运行参数如下：Windows 系统上 $PSNativeCommandArgumentPassing 设为 Standard 模式，要调用的目标程序是 find.exe，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数；重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且开了 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；原生命令 git.exe（普通 exe，不是 robocopy 也不是批处理脚本）退出码 LASTEXITCODE=0，$PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Continue，调用包在 try/catch 中，问 try/catch 是否捕获这次原生失败；采集节点代号 node-fd1e58；机房机柜标签 cab-fcf670db；往已有中文文本文件追加内容用的是「>> 追加运算符」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h06",
+    "prompt": "脚本兼容性测试记录单如下：往已有中文文本文件追加内容用的是「Add-Content 命令」，显式传了与文件一致的 -Encoding 编码参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变。用 Get-ChildItem 配 -Include 检索文件：-Path 末尾无 *且没开 -Recurse，匹配模式与目标名对不上，目标文件是隐藏文件但没带 -Force；目标文件会不会被列出来？。向 sqlcmd.exe 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Windows（Windows 环境）；空参数能否原样保留给原生进程？。现场照片哈希前缀 39fe9bee4ca1。在 try/catch 块里调用普通 exe node.exe（非 robocopy），跑完 LASTEXITCODE 是 0；$PSNativeCommandUseErrorActionPreference 当前为默认关闭状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发。记录归档架位号 R-63-1。重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h07",
+    "prompt": "终端脚本排障采集到的五项事实：往已有中文文本文件追加内容用的是「Out-File -Append」，显式传了与文件一致的 -Encoding 编码参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；另外，执行带 -Include 的 Get-ChildItem：-Path 末尾无 *且开了 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；另外，参数传递模式 $PSNativeCommandArgumentPassing=Legacy（Windows 平台），调用目标 cscript.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在；另外，重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标带只读标志，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；另外，容器实例标识 ctr-212b04；另外，脚本 try 块内跑原生命令 python.exe（非批处理、非 robocopy）后检查到退出码 1；首选项变量 $PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Stop；问这次原生非零退出是否会被 catch 抓到。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h08",
+    "prompt": "命令行行为实测现场参数：往已有中文文本文件追加内容用的是「Out-File -Append」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；另外，归档流水编号 #570687a0；另外，PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：普通可写），同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；另外，目录检索命令 Get-ChildItem 带了 -Include 开关：-Path 末尾有 *且没开 -Recurse，匹配模式与目标名对不上，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；另外，Windows 系统上 $PSNativeCommandArgumentPassing 设为 Standard 模式，要调用的目标程序是 job.wsf，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数；另外，归档流水编号 #dff964a5；另外，脚本 try 块内跑原生命令 git.exe（非批处理、非 robocopy）后检查到退出码 0；首选项变量 $PSNativeCommandUseErrorActionPreference=关闭（默认值），$ErrorActionPreference=Continue；问这次原生非零退出是否会被 catch 抓到。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h09",
+    "prompt": "终端脚本排障采集到的五项事实：往已有中文文本文件追加内容用的是「>> 追加运算符」，显式传了与文件一致的 -Encoding 编码参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变。Windows 系统上 $PSNativeCommandArgumentPassing 设为 Windows 模式，要调用的目标程序是 ffmpeg.exe，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数。PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：普通可写），且命令末尾附加了 2>&1 合并标准错误流；核对文件里的字节流是否原样保留。执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且没开 -Recurse，匹配模式与目标名对不上，目标文件是隐藏文件但没带 -Force；目标文件会不会被列出来？。登记簿页码第 645 页。在 try/catch 块里调用普通 exe node.exe（非 robocopy），跑完 LASTEXITCODE 是 2；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h10",
+    "prompt": "命令行行为实测现场参数：目录检索命令 Get-ChildItem 带了 -Include 开关：-Path 末尾无 *且开了 -Recurse，匹配模式命中目标名，目标文件非隐藏并指定了 -Force；目标文件会不会被列出来？；参数传递模式 $PSNativeCommandArgumentPassing=Standard（Windows 平台），调用目标 cscript.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在；往已有中文文本文件追加内容用的是「Out-File -Append」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变；抄表员工号尾号 4001；采集节点代号 node-bec53d；PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：普通可写），同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；脚本 try 块内跑原生命令 ffmpeg.exe（非批处理、非 robocopy）后检查到退出码 255；首选项变量 $PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Stop；问这次原生非零退出是否会被 catch 抓到；数据来自编号 node-2517-1b02 的采集器。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h11",
+    "prompt": "命令包装层读到的运行参数如下：在 try/catch 块里调用普通 exe ffmpeg.exe（非 robocopy），跑完 LASTEXITCODE 是 0；$PSNativeCommandUseErrorActionPreference 当前为默认关闭状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发；另外，机房机柜标签 cab-61c870f1；另外，本单归档流水 #ac0f3596（仅作档案登记）；另外，PowerShell 版本 7.4.6，用无追加 > 导出原生程序二进制输出到目标文件（文件属性：普通可写），同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；另外，Windows 系统上 $PSNativeCommandArgumentPassing 设为 Legacy 模式，要调用的目标程序是 cscript.exe，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数；另外，本单归档流水 #ac85d2b9（仅作档案登记）；另外，用 Get-ChildItem 配 -Include 检索文件：-Path 末尾无 *且开了 -Recurse，匹配模式命中目标名，目标文件是隐藏文件并指定了 -Force；目标文件会不会被列出来？；另外，往已有中文文本文件追加内容用的是「Add-Content 命令」，显式传了与文件一致的 -Encoding 编码参数，原文件不带 BOM，运行环境默认编码与文件原编码不一致；判断追加后中文编码是否保持不变。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h12",
+    "prompt": "一次命令执行异常核查的参数卡：重定向导出二进制数据时宿主为 PowerShell 7.3 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；执行带 -Include 的 Get-ChildItem：-Path 末尾有 *且开了 -Recurse，匹配模式与目标名对不上，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；经办登记席号 desk-49；往已有中文文本文件追加内容用的是「>> 追加运算符」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变；采集节点代号 node-109bde；本单归档流水 #ac714561（仅作档案登记）；向 cscript.exe 传递参数时带了一个空字符串实参，当前 PowerShell 的 $PSNativeCommandArgumentPassing 模式为 Legacy（Windows 环境）；空参数能否原样保留给原生进程？；在 try/catch 块里调用普通 exe ffmpeg.exe（非 robocopy），跑完 LASTEXITCODE 是 1；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h13",
+    "prompt": "脚本兼容性测试记录单如下：往已有中文文本文件追加内容用的是「>> 追加运算符」，省略了 -Encoding 参数，原文件带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变；交接班登记单 jf657b 留存联；交接班登记单 j7e348 留存联；原生命令 node.exe（普通 exe，不是 robocopy 也不是批处理脚本）退出码 LASTEXITCODE=255，$PSNativeCommandUseErrorActionPreference=开启，$ErrorActionPreference=Continue，调用包在 try/catch 中，问 try/catch 是否捕获这次原生失败；重定向导出二进制数据时宿主为 PowerShell 7.3 版，采用覆盖运算符 >，落盘目标带只读标志，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留；用 Get-ChildItem 配 -Include 检索文件：-Path 末尾有 *且没开 -Recurse，匹配模式命中目标名，目标文件是隐藏文件并指定了 -Force；目标文件会不会被列出来？；运行沙箱实例名 sbx-8a9805；参数传递模式 $PSNativeCommandArgumentPassing=Windows（Windows 平台），调用目标 python.exe 时传参里有一个空字符串；判断子进程实际收到的参数列表中该空参数还在不在。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": false,
+      "arg_passing_preserves_empty": true,
+      "binary_redirect_keeps_bytes": false,
+      "append_preserves_encoding": false,
+      "gci_include_finds_target": true
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  },
+  {
+    "id": "r3s09h14",
+    "prompt": "命令包装层读到的运行参数如下：记录归档架位号 R-57-9；另外，数据来自编号 node-7191-84f1 的采集器；另外，Windows 系统上 $PSNativeCommandArgumentPassing 设为 Legacy 模式，要调用的目标程序是 cscript.exe，参数列表里包含一个空字符串参数；问最终原生进程收到的 argv 是否保留这个空参数；另外，目录检索命令 Get-ChildItem 带了 -Include 开关：-Path 末尾无 *且没开 -Recurse，匹配模式命中目标名，目标文件非隐藏但没带 -Force；目标文件会不会被列出来？；另外，在 try/catch 块里调用普通 exe node.exe（非 robocopy），跑完 LASTEXITCODE 是 1；$PSNativeCommandUseErrorActionPreference 当前为开启状态，$ErrorActionPreference 设为 Stop；判断 catch 块会不会被触发；另外，往已有中文文本文件追加内容用的是「Add-Content 命令」，省略了 -Encoding 参数，原文件不带 BOM，运行环境默认编码与文件原编码相同；判断追加后中文编码是否保持不变；另外，重定向导出二进制数据时宿主为 PowerShell 7.4 版，采用覆盖运算符 >，落盘目标是可正常写入的普通文件，同时用 2>err.log 单独分离 stderr（未并入 stdout）；核对文件里的字节流是否原样保留。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "native_error_caught",
+      "arg_passing_preserves_empty",
+      "binary_redirect_keeps_bytes",
+      "append_preserves_encoding",
+      "gci_include_finds_target"
+    ],
+    "expected": {
+      "native_error_caught": true,
+      "arg_passing_preserves_empty": false,
+      "binary_redirect_keeps_bytes": true,
+      "append_preserves_encoding": true,
+      "gci_include_finds_target": false
+    },
+    "field_types": {
+      "native_error_caught": "boolean",
+      "arg_passing_preserves_empty": "boolean",
+      "binary_redirect_keeps_bytes": "boolean",
+      "append_preserves_encoding": "boolean",
+      "gci_include_finds_target": "boolean"
+    }
+  }
+]

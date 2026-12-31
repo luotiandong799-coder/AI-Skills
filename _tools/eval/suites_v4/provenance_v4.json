@@ -1,0 +1,162 @@
+{
+  "real_v4_academic-deai-polish": {
+    "source_suite": "real_v3_academic-deai-polish",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_browser-automation": {
+    "source_suite": "real_v3_browser-automation",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_caigou-procurement": {
+    "source_suite": "real_v3_caigou-procurement",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_ci-context": {
+    "source_suite": "real_v3_ci-context",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_computer-use-windows": {
+    "source_suite": "real_v3_computer-use-windows",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_credential-scoping": {
+    "source_suite": "real_v3_credential-scoping",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_data-insight-analysis": {
+    "source_suite": "real_v3_data-insight-analysis",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_file-semantic-filing": {
+    "source_suite": "real_v3_file-semantic-filing",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_git-repo-recovery": {
+    "source_suite": "real_v3_git-repo-recovery",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_local-file-dedup": {
+    "source_suite": "real_v3_local-file-dedup",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_mcp-builder": {
+    "source_suite": "real_v3_mcp-builder",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_mi-memory": {
+    "source_suite": "real_v3_mi-memory",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_powershell-windows-cli": {
+    "source_suite": "real_v3_powershell-windows-cli",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_prompt-surface": {
+    "source_suite": "real_v3_prompt-surface",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_skill-hardline-and-curator": {
+    "source_suite": "real_v3_skill-hardline-and-curator",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_skills-security-check": {
+    "source_suite": "real_v3_skills-security-check",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_wb-code-review": {
+    "source_suite": "real_v3_wb-code-review",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_wb-context-compressor": {
+    "source_suite": "real_v3_wb-context-compressor",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_wb-subagent-delegation": {
+    "source_suite": "real_v3_wb-subagent-delegation",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  },
+  "real_v4_web-scrape": {
+    "source_suite": "real_v3_web-scrape",
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    }
+  }
+}

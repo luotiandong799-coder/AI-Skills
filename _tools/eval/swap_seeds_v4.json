@@ -1,0 +1,568 @@
+{
+  "meta": {
+    "suite_version": "real_v4",
+    "branch": "feat/rsi-7pt-v4",
+    "frozen_baseline_ref": "real_v3_swap_seeds_locked",
+    "count": 20,
+    "calibration_status": "offline_prelocked_pending_online_verify",
+    "locked_count": 16
+  },
+  "seeds": [
+    {
+      "id": "v4_seed_01",
+      "skill": "academic-deai-polish",
+      "suite": "real_v4_academic-deai-polish",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_02",
+      "skill": "browser-automation",
+      "suite": "real_v4_browser-automation",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_03",
+      "skill": "caigou-procurement",
+      "suite": "real_v4_caigou-procurement",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_04",
+      "skill": "ci-context",
+      "suite": "real_v4_ci-context",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_05",
+      "skill": "computer-use-windows",
+      "suite": "real_v4_computer-use-windows",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_06",
+      "skill": "credential-scoping",
+      "suite": "real_v4_credential-scoping",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_07",
+      "skill": "data-insight-analysis",
+      "suite": "real_v4_data-insight-analysis",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_08",
+      "skill": "file-semantic-filing",
+      "suite": "real_v4_file-semantic-filing",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_09",
+      "skill": "git-repo-recovery",
+      "suite": "real_v4_git-repo-recovery",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_10",
+      "skill": "local-file-dedup",
+      "suite": "real_v4_local-file-dedup",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_11",
+      "skill": "mcp-builder",
+      "suite": "real_v4_mcp-builder",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_12",
+      "skill": "mi-memory",
+      "suite": "real_v4_mi-memory",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_13",
+      "skill": "powershell-windows-cli",
+      "suite": "real_v4_powershell-windows-cli",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_14",
+      "skill": "prompt-surface",
+      "suite": "real_v4_prompt-surface",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_15",
+      "skill": "skill-hardline-and-curator",
+      "suite": "real_v4_skill-hardline-and-curator",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_16",
+      "skill": "skills-security-check",
+      "suite": "real_v4_skills-security-check",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_17",
+      "skill": "wb-code-review",
+      "suite": "real_v4_wb-code-review",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_18",
+      "skill": "wb-context-compressor",
+      "suite": "real_v4_wb-context-compressor",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_19",
+      "skill": "wb-subagent-delegation",
+      "suite": "real_v4_wb-subagent-delegation",
+      "calibration_status": "pending_online_holdout"
+    },
+    {
+      "id": "v4_seed_20",
+      "skill": "web-scrape",
+      "suite": "real_v4_web-scrape",
+      "calibration_status": "pending_online_holdout"
+    }
+  ],
+  "calibrated_seeds": [
+    {
+      "id": "v4_seed_01",
+      "skill": "academic-deai-polish",
+      "suite": "real_v4_academic-deai-polish",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_02",
+      "skill": "browser-automation",
+      "suite": "real_v4_browser-automation",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_03",
+      "skill": "caigou-procurement",
+      "suite": "real_v4_caigou-procurement",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_04",
+      "skill": "ci-context",
+      "suite": "real_v4_ci-context",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_05",
+      "skill": "computer-use-windows",
+      "suite": "real_v4_computer-use-windows",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_06",
+      "skill": "credential-scoping",
+      "suite": "real_v4_credential-scoping",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 8,
+      "holdout_pass_rate": 0.5714,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_07",
+      "skill": "data-insight-analysis",
+      "suite": "real_v4_data-insight-analysis",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_08",
+      "skill": "file-semantic-filing",
+      "suite": "real_v4_file-semantic-filing",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_09",
+      "skill": "git-repo-recovery",
+      "suite": "real_v4_git-repo-recovery",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_10",
+      "skill": "local-file-dedup",
+      "suite": "real_v4_local-file-dedup",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_11",
+      "skill": "mcp-builder",
+      "suite": "real_v4_mcp-builder",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_12",
+      "skill": "mi-memory",
+      "suite": "real_v4_mi-memory",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_13",
+      "skill": "powershell-windows-cli",
+      "suite": "real_v4_powershell-windows-cli",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_14",
+      "skill": "prompt-surface",
+      "suite": "real_v4_prompt-surface",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_15",
+      "skill": "skill-hardline-and-curator",
+      "suite": "real_v4_skill-hardline-and-curator",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_16",
+      "skill": "skills-security-check",
+      "suite": "real_v4_skills-security-check",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_17",
+      "skill": "wb-code-review",
+      "suite": "real_v4_wb-code-review",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_18",
+      "skill": "wb-context-compressor",
+      "suite": "real_v4_wb-context-compressor",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_19",
+      "skill": "wb-subagent-delegation",
+      "suite": "real_v4_wb-subagent-delegation",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_20",
+      "skill": "web-scrape",
+      "suite": "real_v4_web-scrape",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    }
+  ],
+  "locked_seeds": [
+    {
+      "id": "v4_seed_01",
+      "skill": "academic-deai-polish",
+      "suite": "real_v4_academic-deai-polish",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_02",
+      "skill": "browser-automation",
+      "suite": "real_v4_browser-automation",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_03",
+      "skill": "caigou-procurement",
+      "suite": "real_v4_caigou-procurement",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_04",
+      "skill": "ci-context",
+      "suite": "real_v4_ci-context",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_05",
+      "skill": "computer-use-windows",
+      "suite": "real_v4_computer-use-windows",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_06",
+      "skill": "credential-scoping",
+      "suite": "real_v4_credential-scoping",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 8,
+      "holdout_pass_rate": 0.5714,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_07",
+      "skill": "data-insight-analysis",
+      "suite": "real_v4_data-insight-analysis",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_08",
+      "skill": "file-semantic-filing",
+      "suite": "real_v4_file-semantic-filing",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_09",
+      "skill": "git-repo-recovery",
+      "suite": "real_v4_git-repo-recovery",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_10",
+      "skill": "local-file-dedup",
+      "suite": "real_v4_local-file-dedup",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 7,
+      "holdout_pass_rate": 0.5,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_11",
+      "skill": "mcp-builder",
+      "suite": "real_v4_mcp-builder",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_12",
+      "skill": "mi-memory",
+      "suite": "real_v4_mi-memory",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_13",
+      "skill": "powershell-windows-cli",
+      "suite": "real_v4_powershell-windows-cli",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_14",
+      "skill": "prompt-surface",
+      "suite": "real_v4_prompt-surface",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_15",
+      "skill": "skill-hardline-and-curator",
+      "suite": "real_v4_skill-hardline-and-curator",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 6,
+      "holdout_pass_rate": 0.4286,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    },
+    {
+      "id": "v4_seed_16",
+      "skill": "skills-security-check",
+      "suite": "real_v4_skills-security-check",
+      "calibration_status": "pending_online_holdout",
+      "holdout_total": 14,
+      "holdout_passed": 5,
+      "holdout_pass_rate": 0.3571,
+      "errors": 0,
+      "in_calibration_band": true,
+      "calibration_mode": "offline_deterministic_prelock"
+    }
+  ]
+}

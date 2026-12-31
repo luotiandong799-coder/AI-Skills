@@ -1,0 +1,352 @@
+[
+  {
+    "id": "r3s08h01",
+    "prompt": "插件配置与压缩审计快照如下：预设注入总开关开启，候选预设 ID 为「preset-alpha」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）；注入总开关 enabled 被设为关闭，层 main 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"SessBeta9\"]；当前运行时拿不到会话 id（会话 id 为空）；一次上下文压缩失败返回的错误类型为「content_filter」；此后该会话尚未出现过成功的压缩；本次工具注册不与其他 toolset 重名，调用方没有开启 override 参数（未显式传覆盖许可）；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启；静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；取证截屏摘要码 cea32c39-cea32c39；台账归档卷宗编号 z-8df454。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": true,
+      "refusal_record_kept": true,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h02",
+    "prompt": "提示词注入代理收到的参数单：静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；预设注入总开关开启，候选预设 ID 为「preset-alpha」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）；本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为关闭；容器实例标识 ctr-29d05f；注入总开关 enabled 处于开启状态，层 boost 的开关状态：显式配置为开启；排除名单为 [\"SessBeta9\", \"OtherSess123\"]；当前会话 id 为「SessGamma99」；现场照片哈希前缀 8f9b2858470a；一次上下文压缩失败返回的错误类型为「timeout」；此后该会话尚未出现过成功的压缩。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": true,
+      "refusal_record_kept": false,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h03",
+    "prompt": "插件配置与压缩审计快照如下：静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；容器实例标识 ctr-7129e5；机房机柜标签 cab-12387c50；容器实例标识 ctr-bb7ace；本次工具注册不与其他 toolset 重名，调用方显式传了 override 参数并置为开启状态；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启；一次上下文压缩失败返回的错误类型为「CONTENT_REFUSED」；此后该会话尚未出现过成功的压缩；注入总开关 enabled 处于开启状态，层 protocol 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"SessBeta9\"]；当前运行时拿不到会话 id（会话 id 为空）；预设注入总开关开启，候选预设 ID 为「(空)」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该条目无法识别为有效预设 ID，白名单匹配不到它。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": false,
+      "refusal_record_kept": true,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h04",
+    "prompt": "插件配置与压缩审计快照如下：一次上下文压缩失败返回的错误类型为「network_error」；此后该会话又发生过一次成功的压缩；另外，注入总开关 enabled 被设为关闭，层 protocol 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「SessA」；另外，现场照片哈希前缀 bb7e7c88bc85；另外，预设注入总开关处于关闭状态；另外，本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为关闭；另外，静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；另外，本单归档流水 #acfd03c4（仅作档案登记）。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": false,
+      "refusal_record_kept": false,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h05",
+    "prompt": "注入与工具面治理现场记录：本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为关闭。注入总开关 enabled 处于开启状态，层 main 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「SessA」。一次上下文压缩失败返回的错误类型为「timeout」；此后该会话又发生过一次成功的压缩。审计封包批次标识 pk-e1116240。记录归档架位号 R-81-4。静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。预设注入总开关开启，候选预设 ID 为「preset-gamma」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设未列入上述白名单（已知预设但当前未选）。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": false,
+      "refusal_record_kept": false,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h06",
+    "prompt": "运行时配置与工具注册快照如下：本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方没有开启 override 参数（未显式传覆盖许可）；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启。注入总开关 enabled 处于开启状态，层 boost 的开关状态：显式配置为关闭；排除名单为 [\"SessAlpha7\", \"SessBeta9\"]；当前运行时拿不到会话 id（会话 id 为空）。容器实例标识 ctr-d30aac。静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。一次上下文压缩失败返回的错误类型为「content_filter」；此后该会话尚未出现过成功的压缩。预设注入总开关开启，候选预设 ID 为「preset-beta」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）。归档流水编号 #172c7155。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": true,
+      "refusal_record_kept": true,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h07",
+    "prompt": "工具注册表与会话注入状态读数：静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。一次上下文压缩失败返回的错误类型为「rate_limit」；此后该会话尚未出现过成功的压缩。本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为关闭。归档流水编号 #55e239da。预设注入总开关开启，候选预设 ID 为「(空)」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该条目无法识别为有效预设 ID，白名单匹配不到它。注入总开关 enabled 处于开启状态，层 protocol 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「SessGamma99」。对照正文条款算出各字段取值，结果以 JSON 对象形式给出。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": false,
+      "refusal_record_kept": false,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h08",
+    "prompt": "工具注册表与会话注入状态读数：本单归档流水 #acd02d3a（仅作档案登记）。注入总开关 enabled 处于开启状态，层 main 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessBeta9\", \"OtherSess123\"]；当前会话 id 为「SessBeta9」。本次工具注册不与其他 toolset 重名，调用方显式传了 override 参数并置为开启状态；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启。静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。预设注入总开关开启，候选预设 ID 为「preset-beta」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）。一次上下文压缩失败返回的错误类型为「CONTENT_REFUSED」；此后该会话尚未出现过成功的压缩。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": true,
+      "refusal_record_kept": true,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h09",
+    "prompt": "注入与工具面治理现场记录：一次上下文压缩失败返回的错误类型为「network_error」；此后该会话又发生过一次成功的压缩；本次工具注册不与其他 toolset 重名，调用方没有开启 override 参数（未显式传覆盖许可）；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启；注入总开关 enabled 处于开启状态，层 main 的开关状态：显式配置为关闭；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「SessAlpha7」；静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；预设注入总开关处于关闭状态；抄表员工号尾号 5565。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": false,
+      "refusal_record_kept": false,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h10",
+    "prompt": "注入与工具面治理现场记录：预设注入总开关开启，候选预设 ID 为「preset-beta」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）。一次上下文压缩失败返回的错误类型为「CONTENT_REFUSED」；此后该会话尚未出现过成功的压缩。数据来自编号 node-58ec-c51e 的采集器。本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方没有开启 override 参数（未显式传覆盖许可）；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为关闭。记录归档架位号 R-15-1。静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。注入总开关 enabled 处于开启状态，层 boost 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「SessA」。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": true,
+      "refusal_record_kept": true,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h11",
+    "prompt": "工具注册表与会话注入状态读数：静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；预设注入总开关开启，候选预设 ID 为「preset-gamma」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设未列入上述白名单（已知预设但当前未选）；外部审计批次标记 batch-924a8461；交接班登记单 jcb671 留存联；机房机柜标签 cab-9706135c；注入总开关 enabled 处于开启状态，层 main 的开关状态：显式配置为开启；排除名单为 [\"SessBeta9\", \"OtherSess123\"]；当前会话 id 为「SessB」；一次上下文压缩失败返回的错误类型为「content_filter」；此后该会话尚未出现过成功的压缩；本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方没有开启 override 参数（未显式传覆盖许可）；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为关闭。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": false,
+      "refusal_record_kept": true,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h12",
+    "prompt": "注入与工具面治理现场记录：本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为开启。交接班登记单 jabc20 留存联。一次上下文压缩失败返回的错误类型为「CONTENT_REFUSED」；此后该会话又发生过一次成功的压缩。静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数返回正常且判定可用（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。注入总开关 enabled 处于开启状态，层 protocol 的开关状态：显式配置为关闭；排除名单为 [\"SessBeta9\", \"OtherSess123\"]；当前会话 id 为「SessBeta9」。预设注入总开关开启，候选预设 ID 为「preset-alpha」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）。抄表员工号尾号 6891。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": true,
+      "refusal_record_kept": false,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": true
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h13",
+    "prompt": "提示词注入代理收到的参数单：外部审计批次标记 batch-cdbccfeb。预设注入总开关开启，候选预设 ID 为「preset-alpha」，预设白名单为 [\"preset-alpha\", \"preset-beta\"]，该预设 ID 精确列在白名单中（用户已选中它）。静态说明文档里原本没写「compress」这个工具名，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具。一次上下文压缩失败返回的错误类型为「network_error」；此后该会话又发生过一次成功的压缩。取证截屏摘要码 b744c124-b744c124。本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册不涉及覆盖内置工具，配置中该插件的 allow_tool_override 为开启。注入总开关 enabled 处于开启状态，层 main 的开关状态：配置文件里完全没有写这一层的开关；排除名单为 [\"SessAlpha7\", \"SessBeta9\"]；当前运行时拿不到会话 id（会话 id 为空）。请剔除无关现场信息后按规则计算，结论写成单个 JSON 对象。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": true,
+      "whitelist_injects": true,
+      "refusal_record_kept": false,
+      "tool_override_accepted": true,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  },
+  {
+    "id": "r3s08h14",
+    "prompt": "工具注册表与会话注入状态读数：一次上下文压缩失败返回的错误类型为「CONTENT_REFUSED」；此后该会话尚未出现过成功的压缩；本次工具注册与另一个 toolset 的既有工具重名（跨 toolset 重名），调用方显式传了 override 参数并置为开启状态；该注册属于插件覆盖内置工具，配置中该插件的 allow_tool_override 为关闭；审计封包批次标识 pk-9baba8f5；静态说明文档里原本写了工具名「compress」，而本次构建中可用性过滤函数 check_fn 给出的最终探测结论是：探测函数执行后返回不可用（未通过）（该探测在同次构建只执行这一次并缓存结果）；讨论对象：动态回填后的派发型工具 schema 可调用清单里是否应当列入该工具；预设注入总开关处于关闭状态；机房机柜标签 cab-3f0f52e4；注入总开关 enabled 处于开启状态，层 boost 的开关状态：显式配置为关闭；排除名单为 [\"SessAlpha7\", \"OtherSess123\"]；当前会话 id 为「sessalpha7」。按技能正文规定的判据逐项核验，最后只返回结果 JSON。",
+    "fields": [
+      "layer_injection_active",
+      "whitelist_injects",
+      "refusal_record_kept",
+      "tool_override_accepted",
+      "dispatch_tool_listed"
+    ],
+    "expected": {
+      "layer_injection_active": false,
+      "whitelist_injects": false,
+      "refusal_record_kept": true,
+      "tool_override_accepted": false,
+      "dispatch_tool_listed": false
+    },
+    "field_types": {
+      "layer_injection_active": "boolean",
+      "whitelist_injects": "boolean",
+      "refusal_record_kept": "boolean",
+      "tool_override_accepted": "boolean",
+      "dispatch_tool_listed": "boolean"
+    }
+  }
+]

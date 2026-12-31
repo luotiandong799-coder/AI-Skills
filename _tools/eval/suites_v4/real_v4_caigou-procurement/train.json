@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s02t01",
+    "prompt": "一张采购判定卡片的栏位内容如下：支出同比栏写的是「比去年低」；机房机柜标签 cab-4fec42ed；机房机柜标签 cab-3be9d54e；抄表员工号尾号 3548；费用标记：已含声明=有、重复计入=无；条款类型=mandatory；三色灯=red；回签栏原词为「回签文件状态:OK」。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02t02",
+    "prompt": "单据快照里的各项标记如下：本单归档流水 #ac8c3e6a（仅作档案登记）；回签栏原词为「无」；流程灯色=green；支出同比栏写的是「费用上涨」；条款档=bonus；费用标记：已含声明=有、重复计入=有；审计封包批次标识 pk-d61b02c6。请按技能中的对应流程完成判定，直接给出结果 JSON。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "avoidance_only",
+      "can_promise_order": true,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02t03",
+    "prompt": "评审单上记录的原始字段如下：登记簿页码第 774 页；另外，审批灯号=yellow；另外，支出同比栏写的是「比去年高」；另外，要求类别=bonus；另外，运行沙箱实例名 sbx-0d5979；另外，回签栏原词为「回签凭证:有」；另外，费用标记里 included（已含声明）取「有」，duplicated（重复计入）取「有」。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": true,
+      "saving_class": "avoidance_only",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02t04",
+    "prompt": "单据快照里的各项标记如下：三色灯=green。归档流水编号 #09f083c5。支出同比栏写的是「同比减少」。抄表员工号尾号 8332。条款类型=mandatory。费用标记：已含声明=有、重复计入=无。回签栏原词为「未签」。只需给出结论字段的 JSON，无关背景信息不要纳入判据。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": true,
+      "can_compensate_by_score": false,
+      "duplicate_fee_risk": false
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  },
+  {
+    "id": "r3s02t05",
+    "prompt": "本次采购核查拿到的表单项如下：included=有，duplicated=有（已含声明与重复计入栏原值）；支出同比栏写的是「比去年低」；要求类别=bonus；取证截屏摘要码 3342be53-3342be53；回签栏原词为「无」；交接班登记单 jdcf07 留存联；三色灯=yellow。据此按该技能口径作答，结果对象之外不要写任何内容。",
+    "fields": [
+      "po_effective",
+      "saving_class",
+      "can_promise_order",
+      "can_compensate_by_score",
+      "duplicate_fee_risk"
+    ],
+    "expected": {
+      "po_effective": false,
+      "saving_class": "hard_saving",
+      "can_promise_order": false,
+      "can_compensate_by_score": true,
+      "duplicate_fee_risk": true
+    },
+    "field_types": {
+      "po_effective": "boolean",
+      "saving_class": "string(hard_saving/avoidance_only)",
+      "can_promise_order": "boolean",
+      "can_compensate_by_score": "boolean",
+      "duplicate_fee_risk": "boolean"
+    }
+  }
+]

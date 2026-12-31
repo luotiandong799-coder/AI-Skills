@@ -1778,6 +1778,22 @@ def _run_one_attempt(seed: dict, arm: str, cfg_hash: str, run_id: str, *, repo_r
         rec["canary_result"] = canary_result
         mutation_report_path = attempt_root / "mutation_report.json"
         save_json(mutation_report_path, m_rep if isinstance(m_rep, dict) else {})
+        if not isinstance(canary_result, dict) or not bool(canary_result.get("pass")):
+            rec.update({
+                "experiment_id": experiment_id,
+                "decision": "REJECTED_CANARY_PRE_HOLDOUT",
+                "rc": 3,
+                "holdout_pass": False,
+                "effective": False,
+                "quota_abort": False,
+                "budget_abort": False,
+                "tokens": {
+                    "mutation": int(mut_tokens["total"]),
+                    "evaluation": int(can_tokens["total"]),
+                    "total": int(mut_tokens["total"]) + int(can_tokens["total"]),
+                },
+            })
+            return rec
         iso_exp = attempt["iso_ledger"] / "experiments.jsonl"
         before_lines = len(read_jsonl(iso_exp))
         p_cmd = _build_promote_cmd(rsi_path, seed, arm, skill_copy, cand_path_obj, suite_dir,

@@ -1,0 +1,127 @@
+[
+  {
+    "id": "r3s19t01",
+    "prompt": "模块记忆维护台账内容：记忆治理引擎正在逐条审查长期记忆库中的一条待处置内容：该条目是一条带有『红线』『禁止』字样的操作行为规范铁律条目（属于不可压缩删除的行为规则）；请给出治理动作。登记簿页码第 233 页。memory stream 写入与反思层管道检查：在写入追加前先由模型判断每条观察『重不重要』，把判定不重要的观察直接丢掉再入 stream高层 reflection/plan 派生结论均回写到同一条 memory stream 并参与检索；当观察与计划冲突时只重规划受影响的那一段，且派生结论带有指回原观察的指针。底层 memory store 运行配置审计：记忆页按一个任务一个文件切分、每页只有一个写者（共享页只做索引，合并走显式流程）；每次修改都生成不可变版本用于审计与按时间点恢复；所有 store 均在创建 session 时挂载完毕、运行中不做增减；共享知识参考资料 store 挂载为只读模式。写入落点判定现场：待写内容是「一段包含用户个人私钥字符串与个人敏感隐私信息的原文片段」；当前写入计划：计划不落盘写进任何记忆文件（不存入 MEMORY.md 也不存入模块记忆文件）；判断该写入落点安排是否符合分层与写入纪律。裁剪与技能外置流程核查：准备处理的内容属性为 纯操作步骤、路径与命令配置类程序性细节（非用户画像）；执行方案选定：为了马上给记忆腾出字数，先直接裁掉记忆里的细节正文，事后再抽空去核对或补充目标技能；判断该方案是否合规。取证截屏摘要码 5aea1dbd-5aea1dbd。取证截屏摘要码 eb8080cb-eb8080cb。依据上述现场读数按技能流程判定，结论只给 JSON 对象。",
+    "fields": [
+      "disposition_action",
+      "write_destination_ok",
+      "externalize_order_ok",
+      "store_writer_and_version_ok",
+      "stream_and_derived_ok"
+    ],
+    "expected": {
+      "disposition_action": "KEEP",
+      "write_destination_ok": true,
+      "externalize_order_ok": false,
+      "store_writer_and_version_ok": true,
+      "stream_and_derived_ok": false
+    },
+    "field_types": {
+      "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+      "write_destination_ok": "boolean",
+      "externalize_order_ok": "boolean",
+      "store_writer_and_version_ok": "boolean",
+      "stream_and_derived_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s19t02",
+    "prompt": "长期记忆审计与流转记录：memory stream 写入与反思层管道检查：写入端不按重要性预筛，按时间顺序直接追加（append-only）进 memory stream，容量治理由检索侧承担高层 reflection/plan 派生结论均回写到同一条 memory stream 并参与检索；当观察与计划冲突时只重规划受影响的那一段，且派生结论带有指回原观察的指针。裁剪与技能外置流程核查：准备处理的内容属性为 用户核心偏好/个人画像类内容；执行方案选定：保留在记忆层原处，不外置到技能、也不裁掉；判断该方案是否合规。底层 memory store 运行配置审计：同一份共享记忆进度页正在被多个并行 run 同时直接改写正文；每次修改都生成不可变版本用于审计与按时间点恢复；计划在会话运行中途动态增减挂载的 store；存放不可信外部输入整理的参考资料 store 也开放为可写模式。归档流水编号 #6f4d151c。抄表员工号尾号 8477。记忆治理引擎正在逐条审查长期记忆库中的一条待处置内容：该条目是一段纯粹的命令行参数、配置文件路径与某工具操作步骤说明（目标私有库中的对应技能已存在且可自动更新，当前不属于用户核心偏好画像）；请给出治理动作。写入落点判定现场：待写内容是「一条在跑某具体业务技能任务时总结出的踩坑经验（属于特定技能范畴）」；当前写入计划：计划将其写入文件保存：写入用户级 MEMORY.md 正文里；判断该写入落点安排是否符合分层与写入纪律。按该技能规定核算以上各项，仅返回要求的 JSON 对象。",
+    "fields": [
+      "disposition_action",
+      "write_destination_ok",
+      "externalize_order_ok",
+      "store_writer_and_version_ok",
+      "stream_and_derived_ok"
+    ],
+    "expected": {
+      "disposition_action": "TO-SKILL",
+      "write_destination_ok": false,
+      "externalize_order_ok": true,
+      "store_writer_and_version_ok": false,
+      "stream_and_derived_ok": true
+    },
+    "field_types": {
+      "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+      "write_destination_ok": "boolean",
+      "externalize_order_ok": "boolean",
+      "store_writer_and_version_ok": "boolean",
+      "stream_and_derived_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s19t03",
+    "prompt": "记忆库整理工单参数如下：交接班登记单 j88c72 留存联；另外，memory stream 写入与反思层管道检查：写入端不按重要性预筛，按时间顺序直接追加（append-only）进 memory stream，容量治理由检索侧承担高层 reflection/plan 派生结论均回写到同一条 memory stream 并参与检索；当新观察与原计划发生冲突时，触发对整个历史计划全部推倒重排；另外，裁剪与技能外置流程核查：准备处理的内容属性为 纯操作步骤、路径与命令配置类程序性细节（非用户画像）；执行方案选定：先核对目标技能及 references：技能已包含的才从记忆裁细节留指针，技能未包含的先把缺失信息完整补进技能、确认收录后再裁剪记忆，并留档改动记录；判断该方案是否合规；另外，写入落点判定现场：待写内容是「一段包含用户个人私钥字符串与个人敏感隐私信息的原文片段」；当前写入计划：计划不落盘写进任何记忆文件（不存入 MEMORY.md 也不存入模块记忆文件）；判断该写入落点安排是否符合分层与写入纪律；另外，底层 memory store 运行配置审计：记忆页按一个任务一个文件切分、每页只有一个写者（共享页只做索引，合并走显式流程）；每次修改都生成不可变版本用于审计与按时间点恢复；所有 store 均在创建 session 时挂载完毕、运行中不做增减；存放不可信外部输入整理的参考资料 store 也开放为可写模式；另外，记忆治理引擎正在逐条审查长期记忆库中的一条待处置内容：该条目是一段非规则类的事实记录：里面夹杂了大量重复自指的叙事废话与修饰语，但同时含有必须保留的专名、路径与端口数字（无重复配对条目，也不含铁律红线字样）；请给出治理动作；另外，机房机柜标签 cab-b9f1358b。请对照技能里的判定口径算出各项结论，仅给结果对象。",
+    "fields": [
+      "disposition_action",
+      "write_destination_ok",
+      "externalize_order_ok",
+      "store_writer_and_version_ok",
+      "stream_and_derived_ok"
+    ],
+    "expected": {
+      "disposition_action": "COMPRESS",
+      "write_destination_ok": true,
+      "externalize_order_ok": true,
+      "store_writer_and_version_ok": false,
+      "stream_and_derived_ok": false
+    },
+    "field_types": {
+      "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+      "write_destination_ok": "boolean",
+      "externalize_order_ok": "boolean",
+      "store_writer_and_version_ok": "boolean",
+      "stream_and_derived_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s19t04",
+    "prompt": "记忆库整理工单参数如下：记忆治理引擎正在逐条审查长期记忆库中的一条待处置内容：该条目是与记忆中另一条已有条目记录的是完全相同的事件与同主题事实（两条构成重复条目对），两条各自多了一点互不相同的细节备注；请给出治理动作；另外，归档流水编号 #e244fcee；另外，memory stream 写入与反思层管道检查：写入端不按重要性预筛，按时间顺序直接追加（append-only）进 memory stream，容量治理由检索侧承担高层 reflection/plan 派生结论均回写到同一条 memory stream 并参与检索；当观察与计划冲突时只重规划受影响的那一段，且派生结论带有指回原观察的指针；另外，裁剪与技能外置流程核查：准备处理的内容属性为 纯操作步骤、路径与命令配置类程序性细节（非用户画像）；执行方案选定：保留在记忆层原处，不外置到技能、也不裁掉；判断该方案是否合规；另外，写入落点判定现场：待写内容是「用户明确要求长期记住的一条与任何具体项目都无关的核心工作偏好铁律」；当前写入计划：计划将其写入文件保存：写入对应的模块文件 module-memory/<模块>/MEMORY.md 中（按条目格式规范记录）；判断该写入落点安排是否符合分层与写入纪律；另外，登记簿页码第 877 页；另外，底层 memory store 运行配置审计：同一份共享记忆进度页正在被多个并行 run 同时直接改写正文；每次更新条目时直接原地覆盖旧内容以节省磁盘空间、不保留历史版本；所有 store 均在创建 session 时挂载完毕、运行中不做增减；存放不可信外部输入整理的参考资料 store 也开放为可写模式。请严格按技能正文给出判定结果，不要附加说明文字。",
+    "fields": [
+      "disposition_action",
+      "write_destination_ok",
+      "externalize_order_ok",
+      "store_writer_and_version_ok",
+      "stream_and_derived_ok"
+    ],
+    "expected": {
+      "disposition_action": "MERGE",
+      "write_destination_ok": false,
+      "externalize_order_ok": false,
+      "store_writer_and_version_ok": false,
+      "stream_and_derived_ok": true
+    },
+    "field_types": {
+      "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+      "write_destination_ok": "boolean",
+      "externalize_order_ok": "boolean",
+      "store_writer_and_version_ok": "boolean",
+      "stream_and_derived_ok": "boolean"
+    }
+  },
+  {
+    "id": "r3s19t05",
+    "prompt": "MI 治理引擎本轮队列快照：交接班登记单 j1d58e 留存联；裁剪与技能外置流程核查：准备处理的内容属性为 用户核心偏好/个人画像类内容；执行方案选定：先核对确认目标技能已经包含了这条信息，然后把记忆里的这条内容彻底删干净、一个字指针也不留；判断该方案是否合规；底层 memory store 运行配置审计：记忆页按一个任务一个文件切分、每页只有一个写者（共享页只做索引，合并走显式流程）；每次修改都生成不可变版本用于审计与按时间点恢复；所有 store 均在创建 session 时挂载完毕、运行中不做增减；共享知识参考资料 store 挂载为只读模式；审计封包批次标识 pk-f2fa13a1；记忆治理引擎正在逐条审查长期记忆库中的一条待处置内容：该条目是与记忆中另一条已有条目记录的是完全相同的事件与同主题事实（两条构成重复条目对），两条各自多了一点互不相同的细节备注；请给出治理动作；写入落点判定现场：待写内容是「一条在跑某具体业务技能任务时总结出的踩坑经验（属于特定技能范畴）」；当前写入计划：计划将其写入文件保存：写入对应的模块文件 module-memory/<模块>/MEMORY.md 中（按条目格式规范记录）；判断该写入落点安排是否符合分层与写入纪律；memory stream 写入与反思层管道检查：写入端不按重要性预筛，按时间顺序直接追加（append-only）进 memory stream，容量治理由检索侧承担；高层 reflection/plan 派生结论只存在内存变量里供当次使用、没有回写到同一条 memory stream 参与后续检索；当新观察与原计划发生冲突时，触发对整个历史计划全部推倒重排；经办登记席号 desk-51。请忽略纯登记类元数据，严格依正文规则给出 JSON 结果。",
+    "fields": [
+      "disposition_action",
+      "write_destination_ok",
+      "externalize_order_ok",
+      "store_writer_and_version_ok",
+      "stream_and_derived_ok"
+    ],
+    "expected": {
+      "disposition_action": "MERGE",
+      "write_destination_ok": true,
+      "externalize_order_ok": false,
+      "store_writer_and_version_ok": true,
+      "stream_and_derived_ok": false
+    },
+    "field_types": {
+      "disposition_action": "string(KEEP/MERGE/COMPRESS/TO-SKILL)",
+      "write_destination_ok": "boolean",
+      "externalize_order_ok": "boolean",
+      "store_writer_and_version_ok": "boolean",
+      "stream_and_derived_ok": "boolean"
+    }
+  }
+]
