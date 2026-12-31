@@ -1,0 +1,24 @@
+{
+ "run_id": "cf68196a-8fdb-4cbf-8b61-677b75109bbb",
+ "insight_id": "ins-2c7f9a4be631",
+ "insight_count": 1,
+ "base_commit_sha": "5cd519cea41bb5e311accb04132dcc0c2519bca6",
+ "change_kind": "behavior_rule",
+ "claims_gain": true,
+ "source_host": "doubao-cloud",
+ "title": "last30days-cn：入口脚本引用的 lib 引擎包未随包落地，所有命令在 import 阶段就崩；加入口可用性闸门与降级契约",
+ "evidence_refs": [
+  "research/last30days-cn/scripts/last30days.py",
+  "research/last30days-cn/SKILL.md",
+  "research/last30days-cn/scripts/engine_gate.py",
+  "https://github.com/mvanhorn/last30days-skill"
+ ],
+ "evidence_text": "本库实跑 python3 scripts/last30days.py 具身智能 --emit compact：在第140行 from lib import (…) 处直接 ModuleNotFoundError: No module named 'lib'，退出码1、整段 traceback，参数解析与 typed error 全未执行；该技能只带 scripts/last30days.py 与 build_payload.py 两个文件，而脚本要 22 个引擎模块（weibo/xiaohongshu/…/crawler_bridge）。MCP 实拉上游 GitHub mvanhorn/last30days-skill 的 skills/last30days/scripts 目录，同目录下就有 lib/ 包（__init__.py 等 170+ 个模块），证明是入库合并时只抄了入口脚本、没带引擎包；SKILL.md 却把 10 条命令写成可直接执行。",
+ "root_cause": "技能入库时把「脚本目录快照」当成「可执行单元」，只照搬了入口文件：引擎包是一个与入口同级的 lib 目录，不随入口自动迁移；而正文只声明命令、没有入口级前置校验，于是缺陷被推到了每次真实调用现场——22 个模块一个不缺地缺失，却只表现成一个读起来像「用户命令写错了」的 ModuleNotFoundError，没有降级口径也没有可机器核验的结论。",
+ "proposed_solution": "新增 scripts/engine_gate.py：静态解析入口的 from lib import 名单（剥掉 as 别名）、对照 scripts/lib/*.py 与 lib/<包>/ 与同级 *.py 算出 missing，再校对 SKILL.md 里每条 scripts/*.py 引用是否真存在；缺模块且入口无 fail-fast 守卫判 STOP（ENTRY_UNRUNNABLE），有守卫判 ENTRY_DEGRADED；--run 模式包一层调用，缺引擎时返回 engine_missing + degraded_mode=method_only + 退出码3，不再给 traceback。SKILL.md 增「命令可用性闸门」五条判据（先过闸门 / 入口只许经闸门调 / 引擎缺失只降级不伪装 / 命令清单对得上 / 补引擎才恢复执行口径）与退出条件；13 项契约自测覆盖全部代码路径。",
+ "test_command": [
+  "python3",
+  "research/last30days-cn/scripts/engine_gate.py",
+  "--self-test"
+ ]
+}

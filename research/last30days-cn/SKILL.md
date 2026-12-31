@@ -1,6 +1,6 @@
 ---
 name: last30days-cn
-version: 3.4.0-cn
+version: 3.4.1-cn
 description: 调研微博/小红书/B站/知乎/抖音/微信/百度/头条近 30 天中文平台讨论与趋势，产出 Markdown/JSON/瑞士风 HTML 报告。适用：中文舆论近况、热点追踪与公开证据汇编。不适用：单 URL 静态抓正文（转 web-scrape）或学术文献检索（转 cnki-researcher）。
 argument-hint: last30 AI 编程助手, last30 最近 30 天中文平台舆情, last30 具身智能 --html
 allowed-tools: Bash, Read, Write, WebSearch
@@ -76,6 +76,17 @@ python {{SKILL_DIR}}/scripts/last30days.py setup
 ```
 
 `--as-of YYYY-MM-DD` 以指定日期为终点回溯 N 天（历史回溯）；`--refresh` 忽略缓存并刷新结果；`--no-cache` 跳过缓存读写；`--cache-ttl HOURS` 控制缓存有效期。未指定 `--search` 时回退到环境变量 `LAST30DAYS_DEFAULT_SEARCH`，`EXCLUDE_SOURCES` 可排除指定源。输出中若多个平台讨论同一事件，会先给出「跨平台聚合热点」。
+
+## 命令可用性闸门（2026-12-31 本库实跑）
+
+来源（2026-12-31 本库实跑 `scripts/last30days.py` + 上游 GitHub `mvanhorn/last30days-skill` 的 scripts 目录对照）：本库只带了入口脚本，入口同级的 lib 引擎包（上游随包分发）未随包落地；`python scripts/last30days.py 具身智能 --emit compact` 实测在 import 阶段就以 ModuleNotFoundError 崩溃、退出码 1，无参数校验、无 typed error。
+
+- **先过闸门再谈检索**：执行任何命令前先跑 `scripts/engine_gate.py`（参数 --script scripts/last30days.py --skill SKILL.md）；verdict=STOP 时不许声称已检索。
+- **入口只许经闸门调**：用闸门 --run 模式包一层再传参（后面接 -- 与原有命令参数）；裸跑入口在缺引擎时只有 traceback，闸门包一层才拿得到 engine_missing。
+- **引擎缺失只降级不伪装**：闸门 --run 在缺引擎时返回 engine_missing、degraded_mode=method_only、退出码 3；此时只交付检索口径、查询类型路由与输出契约，不得编造平台数据、链接、日期或热度数字。
+- **命令清单必须对得上**：SKILL.md 每条命令都要能在 scripts 下找到同名入口；指向不存在的脚本一律 STOP（COMMAND_SCRIPT_MISSING）。
+- **补引擎才恢复执行口径**：补齐 lib 包（22 个模块：weibo/xiaohongshu/bilibili/zhihu/douyin/wechat/baidu/toutiao/dates/dedupe/doctor/cluster/env/normalize/query/render/schema/score/cache/setup_wizard/query_type/crawler_bridge）后重跑闸门得 missing=0，才可改回「可直接执行」表述。
+- 退出条件：闸门 verdict=OK、命令实跑退出码 0、拿到真实返回证据，三者同时成立才算「已检索」；退出码 3 只能写「引擎未落地，本轮走方法手册」。
 
 ## 输出契约
 
