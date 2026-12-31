@@ -13,6 +13,8 @@
 - 评测用例格式见 `schemas/eval-suite.schema.json`,可用 `scripts/run_trigger_evals.py` 做机械判分与
   train/validation 切分（60/40,固定种子,validation 在选版前保持隐藏）。
 
+> ⚠️ **两套用例格式别混喂**：`scripts/run_trigger_evals.py` / `run_output_evals.py` 只吃 `schemas/eval-suite.schema.json` 的 suite（`suite_id` / `target` / `trigger_cases[{case_id,prompt,expected}]`；输出评测另走 `output_cases[{case_id,prompt,assertions[{kind,value}]}]`）。下文 `test-prompts.json`（模板 `templates/test-prompts.json.template`）是 darwin-skill 兼容格式（`test_cases[{id,type,prompt,expected_behavior}]`），直接喂 CLI 会 `KeyError: 'trigger_cases'`——先转写成 eval-suite 再切分判分。
+
 ## 为什么必须做
 
 A2 (trigger) 是拆书里最难的环节。一个 skill 做得再漂亮,trigger 不准就等于不存在。压力测试是**唯一**能在发布前发现 trigger 问题的方法。
