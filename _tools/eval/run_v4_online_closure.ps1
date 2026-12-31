@@ -12,6 +12,8 @@ param(
     [string]$Model = "",
     [string]$ProposerModel = "",
     [string]$LiveOutDir = "D:\rsi_rt_v4\live",
+    [string]$SeedsIn = "D:\腾讯AI\skills\_tools\eval\swap_seeds_v5.json",
+    [string]$SnapshotSuitesDir = "D:\腾讯AI\skills\_tools\eval\suites_v4",
     [string]$LiveSignoffJson = "D:\腾讯AI\skills\_tools\eval\carbon_signoff_v4_live.json",
     [int]$Workers = 4,
     [int]$TargetSeeds = 16,
@@ -32,9 +34,13 @@ if (-not (Test-Path $Py)) {
 
 Set-Location $RepoRoot
 
-Write-Host "[Step 0] Offline preflight: verify_suites_v4 + unit tests..." -ForegroundColor Cyan
-& $Py _tools/eval/verify_suites_v4.py
-if ($LASTEXITCODE -ne 0) { throw "verify_suites_v4.py failed ($LASTEXITCODE)" }
+Write-Host "[Step 0] Offline preflight: suites_v4 snapshot check + verify_suites_v5 + unit tests..." -ForegroundColor Cyan
+if (-not (Test-Path $SnapshotSuitesDir)) {
+    throw "Snapshot suites directory not found: $SnapshotSuitesDir"
+}
+Write-Host "[Snapshot] Preserved read-only audit snapshot: $SnapshotSuitesDir" -ForegroundColor DarkGray
+& $Py _tools/eval/verify_suites_v5.py
+if ($LASTEXITCODE -ne 0) { throw "verify_suites_v5.py failed ($LASTEXITCODE)" }
 
 & $Py -m unittest -v _tools/eval/test_rsi_7pt_patches.py
 if ($LASTEXITCODE -ne 0) { throw "test_rsi_7pt_patches.py failed ($LASTEXITCODE)" }
@@ -61,7 +67,7 @@ if (-not $SkipCalibration) {
     Write-Host "[Step 1 / d4-2] Running calibrate_v4_holdout.py --online-execute..." -ForegroundColor Cyan
     & $Py _tools/eval/calibrate_v4_holdout.py `
         --online-execute `
-        --seeds-in _tools/eval/swap_seeds_v4.json `
+        --seeds-in $SeedsIn `
         --out $LiveSeedsPath `
         --baseline-cache-dir $SharedBcDir `
         --target $TargetSeeds `
@@ -70,7 +76,7 @@ if (-not $SkipCalibration) {
     if ($LASTEXITCODE -ne 0) { throw "d4-2 calibrate_v4_holdout.py failed ($LASTEXITCODE)" }
 } else {
     if (-not (Test-Path $LiveSeedsPath)) {
-        $LiveSeedsPath = "_tools/eval/swap_seeds_v4.json"
+        $LiveSeedsPath = $SeedsIn
     }
     Write-Host "[Step 1 / d4-2] Skipped calibration; using seeds: $LiveSeedsPath" -ForegroundColor Yellow
 }

@@ -132,20 +132,30 @@ def build_neon_bundle(
         ],
     )
     frozen_entries = verify_carbon_signoff.compute_frozen_hash_entries(repo_root)
-    integrity_path = eval_dir / "suites_v4" / "integrity_v4.json"
-    integrity_report = {}
-    if integrity_path.is_file():
-        integ_sha = _sha256_file(integrity_path)
+    snapshot_integrity_path = eval_dir / "suites_v4" / "integrity_v4.json"
+    snapshot_report = {}
+    if snapshot_integrity_path.is_file():
+        snap_sha = _sha256_file(snapshot_integrity_path)
         frozen_entries.append({
             "path": "_tools/eval/suites_v4/integrity_v4.json",
-            "expected_sha256": integ_sha,
-            "actual_sha256": integ_sha,
+            "expected_sha256": snap_sha,
+            "actual_sha256": snap_sha,
             "matched": True,
         })
         try:
-            integrity_report = (json.loads(integrity_path.read_text(encoding="utf-8")) or {}).get("report") or {}
+            snapshot_report = (json.loads(snapshot_integrity_path.read_text(encoding="utf-8")) or {}).get("report") or {}
         except Exception:
-            integrity_report = {"ok": False, "error": "failed to parse integrity_v4.json"}
+            snapshot_report = {"ok": False, "error": "failed to parse suites_v4/integrity_v4.json"}
+    v5_suites_dir = eval_dir / "suites_v5"
+    v5_seeds_path = eval_dir / "swap_seeds_v5.json"
+    v5_ready = v5_suites_dir.is_dir() and v5_seeds_path.is_file() and (eval_dir / "suites_v5" / "provenance_v5.json").is_file()
+    integrity_report = {
+        "snapshot_suites_v4_preserved": bool(snapshot_integrity_path.is_file()),
+        "snapshot_suites_v4_report": snapshot_report,
+        "active_suites_v5_present": v5_ready,
+        "active_seeds_v5": str(v5_seeds_path),
+        "ok": bool(v5_ready),
+    }
 
     # 2. d4-2 live calibration evidence
     if live_seeds_path.is_file():
