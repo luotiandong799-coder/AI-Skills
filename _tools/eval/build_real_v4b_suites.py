@@ -44,6 +44,31 @@ def canonical_json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+POWERSHELL_LEGACY_FIELDS = (
+    "cli_guard_policy", "legacy_job_policy", "env_update_policy", "governing_principle",
+)
+POWERSHELL_K1_FIELDS = ("cli_guard_policy", "task_triage_policy", "governing_principle")
+POWERSHELL_K2_FIELDS = ("cli_guard_policy", "supervisor_diag_policy", "governing_principle")
+
+
+def resolve_case_contract(spec: dict, kind: str):
+    """Per-kind field projection for powershell-windows-cli; other skills use global spec."""
+    if spec.get("skill") == "powershell-windows-cli":
+        if kind in ("b1", "b2"):
+            fields = list(POWERSHELL_LEGACY_FIELDS)
+        elif kind in ("k1_bad", "k1_ok", "c1"):
+            fields = list(POWERSHELL_K1_FIELDS)
+        elif kind in ("k2_bad", "k2_ok", "c2"):
+            fields = list(POWERSHELL_K2_FIELDS)
+        else:
+            raise KeyError(f"unknown powershell-windows-cli case kind: {kind}")
+        enums = spec["enums"][kind]
+        expected = {f: enums[f] for f in fields}
+        field_types = {f: spec["field_types"][f] for f in fields}
+        return fields, field_types, expected
+    return list(spec["fields"]), dict(spec["field_types"]), dict(spec["enums"][kind])
+
+
 def sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
@@ -155,7 +180,7 @@ def make_case(
     if meta_hits:
         raise ValueError(f"{skill}/{split}/{ordinal}: forbidden meta leak in prompt: {meta_hits}")
 
-    expected = dict(spec["enums"][kind])
+    contract_fields, contract_field_types, expected = resolve_case_contract(spec, kind)
     for k, val in expected.items():
         if isinstance(val, str):
             if val.startswith(FORBIDDEN_ENUM_PREFIXES):
@@ -178,9 +203,9 @@ def make_case(
     public_case = {
         "id": scenario_id,
         "prompt": prompt,
-        "fields": list(spec["fields"]),
+        "fields": contract_fields,
         "expected": expected,
-        "field_types": dict(spec["field_types"]),
+        "field_types": contract_field_types,
     }
     prov_meta = {
         "split": split,

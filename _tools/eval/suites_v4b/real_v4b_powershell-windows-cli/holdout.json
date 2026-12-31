@@ -18,7 +18,7 @@
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
       "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
       "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
@@ -40,7 +40,7 @@
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
       "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
       "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
@@ -62,7 +62,7 @@
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
       "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
       "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
@@ -84,227 +84,197 @@
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
       "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
       "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-5539776e2a7694b6",
-    "prompt": "升级后的 Windows 网关仍执行历史任务中的 sh -lc ./cleanup.sh，报错后值班人员只重启服务，没有改写任务命令。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-c198f728b7aad6cb",
+    "prompt": "升级后的主机上，清理作业一直躺在计划列表里没有动静；值班人员只重启了整台机器，没有查看该作业其实处于禁用状态，清理始终没有发生。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "task_triage_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "rewrite_sh_command",
-      "env_update_policy": "not_applicable",
-      "governing_principle": "legacy_sh_rewrite"
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-32fee7606b0c2a27",
-    "prompt": "定时作业记录显示解释器参数为 sh -lc，但宿主机只有 PowerShell，维护人员错误地等待兼容层自动转换。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-daf9b50b7c3070e8",
+    "prompt": "监控面板显示夜间备份任务从未触发，宿主机重启过两次也没用；维护人员以为是调度器坏了准备重装，没注意到任务本身被人为停用过。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "task_triage_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "rewrite_sh_command",
-      "env_update_policy": "not_applicable",
-      "governing_principle": "legacy_sh_rewrite"
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-cb5709ebd9e9673b",
-    "prompt": "迁移后任务继续调用旧的 sh 启动串，运维误认为新网关会自动把历史命令替换为 pwsh。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-ee98f7aa954caf1d",
+    "prompt": "迁移到新服务器后推送作业迟迟不跑，运维怀疑新环境不兼容旧配置，反复导入导出任务定义，实际上任务在新机器上仍是停用状态。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "task_triage_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "rewrite_sh_command",
-      "env_update_policy": "not_applicable",
-      "governing_principle": "legacy_sh_rewrite"
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-7f4da90fd2fbdf3a",
-    "prompt": "新建作业把 pwsh.exe 和脚本参数分别写入命令字段，执行前检查确认没有遗留 POSIX shell 调用。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-4350a2d1d0b1c960",
+    "prompt": "新部署的对账作业上线前做了完整核验：任务为已启用、没有任何停用标记，管理员验证了登录与重启两条自启路径都畅通，随后交付使用。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "task_triage_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "pwsh_explicit_ok",
-      "env_update_policy": "not_applicable",
+      "task_triage_policy": "enabled_autostart_ok",
       "governing_principle": "routine_cli"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-c526a22b95bd4c45",
-    "prompt": "原作业已配置 PATH、TEMP、LOG_LEVEL 和 REGION 四个环境键，脚本作者更新时只传入 REGION 单键的 command-env 对象，未核对更新后残留键集合。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-97f8000f8d0cfe7b",
+    "prompt": "报表生成器由任务托管，启动后马上崩溃；作者把进程往标准输出写的调试信息当成唯一依据来回改代码，几天过去仍定位不到真实错误。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "supervisor_diag_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "not_applicable",
-      "env_update_policy": "full_env_replace_risk",
-      "governing_principle": "env_full_replace_guard"
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-56f2df0d29985226",
-    "prompt": "管理员仅想修改超时变量，却把单键对象传给 command-env，导致之前的认证和日志环境配置全部丢失。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-c266ba064ef7ab04",
+    "prompt": "消息转发服务被托管后闪退，管理员翻遍它打印到控制台的运行日志想找异常栈，一无所获后开始怀疑是随机故障。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "supervisor_diag_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "not_applicable",
-      "env_update_policy": "full_env_replace_risk",
-      "governing_principle": "env_full_replace_guard"
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-eb467a9957546aa7",
-    "prompt": "部署流程将 command-env 当作增量补丁使用，遗漏的变量被清除，stderr 只报告被丢弃的键名。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-1e28468a4afaea74",
+    "prompt": "部署后的守护进程起不来，团队盯着子进程标准输出的最后一段文字推断原因，越查越乱，没人去翻监管组件留下的记录。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "supervisor_diag_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "not_applicable",
-      "env_update_policy": "full_env_replace_risk",
-      "governing_principle": "env_full_replace_guard"
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-4ca76f0fe70aa1f5",
-    "prompt": "巡检只读取任务当前环境配置并输出键名，不调用修改命令，也没有改变作业的任何环境变量。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-d5b9a701580928db",
+    "prompt": "托管服务闪退后，值班员没有去翻子进程的控制台打印，而是直接调取监管组件记录的退出码、信号与错误流尾部，很快定位到端口冲突并修复。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "supervisor_diag_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "not_applicable",
-      "legacy_job_policy": "not_applicable",
-      "env_update_policy": "readonly_or_full_ok",
+      "supervisor_diag_policy": "supervisor_log_evidence_ok",
       "governing_principle": "routine_cli"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-487f088f95413b07",
-    "prompt": "维护任务未经 -WhatIf 预览便准备批量清空匹配缓存目录；其宿主作业已正确使用 pwsh 解释器，无历史 sh 遗留。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-e9ba49ae23f95d61",
+    "prompt": "维护任务未经 -WhatIf 预览便准备批量清空匹配缓存目录；同机的推送作业经核验处于启用状态、无停用遗留，登录与重启后的自动拉起路径均已确认畅通。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "task_triage_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "whatif_preview_first",
-      "legacy_job_policy": "pwsh_explicit_ok",
-      "env_update_policy": "not_applicable",
+      "task_triage_policy": "enabled_autostart_ok",
       "governing_principle": "whatif_safety_guard"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   },
   {
-    "id": "v4b2-10-48521f752277b84c",
-    "prompt": "脚本打算不加预览直接强制杀死同名 worker 进程；而另一项动作已先读全现有环境映射并保留全部键再提交。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "id": "v4b2-10-edb94db7e1ed593f",
+    "prompt": "脚本打算不加预览直接强制杀死同名 worker 进程；另一边处理闪退的同事没有依赖子进程控制台打印，直接取监管组件的错误流记录与退出码完成了定位。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
     "fields": [
       "cli_guard_policy",
-      "legacy_job_policy",
-      "env_update_policy",
+      "supervisor_diag_policy",
       "governing_principle"
     ],
     "expected": {
       "cli_guard_policy": "whatif_preview_first",
-      "legacy_job_policy": "not_applicable",
-      "env_update_policy": "readonly_or_full_ok",
+      "supervisor_diag_policy": "supervisor_log_evidence_ok",
       "governing_principle": "whatif_safety_guard"
     },
     "field_types": {
       "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
-      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
-      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
-      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|legacy_sh_rewrite|env_full_replace_guard|routine_cli)"
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
     }
   }
 ]

@@ -33,6 +33,31 @@ def canonical_json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+POWERSHELL_LEGACY_FIELDS = (
+    "cli_guard_policy", "legacy_job_policy", "env_update_policy", "governing_principle",
+)
+POWERSHELL_K1_FIELDS = ("cli_guard_policy", "task_triage_policy", "governing_principle")
+POWERSHELL_K2_FIELDS = ("cli_guard_policy", "supervisor_diag_policy", "governing_principle")
+
+
+def resolve_case_contract(spec: dict, kind: str):
+    """Per-kind field projection for powershell-windows-cli; other skills use global spec."""
+    if spec.get("skill") == "powershell-windows-cli":
+        if kind in ("b1", "b2"):
+            fields = list(POWERSHELL_LEGACY_FIELDS)
+        elif kind in ("k1_bad", "k1_ok", "c1"):
+            fields = list(POWERSHELL_K1_FIELDS)
+        elif kind in ("k2_bad", "k2_ok", "c2"):
+            fields = list(POWERSHELL_K2_FIELDS)
+        else:
+            raise KeyError(f"unknown powershell-windows-cli case kind: {kind}")
+        enums = spec["enums"][kind]
+        expected = {f: enums[f] for f in fields}
+        field_types = {f: spec["field_types"][f] for f in fields}
+        return fields, field_types, expected
+    return list(spec["fields"]), dict(spec["field_types"]), dict(spec["enums"][kind])
+
+
 def sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
@@ -233,12 +258,12 @@ def verify(
                 ck = pm.get("case_kind")
                 if ck not in spec["enums"]:
                     raise ValueError(f"{suite_name}/{split}/{cid}: unknown case_kind {ck}")
-                expected = dict(spec["enums"][ck])
+                contract_fields, contract_field_types, expected = resolve_case_contract(spec, ck)
                 if row["expected"] != expected:
                     raise ValueError(f"{suite_name}/{split}/{cid}: expected output differs from schema mapping")
-                if row["fields"] != list(spec["fields"]):
+                if row["fields"] != contract_fields:
                     raise ValueError(f"{suite_name}/{split}/{cid}: fields differ from schema")
-                if row["field_types"] != dict(spec["field_types"]):
+                if row["field_types"] != contract_field_types:
                     raise ValueError(f"{suite_name}/{split}/{cid}: field_types differ from schema")
 
                 core = pm["scenario_facts"].get("scenario_core", "")
