@@ -1,6 +1,6 @@
 # 模块记忆｜RI 复盘｜经验/根因/改进
 
-> 实体位置（D 盘）：`ph_qa790njzzolu\ph_wx7iozocunf1\module-memory\RI`　C 盘入口仅为 junction 镜像，不落实体。
+> 实体位置（D 盘）：`ph_01b96d85d464\ph_e6f0389cca86\module-memory\RI`　C 盘入口仅为 junction 镜像，不落实体。
 > - `engineering/wb-debug-loop`
 > - `meta/ri-retrospective`
 > - `research/citation-fabrication-guard`
@@ -296,3 +296,6 @@
 - ｜2026-12-28｜meta/ri-retrospective v2.68.0（r1643B）｜ETTO（Hollnagel 2009）：人按已发生/正发生/将发生调整行为，通常牺牲彻底性换效率属常态；事故与成功出自同一套调整过程而非独立人为错误机制，失败与无差错绩效须一起研究；多数权衡当时合理、运气耗尽才出事。判据：复盘不得把「抄近路」直判态度错误，先重建当时资源/工期/目标冲突｜证据：Hollnagel《The ETTO Principle》Ashgate/CRC 内容简介逐字＋Wikipedia ETTO；落 references/r1643B_ETTO效率彻底性权衡.md → SKILL §r1643B 独点1
 - ｜2026-12-28｜meta/ri-retrospective v2.68.0（r1643B）｜个人 ETTO 规则＝「稍后有人查/之前有人查过/看起来像 Y 就是 Y」；组织规则＝negative reporting、降本、double-bind（明说安全第一、隐含冲突时生产优先）；以 tractability 更新 Perrow interactiveness。PubMed 29122975 对 8 家英国全科诊所 62 次访谈：处方链各阶段分别偏效率或彻底性、不可兼得，效率取向多因高工作量被迫。判据：按事件链逐阶段标「优先级+谁定的+当时约束」｜证据：同上＋PubMed 29122975 摘要＋Safetymatters 2013；落 §r1643B 独点2
 - ｜2026-12-28｜meta/ri-retrospective v2.68.0（r1643B）｜与 §r897B 韧性四概念/§r1581B 无责复盘/§r1622B WBA/§r1594C 后见之明分工＝本条管正常绩效变异中的权衡机理与可查规则；边界＝Safetymatters 批逻辑牵强概念浅，按程序工作场景空间较小但管理层仍在。落地四件＝逐阶段 ETTO 日志、规则命中清单、double-bind 显式上报最小决策点、环境设计（让合规容易）优先于培训｜证据：同上＋HSEdays 行业分析；落 §r1643B 独点3；豆包自留地 0 落地
+- ｜2026-12-30｜ri-retrospective｜RSI「硬核锐评」复盘：基建（裁判/防作弊/审计 9、研究库 8）过剩而有效增益（改稿 5、swap 1、题库 3、成本 3）稀缺，整体仅「扎实 L1.5、刚摸 L2、离真 L3 差一个量级」。改进不靠继续堆框架模块，而靠换可学燃料（纯 `body_only` 真实痛点卷 + `[0.3,0.6]` 有信息量基线窗口）与允许 `KEEP_V1` 的诚实裁决；`KEEP_V1` 是有效科学结论，绝不为出 `ADOPT_V2` 放宽 `p<0.05/lost=0` 或预注册门槛，未实测四维达标前绝不主观宣称 7 分｜证据：用户转述反重力硬核锐评与 7 分四维表（q498 原话）；20 套 real_v3 卷离线审计 0 警告、预注册 meta 先写死（sha256 `869abd274163...`）
+- ｜2026-12-30｜ri-retrospective｜跨周期相对日期复盘：在 2026-12-30 把「01-06 16:00 UTC 配额重置」直接写成 `dt.datetime(2026,1,6,...)`，导致时间闸把过去的 2026-01-06 当成已到期放行（同因自动化 `scheduledAt` 也误写成过去日期）；且把「补丁写入 `python -c`」与「测试 Bash」放同一批并行执行，补丁断言失败未写入，测试却立刻跑了旧脚本。根因＝跨年周期未显式进位年份 + 把有依赖的改码与验证并行。修法＝凡月/日配额重置必换算成带显式年份的绝对 UTC 并核对 epoch（下次 01-06 = **2027**-01-06）、改码读回校验与测试严格串行、用 `--execute` 参数锁兜底｜证据：两次误入基线全部 429 `insufficient_quota`、`tokens={prompt:0,completion:0,total:0}` 零消耗；已写入 Guild `learnings/ERRORS.md` 与 `inbox/workbuddy.md`
+- ｜2026-12-31｜multi-agent-duel-rotation｜多 agent 轮换对攻法：N 个 agent 在造题/基线/改稿/候选作答/交叉复核五岗位各轮换一遍、四类产出全部交叉复核；基线 holdout 达 0.857（如 12/14）以上时精确 McNemar 需单向错位 d>=6 才 p<0.05，仅剩 1-2 道错题不可证提升，改用攻击题作唯一判别轴（合格分压约 5-8/14），判不了就明说；终审只跑门禁 test_method，p<0.05 且 lost=0 才算胜。2026-12-31 六 agent 六组实测 holdout 13-14/14 饱和、p=1.0、gate_pass 全 false。｜D:\rsi_rt_v4\six_agent_expected_reconciliation.json（6 组 holdout 14 题 baseline 13-14 / candidate 13-14，p=1.0，gate_pass=false）；ph_01b96d85d464\yt\tmp\rsiduel\official_recheck.md（rsi_eval min_discordant_wins_for_alpha(0.05)=6）；落 agent/multi-agent-duel-rotation/SKILL.md
