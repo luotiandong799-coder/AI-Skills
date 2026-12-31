@@ -3,6 +3,7 @@
   python audio.py <工程目录>                       # 读 audio/events.json → audio/score.wav → renders/final.mp4
   python audio.py <工程目录> --bgm 曲子.mp3 [-8]   # 用现成配乐垫底（默认 -8 dB），事件音照样叠上去
   python audio.py <工程目录> --wav-only            # 只出 wav，不合成
+  python audio.py --self-test                      # 契约自测（事件表解析/未知名/报数），不碰 ffmpeg 与浏览器
 
 事件表由 render.py --events 导出：film.js 里每个 fr.sfx(时刻, 名字, 参数) 就是一条。
 声音的写法学自参考片（C 家族）：
@@ -99,6 +100,28 @@ def ev_shimmer(rng, p):
     for k in range(7): out += np.sin(2 * np.pi * hz(24 + PENTA[k + 2]) * t + rng.uniform(0, 6)) * np.exp(-((t - .25 - k * .06) / .5) ** 2)
     return pan(out * .035 * p.get("gain", 1), 0)
 EV = dict(tick=ev_tick, soft=ev_soft, chord=ev_chord, bloom=ev_bloom, rise=ev_rise, thud=ev_thud, tock=ev_tock, stamp=ev_stamp, shimmer=ev_shimmer)
+SILENCE = "hush"                                     # 静音包络，不进 EV：由 meta.silence 那条包络直接掺掉
+
+def preflight(spec):
+    """事件表结构前置校验。不先过这一关，缺 end / 缺 events 就是 KeyError traceback，不是结论。"""
+    if not isinstance(spec, dict): return {"code": "bad_spec"}
+    if not isinstance(spec.get("events"), list): return {"code": "missing_events"}
+    end = spec.get("end")
+    if isinstance(end, bool) or not isinstance(end, (int, float)) or end <= 0: return {"code": "missing_or_bad_end"}
+    return None
+
+def audit_events(spec):
+    """把「登记了什么」和「能合成什么」对齐：unknown 是不在注册表的名字，badshape 是取不出三元组的条目。"""
+    events = spec.get("events") or []; known = silent = 0; unknown = []; badshape = []
+    for i, item in enumerate(events):
+        if not isinstance(item, (list, tuple)) or len(item) != 3: badshape.append(i); continue
+        when, name, p = item
+        if isinstance(when, bool) or not isinstance(when, (int, float)): badshape.append(i); continue
+        if p is not None and not isinstance(p, dict): badshape.append(i); continue
+        if name in EV: known += 1
+        elif name == SILENCE: silent += 1
+        else: unknown.append([i, name])
+    return {"total": len(events), "known": known, "silent": silent, "unknown": unknown, "badshape": badshape}
 
 def reverb(x, rng, t60=3.6, wet=.42):
     n = int(t60 * SR); t = np.arange(n) / SR
@@ -134,14 +157,42 @@ def write_wav(path, x):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype("<i2")
     with wave.open(str(path), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 
+def self_test():
+    ok = {"end": 1.0, "meta": {}, "events": [[0.1, "tick", {}], [0.2, "hush", {"dur": .3}]]}
+    r = audit_events(ok); assert (r["total"], r["known"], r["silent"]) == (2, 1, 1) and not r["unknown"] and not r["badshape"], r
+    bad = dict(ok, events=ok["events"] + [[0.3, "kick", {}]])
+    r = audit_events(bad); assert r["unknown"] == [[2, "kick"]] and r["known"] == 1, r
+    assert audit_events({"end": 1.0, "events": [{"t": 0.1, "name": "tick"}]})["badshape"] == [0]
+    assert audit_events({"end": 1.0, "events": [["0.1", "tick", {}]]})["badshape"] == [0]
+    assert audit_events({"end": 1.0, "events": [[0.1, "tick", "x"]]})["badshape"] == [0]
+    assert preflight(ok) is None
+    assert preflight({"end": 1.0})["code"] == "missing_events"
+    assert preflight({"end": 0, "events": []})["code"] == "missing_or_bad_end"
+    assert preflight([])["code"] == "bad_spec"
+    x = synth({"end": .3, "meta": {}, "events": [[.1, "tick", {}]]})
+    assert x.shape == (int(.35 * SR), 2) and np.abs(x).max() > 0, x.shape
+    print("self-test: 10/10 contracts ok")
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: sys.exit(__doc__)
-    proj = Path(a[0]).resolve(); spec = json.load(open(proj / "audio/events.json", encoding="utf-8"))
+    if "--self-test" in a: self_test(); sys.exit(0)
+    proj = Path(a[0]).resolve(); evf = proj / "audio/events.json"
+    if not evf.exists():
+        print(json.dumps({"status": "input_error", "error": {"code": "missing_events_file", "path": str(evf)}}, ensure_ascii=False)); sys.exit(2)
+    try: spec = json.loads(evf.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(json.dumps({"status": "input_error", "error": {"code": "bad_events_json", "detail": str(e)}}, ensure_ascii=False)); sys.exit(2)
+    bad = preflight(spec)
+    if bad:
+        print(json.dumps({"status": "input_error", "error": bad}, ensure_ascii=False)); sys.exit(2)
+    au = audit_events(spec)
+    if au["unknown"] or au["badshape"]:
+        print(json.dumps({"status": "input_error", "error": {"code": "event_contract", "unknown_names": sorted({n for _, n in au["unknown"]}), "badshape_index": au["badshape"], "total": au["total"]}}, ensure_ascii=False)); sys.exit(2)
     bgm = a[a.index("--bgm") + 1] if "--bgm" in a else None
     bgm_db = float(a[a.index("--bgm") + 2]) if bgm and len(a) > a.index("--bgm") + 2 and a[a.index("--bgm") + 2].lstrip("-").replace(".", "").isdigit() else -8
     x = synth(spec, bgm=bool(bgm)); pk = np.abs(x).max() or 1; x = x / pk * 10 ** (-3 / 20)
-    wav = proj / "audio/score.wav"; write_wav(wav, x); print("score:", wav, f"{len(x) / SR:.1f}s", len(spec["events"]), "events")
+    wav = proj / "audio/score.wav"; write_wav(wav, x); print("score:", wav, f"{len(x) / SR:.1f}s", f"{au['known'] + au['silent']}/{au['total']} events")
     if "--wav-only" in a: sys.exit()
     raw, out, end = proj / "renders/raw.mp4", proj / "renders/final.mp4", spec["end"]
     if bgm:   # 现成配乐：垫底 + 事件音；整体到 -14 LUFS
