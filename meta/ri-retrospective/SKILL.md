@@ -1,6 +1,6 @@
 ---
 name: ri-retrospective
-description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理（复盘产出是进化输入，转 agent-evolution 沉淀为技能）。不适用：正在报错的实时调试（转 wb-debug-loop）、技能库容量治理（转 knowledge-governance）或把复盘沉淀成技能的进化循环（转 agent-evolution）。
+description: 在任务完成或失败后做经验复盘：预期与实际对照、根因分析、跨事故聚合并提议规则/工作流改进（未授权不改核心）。适用：事后总结、教训沉淀或反复踩坑治理（复盘产出是进化输入，转 agent-evolution 沉淀为技能）。不适用：正在报错的实时调试（转 wb-debug-loop）、技能库容量治理（转 skill-hardline-and-curator）或把复盘沉淀成技能的进化循环（转 agent-evolution）。
 module: RI
 modules: RI,EI
 version: 2.68.1

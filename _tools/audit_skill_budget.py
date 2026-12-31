@@ -35,6 +35,8 @@ SELF_GOVERNED = {"engineering/wb-execute-discipline", "engineering/wb-context-co
 NEAR_LINES = 480
 DESC_LIMIT = 320
 NEAR_DESC = 260
+BYTE_LIMIT = 24000
+NEAR_BYTES = 22000
 SEP = "=" * 70
 SHOW_NEAR = "--near" in sys.argv
 
@@ -106,8 +108,11 @@ def main():
             err = "无 frontmatter"
 
         why = []
+        nbytes = len(raw)
         if nlines > 500:
             why.append(f"行数 {nlines} > 500")
+        if nbytes > BYTE_LIMIT:
+            why.append(f"字节 {nbytes} > {BYTE_LIMIT}（超反重力 24KB 预加载截断线，跑 sink_budget.py 下沉）")
         if desc_len is not None and desc_len > DESC_LIMIT:
             why.append(f"description {desc_len} > {DESC_LIMIT}")
         if fffd:
@@ -119,7 +124,7 @@ def main():
         rows.append((rel, nlines, desc_len, why))
         if why:
             bad.append((rel, why))
-        elif SHOW_NEAR and (nlines >= NEAR_LINES or (desc_len or 0) >= NEAR_DESC):
+        elif SHOW_NEAR and (nlines >= NEAR_LINES or (desc_len or 0) >= NEAR_DESC or len(raw) >= NEAR_BYTES):
             near.append((rel, nlines, desc_len))
 
         hd = heading_defects(lines)
@@ -136,7 +141,7 @@ def main():
         for rel, why in bad:
             print(f"[FAIL] {rel}\n         " + " / ".join(why))
     else:
-        print(f"[OK  ] 行数 ≤500 · description ≤{DESC_LIMIT} · FFFD=0 · CRLF=0 · frontmatter 可解析 —— 0 违规")
+        print(f"[OK  ] 行数 ≤500 · 字节 ≤{BYTE_LIMIT} · description ≤{DESC_LIMIT} · FFFD=0 · CRLF=0 · frontmatter 可解析 —— 0 违规")
 
     print("\n--- ② 标题完整性 ---")
     if headbad:

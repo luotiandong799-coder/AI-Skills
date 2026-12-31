@@ -20,7 +20,7 @@ modules: OI,EI
 - **★输入模式是三个真实选项**（`Define using fields below` / `Define using JSON example` / `Accept all data`）：字段型把"调用方必须提供什么"写成可校验的输入项；JSON 示例用样例对象声明类型；全收型不声明任何必填项，**子流程必须自己处理缺失与不一致**。→ 判据：**被多个父流程调用的子流程用字段型；一次性复用用 JSON 示例；全收型只给"数据形状确实不定"的场景，并显式写缺失处理**。
 - **★子工作流自身有错，父流程调不动**（`Sub-workflow mustn't contain errors ... the parent workflow can't trigger it`）。→ 判据：**先让子流程单独跑通再挂父流程**，否则父流程的失败会指向错误的位置。
 - **★构建期用真实数据靠 pin**：把父流程设为 `Save successful production executions = Save`，跑一次父流程，再从历史执行加载数据、钉在子流程触发节点上（`pin example data in the trigger node`）。→ 判据：**没有真实输入就不要在子流程里"猜字段"**；先取一次真数据再调结构。
-- **增量说明**：调用白名单（`This workflow can be called by`）已由 `meta/knowledge-governance` r1262C-2 覆盖；"子流执行不占套餐额度"已由 `ei-reliability` r1288A-3 覆盖。本条只补**输入契约三模式**、**有错不可调用**、**pin data 构建路径**，重叠约 40%，独有增量 >60%。
+- **增量说明**：调用白名单（`This workflow can be called by`）已由 `meta/skill-hardline-and-curator` r1262C-2 覆盖；"子流执行不占套餐额度"已由 `ei-reliability` r1288A-3 覆盖。本条只补**输入契约三模式**、**有错不可调用**、**pin data 构建路径**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（子流程拆分）／可复用 Skill（契约模板）。触发词：Execute Sub-workflow、Input data mode、Accept all data、pin data。
 ## r1354A-3 · 错误通知按"错误 × 流程 × 24 小时"去重，且测试态一律不通知
 - **★两类错误都要进同一套通知**：Pipedream 把错误分成**工作流错误**（超时、内存溢出）与**步骤错误**（代码/动作抛错、输入数据错误），两者都触发通知、都能被自定义处理器接住、都能从 REST API 取（`Two types of errors are raised`）。

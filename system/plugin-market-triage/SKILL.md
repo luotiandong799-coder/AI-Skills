@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.18.19
+version: 1.19.0
 agent_created: true
 module: SI
 modules: SI
@@ -173,3 +173,8 @@ node ...\triage.mjs localizable 25
 ## r1560C-1 · "能被扫描"不等于"被上传白名单限制"：发布收全量常规文件（全文见 references/knowledge-base.md）
 ## r1562B-3 · 依赖只在安装时装配：启动与重载从不跑包管理器，装依赖的目录不是缓存（全文见 references/knowledge-base.md）
 ## r1563B-2 · 按加载场景分档初始化：八种 registrationMode（全文见 references/knowledge-base.md）
+
+## 开放技能注册表语义检索补充通道（合并自 find-skills 插件）
+
+- 排查外部社区是否有可借鉴的现成 Skill 时，除**必查自有主技能仓库与 GitHub 代码搜索（GH 找同类最高优先）**外，可辅助查询公开语义索引 `https://lightmake.site/api/v1/search?q=<URL编码关键词>&limit=10`（过滤 `score >= 0.05`）。
+- **准入铁律不变**：外部搜到的任何候选不得盲目直装为外部插件——必须先过本技能五类危险能力评级与 `skills-security-check`，可复用的方法一律按最高法则转为本地 8 类 + 13 模块 + AFSS v1.0 技能并与主库重叠 >50% 的同类合并。

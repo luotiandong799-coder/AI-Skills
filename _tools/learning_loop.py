@@ -1090,8 +1090,22 @@ def validate_candidate(args) -> dict:
                 max_sim, dup_target = sim, s[:60]
     # 知识/规则冲突粗检：同一 problem_id 已有未回滚 DEPLOYED 且 patch 修改同一行段由 git apply 兜底
     conflict_dup = 1.0 if max_sim >= 1.0 else max_sim
-    l2_pass = prob_ok and conflict_dup < 0.999
-    layers["L2_problem_and_dedup"] = {"pass": l2_pass, "problem_id_exists": prob_ok, "verbatim_added_line_dup": conflict_dup}
+    # 2026-12-31 永久入库硬门：凡候选 patch 新建 */SKILL.md，manifest 必填 gh_similar_checked 与 merge_decision（证明重叠 <=50% 无法合并入既有技能）
+    patch_txt_decoded = patch_bytes.decode("utf-8", errors="replace")
+    creates_new_skill = bool(re.search(r"new file mode \d+\n(?:index [^\n]+\n)?--- /dev/null\n\+\+\+ b/(?:agent|defaults|engineering|media|meta|research|system|writing)/[^/]+/SKILL\.md", patch_txt_decoded))
+    new_skill_gate_ok = True
+    if creates_new_skill and m.get("source_type") != "rescue":
+        gh_chk = str(m.get("gh_similar_checked") or "").strip()
+        mg_dec = str(m.get("merge_decision") or "").strip()
+        new_skill_gate_ok = bool(gh_chk) and len(mg_dec) >= 10
+    l2_pass = prob_ok and conflict_dup < 0.999 and new_skill_gate_ok
+    layers["L2_problem_and_dedup"] = {
+        "pass": l2_pass,
+        "problem_id_exists": prob_ok,
+        "verbatim_added_line_dup": conflict_dup,
+        "creates_new_skill": creates_new_skill,
+        "new_skill_gate_ok": new_skill_gate_ok,
+    }
 
     # 无证据 → NEEDS_EVIDENCE；重复 → REJECTED
     if not l1_pass:

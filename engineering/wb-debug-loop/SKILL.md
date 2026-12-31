@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: 按「复现→最小化→假设→观测→修复→回归」纪律定位 bug、报错、性能回归、内存泄漏与静默失败根因。适用：崩溃/白屏/500/超时/卡顿/stack trace 排障。不适用：写码前需求规约（转 wb-spec-driven）或批量任务零省略执行（转 wb-execute-discipline）。
-version: 1.471.16
+version: 1.472.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -104,3 +104,9 @@ modules: RI,TI
 ## r1614B-2 · 失败分类只信 `failure_kind` 与（全文见 references/knowledge-base.md）
 ## r1615B-3 · 设置改了不生效先读 revision/source/pending_res（全文见 references/knowledge-base.md）
 ## r1618A-3 · 终端消失 ≠ 会话失败：按 `terminal_instance_id（全文见 references/knowledge-base.md）
+
+## 跨周期时间闸、写测串行与门禁脚本内存 Mock 铁律（沉淀自共享总线实证踩坑）
+
+1. **跨周期日期必写四位显式年份**：配额重置、定时闸门或跨月/跨年时间窗口比较必须带完整四位年份与显式 UTC/时区（防年底把次年 `01-06` 误算成当年 `01-06` 导致时间闸提前放行）。
+2. **有依赖的「补丁写入」与「测试执行」严禁同轮并行**：修改代码/配置的写工具与验证该改动的运行命令若在同一回合高度并行发出，测试可能读到半写或旧版本文件造成假阴性/假阳性，必须先写盘落定再跑测试。
+3. **测试时间闸或拒绝分支必须内存 Mock + `--execute` 双锁**：验证熔断、配额拦截或破坏性命令守卫时，必须在单测进程内内存 mock `subprocess.run` 与网络请求（如 `urlopen`），且生产入口强制要求显式 `--execute` 才真发请求，严禁裸跑真实生产脚本来测拒绝逻辑。

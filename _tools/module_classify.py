@@ -226,7 +226,20 @@ def main():
     if "--fix" in args:
         os.makedirs(MM, exist_ok=True)
         write(TABLE, table)
-        print("[OK  ] 已重生成 module-memory/00_技能分类总表.md（%d 技能 / 主标签 %d）" % (len(rows), sum(counts.values())))
+        if os.path.isfile(INDEX):
+            idx_txt = read(INDEX).replace("\r\n", "\n")
+            new_idx_lines = []
+            for ln in idx_txt.splitlines():
+                m_row = re.match(r"^(\|\s*([A-Z]{2,3})\s*\|\s*[^|]+\|\s*)\d+(\s*\|.*)$", ln)
+                if m_row and m_row.group(2) in counts:
+                    ln = "%s%d%s" % (m_row.group(1), counts[m_row.group(2)], m_row.group(3))
+                new_idx_lines.append(ln)
+            idx_out = "\n".join(new_idx_lines)
+            idx_out = re.sub(r"全库 \d+ 个 SKILL\.md", "全库 %d 个 SKILL.md" % len(rows), idx_out)
+            idx_out = re.sub(r"\(\d+/\d+，各模块主技能数", "(%d/%d，各模块主技能数" % (sum(counts.values()), len(rows)), idx_out)
+            idx_out = re.sub(r"（\d+/\d+，各模块主技能数", "（%d/%d，各模块主技能数" % (sum(counts.values()), len(rows)), idx_out)
+            write(INDEX, idx_out + ("\n" if not idx_out.endswith("\n") else ""))
+        print("[OK  ] 已重生成 module-memory/00_技能分类总表.md 并同步 00_总索引.md（%d 技能 / 主标签 %d）" % (len(rows), sum(counts.values())))
         return 0
 
     bad = []

@@ -354,7 +354,7 @@ def check_ll_closed_loop():
 def check_method_skillify():
     """最高法则「可复用方法必走技能化链」全体送达校验（2026-12-30 用户定）。"""
     lines, ok = [], True
-    tokens = ['最高法则：可复用方法必走技能化链', '同类组合成新 skill']
+    tokens = ['最高法则：可复用方法必走技能化链', '同类组合成新 skill', '50%']
     targets = [
         (SRC, 'AGENTS 真身'),
         (str(Path.home() / '.workbuddy' / 'AGENTS.md'), 'WB AGENTS'),
@@ -383,6 +383,69 @@ def check_method_skillify():
         else:
             lines.append("[OK] %s 含最高法则" % label)
     return lines, ok
+
+
+def sync_agy_skills(check_only=False):
+    """反重力 ~/.gemini/config/skills Junction 实时对账与自愈（只用 os.rmdir 删死链，严禁 rmtree）。"""
+    agy_dir = Path.home() / '.gemini' / 'config' / 'skills'
+    if not agy_dir.parent.is_dir():
+        return ['[SKIP] 反重力配置目录不存在'], True
+    agy_dir.mkdir(parents=True, exist_ok=True)
+    expected = {}
+    for c in CATS:
+        cdir = Path(SKILL_ROOT) / c
+        if cdir.is_dir():
+            for d in sorted(cdir.iterdir()):
+                if (d / 'SKILL.md').is_file():
+                    expected[d.name] = d.resolve()
+    ag_guild_skill = Path(GUILD) / 'skills' / 'agent-guild'
+    if (ag_guild_skill / 'SKILL.md').is_file() and 'agent-guild' not in expected:
+        expected['agent-guild'] = ag_guild_skill.resolve()
+
+    broken_or_extra = []
+    present_ok = set()
+    for item in sorted(agy_dir.iterdir()):
+        has_md = (item / 'SKILL.md').is_file()
+        if not has_md or item.name not in expected:
+            broken_or_extra.append(item)
+        else:
+            present_ok.add(item.name)
+    missing = sorted(set(expected.keys()) - present_ok)
+
+    if check_only:
+        if broken_or_extra or missing:
+            return [
+                '[FAIL] 反重力 skills Junction 漂移: 死链/多余=%s, 漏挂=%s'
+                % ([p.name for p in broken_or_extra], missing)
+            ], False
+        return ['[OK] 反重力 skills Junction 全量对齐: %d 个（0 死链 / 0 漏挂）' % len(present_ok)], True
+
+    lines = []
+    ok = True
+    for p in broken_or_extra:
+        try:
+            os.rmdir(str(p))
+            lines.append('[FIX] 已移除失效/多余 Junction: %s' % p.name)
+        except OSError as exc:
+            lines.append('[ERR] 移除 Junction 失败 %s: %s' % (p.name, exc))
+            ok = False
+    for name in missing:
+        target = str(expected[name])
+        link = str(agy_dir / name)
+        try:
+            if os.name == 'nt':
+                import _winapi
+                _winapi.CreateJunction(target, link)
+            else:
+                os.symlink(target, link, target_is_directory=True)
+            lines.append('[FIX] 已补挂 Junction: %s -> %s' % (name, target))
+        except OSError as exc:
+            lines.append('[ERR] 创建 Junction 失败 %s: %s' % (name, exc))
+            ok = False
+    if ok:
+        lines.append('[OK] 反重力 skills Junction 已同步对齐: %d 个' % len(expected))
+    return lines, ok
+
 
 def main():
     check_only = '--check' in sys.argv
@@ -421,8 +484,10 @@ def main():
             if os.path.isfile(os.path.join(DSH_USER_ROOT, name, 'SKILL.md')):
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
+    sub_agy, ok12 = sync_agy_skills(check_only)
+    lines += ['', '--- 反重力 skills Junction 对账 ---'] + sub_agy
 
-    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9 and ok10 and ok11
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6 and ok7 and ok8 and ok9 and ok10 and ok11 and ok12
     if dup or shadow:
         ok = False
     lines.append('')

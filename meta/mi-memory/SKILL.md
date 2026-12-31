@@ -1,13 +1,13 @@
 ---
 name: mi-memory
-description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 knowledge-governance）。
+description: 治理长期记忆（MEMORY.md 与模块记忆）的分层、容量、检索权衡、隐私不入、按来源级联删除与评测。适用：写入/整理/检索/清理长期记忆，处理记错了或记忆膨胀。不适用：跨代理日常收发交接（转 agent-guild）或技能去重（转 skill-hardline-and-curator）。
 version: 1.16.1
 module: MI
 modules: MI,AI
 ---
 # MI · 长期记忆治理（Memory Intelligence）
 
-> 本技能是 13 模块中 **MI（记忆智能）** 的载体。完整经验日志（逐条带来源）在 D 盘实体：`ph_98hidu5dgb0w\ph_y9xfhj7u2o45\module-memory\MI\MEMORY.md`（C 盘同名仅 junction 镜像）。关联子技能：`meta/knowledge-governance`、`meta/personal-ai-os`。
+> 本技能是 13 模块中 **MI（记忆智能）** 的载体。完整经验日志（逐条带来源）在 D 盘实体：`ph_98hidu5dgb0w\ph_y9xfhj7u2o45\module-memory\MI\MEMORY.md`（C 盘同名仅 junction 镜像）。关联子技能：`meta/skill-hardline-and-curator`、`meta/personal-ai-os`。
 
 ## 一、分层与边界
 - 用户级 MEMORY.md = 纯指针索引 + 最高优先铁律；模块经验存 `module-memory/<模块>/MEMORY.md`，**不**挤进 MEMORY。
@@ -20,12 +20,9 @@ modules: MI,AI
 - 全局自定义指令无写入存储：勿改 leveldb。
 - 声称架构组件"必要"须给逐项消融证据，不能只列三件套清单；可行性结论须连成本量级一起报。
 
-## 三、触发与协作
+## 三、触发与协作（全文见 references/knowledge-base.md）
 
-- 何时加载：要固化一条长期规则 / 纪律前；跨会话需要回忆既往决策或经验前；用户说"记住…"时；判断某信息该进哪一层记忆时。
-- 与 AI（自适应）：记忆是策略优化的输入；与 KI（知识）：知识组织与记忆治理交接在"什么该沉淀为可检索知识"。
-
-## 四、分层治理模型与判据宪法（自 knowledge-governance 并入）
+## 四、分层治理模型与判据宪法（自 skill-hardline-and-curator 并入）
 > 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
 统一治理覆盖六类内容，每层"装什么、上限、怎么治"各不相同：
 
@@ -39,7 +36,7 @@ modules: MI,AI
 | — 杂项 | 配置/凭据/游离文件 | — | 不压/归并 | 人工 |
 
 **单向流动铁律**：操作程序（命令/路径/配置/工具用法/踩坑修复步骤）→ 技能层；事实重复品 → 外部记忆删副本；固化行为/人格 → 身份层上移。**画像层（用户核心偏好）永不外置技能**。
-## 五、五类处置动作与逐条判定模板（自 knowledge-governance 并入）
+## 五、五类处置动作与逐条判定模板（自 skill-hardline-and-curator 并入）
 > 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
 治理引擎逐条判定 + 人工裁决共用同一套判据：
 
@@ -72,44 +69,20 @@ modules: MI,AI
 4. 拿不准倾向 KEEP（宁保守不错杀）
 只输出 JSON 数组：{"id","action","reason","merged_with","output_text"}。无任何额外内容。
 ```
-## 六、定时触发机制：定时调度 + 差异驱动（自 knowledge-governance 并入）
-> 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
-部署为**定时任务**（每日固定时刻 cron/调度器），到点自动运行，不依赖对话触发：
+## 六、定时触发机制：定时调度 + 差异驱动（自 knowledge-governance 并入）（全文见 references/knowledge-base.md）
 
-| 场景 | 动作 |
-|:--|:--|
-| 首日（无昨日快照） | 建基线；已 ≥85% 黄线 → 存量治理一次（消化存量） |
-| 当日净增 ≥ 阈值（如 300 字符） | LLM 整文件治理 |
-| 占用 ≥ 90% 红线 | 无论差异强制治理（慢速积累兜底） |
-| 差异小且未触红线 | **静默**（不打扰），快照更新，下次再看 |
+## 七、用户与环境背景（写入记忆前先核对）（全文见 references/knowledge-base.md）
 
-治理顺序按占用率降序：⛔ 99%+ 熔断优先 → ≥90% 红线档 → 85-90% 黄线档。
-## 七、用户与环境背景（写入记忆前先核对）
-
-- 用户：供应链本科（西安欧亚）；Agent 名称 yt；真实 AI 应用仅 WorkBuddy + 豆包；不装全局技能。
-- 学习轮不碰已删 4 类：重构 / 拆单 / 多媒体取证 / 扩展构建。
-- 全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现缺失就补 workspace 级。
-- 技能入库偏好：拒"太专业 / 过小众"，以实用常用能落地为准。
-
-## 八、共享记忆页必须单写者（r1196A）
-
-- **共享页多写者会静默丢事实**：同一份共享记忆/进度页被多个 run 同时改写时，后写覆盖先写且不报错。实证：多个 Agent 同写一个共享页面，57 条合同事实只留下 41 条（72%）；改成每份合同一页、每页只有一个写者后，57 条全部保留。→ 判据：记忆与进度按“一个任务一个文件、一个写者”切分；共享页只做索引，不承载可丢的事实。需要合并时走显式 merge，不靠并发写同一页。
-- **提升层**：工作流（记忆写入拓扑）/ 可复用 Skill（记忆分页与单写者规则）。触发词：共享页丢事实、57 条只剩 41 条、每任务一页、单写者、后写覆盖。
+## 八、共享记忆页必须单写者（r1196A）（全文见 references/knowledge-base.md）
 
 ## 九、memory store 的硬边界与不可变版本（r1196B）
 
 - **硬上限**：单条记忆最大 100 KB（约 2.5 万 token），每个 store 最多 1 万条，每个 session 最多挂 8 个 store；文档建议多个小而聚焦的文件。每次修改生成不可变版本，可审计、可按时间点恢复；只能在创建 session 时挂载，运行中不能增减；默认可读写，也可设为只读并由文件系统强制。
 - **判据**：单条记忆当“一页”而不是“一库”；超 100KB 先拆主题页。可恢复版本是审计资产，不能拿“覆盖省空间”换掉。不可信输入下可写 store 会被提示注入写毒，参考资料/共享知识应挂只读。
 - **提升层**：工具（存储约束）/ 工作流（记忆分页与审计）。触发词：100KB、1 万条、8 个 store、不可变版本、按时间点恢复、只读挂载。
-## 十、写入五问：防新增膨胀（自 knowledge-governance 并入）
-> 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
-写新记忆前自问：
-1. 与已有条目同主题？→ 合并更新，不新增
-2. 新说法覆盖旧说法？→ 替换旧的，不并存
-3. 操作细节/步骤/命令？→ 进技能，不进记忆
-4. 临时状态/进行中？→ 不写记忆（用会话/任务清单）
-5. 核心偏好/身份定义？→ 画像层；环境事实 → 记忆层
-## 十一、外置次序铁律：TO-SKILL 执行前置（自 knowledge-governance 并入）
+## 十、写入五问：防新增膨胀（自 knowledge-governance 并入）（全文见 references/knowledge-base.md）
+
+## 十一、外置次序铁律：TO-SKILL 执行前置（自 skill-hardline-and-curator 并入）
 > 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
 从记忆裁剪细节外置到技能前，必须先核对目标技能内容：
 
@@ -137,9 +110,9 @@ modules: MI,AI
 ## r1244C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464C-2 正文预算下沉）
 
 ## r1245C-1 · （全文已下沉至 references/knowledge-base.md 同名小节，r1474 预算下沉）
-## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度））
+## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（全文见 references/knowledge-base.md）
 - 已下沉至 `references/knowledge-base.md`（原文见同名小节 `r1263A-2`）。
-## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`））（全文已下沉 `references/knowledge-base.md` 同名小节，r1497A 正文预算下沉）
+## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（全文见 references/knowledge-base.md）
 ## r1265C-1 · 记忆索引只放"标签 + 一条可解析别名"：指令样标题降级成记录 ID（全文见 references/knowledge-base.md）
 ## r1266A-2 · 邮件摄入两段式：先按发件形态预筛，再交决策模型分诊；身份用别名（全文见 references/knowledge-base.md）
 ## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回（全文见 references/knowledge-base.md）
@@ -223,8 +196,8 @@ modules: MI,AI
 ## r1497B-3 · （全文已下沉 references/knowledge-base.md 同名小节）
 ## r1502A-5（正文已下沉 `references/r1538C_down_r1502A_5_r1503B_3.md`，零丢失）
 ## r1503B-3（正文已下沉 `references/r1538C_down_r1502A_5_r1503B_3.md`，零丢失）
-## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（来源：docs.openclaw.ai `/concepts/memory-architecture`（15,631 字符，2026-12-21 r1504C 实拉）；逐串命中 `Writers store both signals as trailing comments on the same MEMORY.md or USER.md entry line` / `<!-- trigger: gateway setup, network safety --> <!-- importance: 9 -->` / `When either annotation is absent, the index keeps its column NULL, so older entries remain neutral and never become trigger candidates until a writer adds metadata` / `A trigger word matches a whole word of the message; a word containing CJK (Han, Hiragana, Katakana, or Hangul) matches anywhere in the message` / `One-character words are ignored` / `score at or above 0.65` / `at most three per turn`）（**正文已下沉** `r1535C_down_r1504C_3.md`，零丢失）
-## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（来源：docs.openclaw.ai `/start/why-openclaw/provenance`（4,779 字符，2026-12-21 r1505A 实拉）；逐串命中 `Each indexed chunk carries an origin class (owner, agent, untrusted, system) stored outside the prose` / `Recalled text therefore cannot promote its own trust level, and classification never defaults to owner` / `Taint follows content within a turn, too. After a network-sourced tool result, every later assistant message in that turn is marked tainted and classifies untrusted for memory, whoever was speaking` / `groups and channels are neither source nor destination`）（**正文已下沉** `r1535C_down_r1505A_3.md`，零丢失）
+## r1504C-3 · 记忆条目把"何时相关"与"多重要"挂成行尾注释：缺注解保持中立，中文按任意位置命中且单字忽略（全文见 references/knowledge-base.md）
+## r1505A-3 · 记忆块带"来源类"且存储于正文之外：召回文本不能自抬信任等级，同一轮内被网络结果污染后全部降级（全文见 references/knowledge-base.md）
 ## r1511A-3 · 见 `references/r1511A-3_全文.md` 与 KB 同名小节（r1511A 落地·正文预算下沉）
 
 ## r1535C · 加工分离程序 PDP（全文见 `references/r1535C_加工分离程序PDP.md`，零丢失）

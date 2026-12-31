@@ -106,30 +106,41 @@ def build_rows(actual):
 
 
 def apply_fix(main_txt, pre_txt, actual):
-    """按磁盘真相重写 §3 内联版本号 + 重建 §4 / 附录C 两张行表。"""
+    """按磁盘真相完整重建 §3 各分类计数与内联清单 + 重建 §4 / 附录C 两张行表与总计数标题。"""
     changed = []
 
     def patch_inline(block):
-        for k, (ver, _sf) in actual.items():
+        by_cat = {c: [] for c in CATS}
+        for k in sorted(actual):
             cat, name = k[:-len("/SKILL.md")].split("/", 1)
-            block = re.sub(
-                r"`%s/%s`\s+[^\s·|]+" % (re.escape(cat), re.escape(name)),
-                "`%s/%s` %s" % (cat, name, ver), block)
-        return block
+            if cat in by_cat:
+                by_cat[cat].append("`%s/%s` %s" % (cat, name, actual[k][0]))
+        out_lines = []
+        for ln in block.splitlines():
+            m_row = re.match(r"^(\|\s*`([a-z]+)/`\s*\|\s*)\d+(\s*\|\s*[^|]+\|\s*)(.*?)(\s*\|\s*)$", ln)
+            if m_row and m_row.group(2) in by_cat:
+                c = m_row.group(2)
+                items_str = " · ".join(by_cat[c])
+                ln = "%s%d%s%s%s" % (m_row.group(1), len(by_cat[c]), m_row.group(3), items_str, m_row.group(5))
+            out_lines.append(ln)
+        return "\n".join(out_lines)
 
+    total_n = len(actual)
     new_main, n1 = re.subn(
         r"(## 3\.[^\n]*\n)(.*?)(\n### )",
         lambda m: m.group(1) + patch_inline(m.group(2)) + m.group(3),
         main_txt, flags=re.S)
+    new_main = re.sub(r"(4\. 当前技能清单（)\d+( 条)", r"\g<1>%d\2" % total_n, new_main)
     rows = build_rows(actual)
     new_main, n2 = re.subn(
         r"(## 4\.[^\n]*\n)(.*?)(\n（`—`)",
         lambda m: m.group(1) + rows + m.group(3),
         new_main, flags=re.S)
+    pre_patched = re.sub(r"(## 附 C[^\n]*?共 )\d+( 条)", r"\g<1>%d\2" % total_n, pre_txt)
     new_pre, n3 = re.subn(
         r"(## 附 C[^\n]*\n)(.*?)(\n（`—`)",
         lambda m: m.group(1) + rows + m.group(3),
-        pre_txt, flags=re.S)
+        pre_patched, flags=re.S)
 
     if new_main != main_txt:
         write(MAIN, new_main)

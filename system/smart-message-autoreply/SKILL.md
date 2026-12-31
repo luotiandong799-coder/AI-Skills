@@ -17,9 +17,9 @@ modules: OI,PI
 | 需求 | 由谁承担 |
 |---|---|
 | 读消息 / 发消息 / 未读红点识别 / 会话列表滚动 / `wechat_send.py` / 焦点与键盘注入 | **`system/computer-use-windows`** + **`system/wechat-send`**（唯一驱动层） |
-| Windows 操作方式择优（键盘 / 命令行 / 控件级 / 视觉）、操作经验进化 | **`windows-ops-experience`** |
+| Windows 操作方式择优（键盘 / 命令行 / 控件级 / 视觉）、操作经验进化 | **`computer-use-windows`** |
 | 权限分级 L0/L1/L2、停止条件、失败恢复、任务后清理、资源边界 | **`personal-ai-os`** |
-| 通用记忆治理（去重 / 分层 / 防膨胀 / 过期） | **`meta/knowledge-governance`**、跨 Agent 交接走 `agent-guild` |
+| 通用记忆治理（去重 / 分层 / 防膨胀 / 过期） | **`meta/skill-hardline-and-curator`**、跨 Agent 交接走 `agent-guild` |
 | 交付物独立验证 | **`wb-artifact-verification`** |
 | **本技能独占** | 消息识别与分类、是否回复判断、联系人×场景风格经验、连续对话上下文、经验库与可信度分级、经验检索、自学习/错误学习/效果学习/复盘、九步发送前检查、防重复与防回环 |
 

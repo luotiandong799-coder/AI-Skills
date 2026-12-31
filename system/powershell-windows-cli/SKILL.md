@@ -1,7 +1,7 @@
 ---
 name: powershell-windows-cli
 display_name: Windows命令行执行
-version: 1.3.0
+version: 1.3.1
 agent_created: true
 description: 用 PowerShell/CMD/Windows Terminal 高效完成文件、进程、服务、网络诊断与注册表只读查询，破坏动作守 L2 与回收站。适用：批量/可重复的 Windows 系统命令操作。不适用：需点击/截图操作的 GUI 应用（转 computer-use-windows）。
 module: OI
@@ -72,3 +72,8 @@ modules: OI
 - **与既有条分工**：既有条讲 PowerShell 参数与编码；本条讲**入口解析被策略拦截时的最小改法**，重叠约 15%。
 - **提升层**：工具（Windows 命令入口选择）。
 - 触发词：无法加载脚本、执行策略、Restricted、openclaw.ps1、openclaw.cmd、npm 全局 shim。
+
+## Windows `.cmd` 包装器多行与 `%` 吞参防呆（合并自 CLI 插件实战）
+
+- Windows 下调用 `.cmd` 垫片工具（如各类 CLI 启动器）时，`cmd.exe` 会截断多行内联参数、吞掉或展开 `%...%`（如 `50%` 会吞掉后续 `--file` 标志），并在 `"`、`&`、`|`、`<`、`>` 处意外切碎参数。
+- **标准解法**：凡正文含多行、Markdown/HTML 或 `%` 字符，一律用文件写入工具先存为 **UTF-8 临时文件**（禁在 PowerShell 5.1 用 `>` / `Out-File` 默认写成 UTF-16 导致乱码），改走 `--body-file` / `--config` 传路径，用完清理；必须内联传给 `.cmd` 的短标题若含 `%` 须双写为 `%%`。
