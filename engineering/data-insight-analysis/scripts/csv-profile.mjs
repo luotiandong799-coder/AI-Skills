@@ -19,25 +19,51 @@
 import { readFileSync } from "node:fs";
 
 // ── 参数解析 ────────────────────────────────────────────────────────────────
-const args = process.argv.slice(2);
-const file = args.find((a) => !a.startsWith("--"));
-const getArg = (name, def) => {
-  const i = args.indexOf(name);
-  return i >= 0 && args[i + 1] ? args[i + 1] : def;
-};
-const limit = Number(getArg("--limit", "0")) || 0;
-const encoding = getArg("--encoding", "utf8");
-const asJson = args.includes("--json");
-const forcedSep = getArg("--sep", null);
-
-if (!file) {
-  console.error("用法: node csv-profile.mjs <file> [--sep <分隔符>] [--encoding utf8|utf16le|latin1] [--limit N] [--json]");
+// 顺序扫描：带值选项必须消费下一个 token，只有真正的位置参数才是输入文件。
+// 这样 `--sep ";" data.csv`（选项前置）不会把 ";" 误当文件名。
+const USAGE = "用法: node csv-profile.mjs <file> [--sep <分隔符>] [--encoding utf8|utf16le|latin1] [--limit N] [--json]";
+const VALUE_FLAGS = new Set(["--sep", "--encoding", "--limit"]);
+const opts = { sep: null, encoding: "utf8", limit: "0", json: false };
+const positionals = [];
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === "--json") {
+    opts.json = true;
+  } else if (VALUE_FLAGS.has(a)) {
+    if (i + 1 >= argv.length) {
+      console.error(`参数 ${a} 缺少取值。${USAGE}`);
+      process.exit(2);
+    }
+    opts[a.slice(2)] = argv[++i];
+  } else if (a.startsWith("--")) {
+    console.error(`未知参数: ${a}。${USAGE}`);
+    process.exit(2);
+  } else {
+    positionals.push(a);
+  }
+}
+if (positionals.length !== 1) {
+  console.error(positionals.length === 0 ? USAGE : `只接受一个输入文件，收到 ${positionals.length} 个位置参数。${USAGE}`);
   process.exit(2);
 }
+const file = positionals[0];
+const encoding = opts.encoding;
+const asJson = opts.json;
+const forcedSep = opts.sep;
 
 const VALID_ENCODINGS = new Set(["utf8", "utf16le", "latin1"]);
 if (!VALID_ENCODINGS.has(encoding)) {
   console.error(`无效的 --encoding 值: ${encoding}（可选 utf8|utf16le|latin1）`);
+  process.exit(2);
+}
+if (!/^\d+$/.test(opts.limit)) {
+  console.error(`无效的 --limit 值: ${opts.limit}（应为非负整数，0 表示全部）`);
+  process.exit(2);
+}
+const limit = Number(opts.limit);
+if (forcedSep !== null && [...forcedSep].length !== 1) {
+  console.error(`无效的 --sep 值: ${JSON.stringify(forcedSep)}（应为单个字符，制表符请传真实 TAB）`);
   process.exit(2);
 }
 

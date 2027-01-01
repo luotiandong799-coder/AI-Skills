@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.6
+version: 1.2.7
 module: KI
 modules: KI,VI
 agent_created: true
@@ -238,3 +238,14 @@ tags:
 - Step B2：未汇总项或无报价项被写成 0（与核实 0 混在同一列）→ `three_state_missing`（违例：三态必须可区分，禁止统一填 0）。
 - Step B3（合规放行）：未汇总标『未汇总』、无报价标『无价格』、仅现场核实确为 0 元的记录才写 0 → `verified_zero_ok`。
 ## r1575B-3 · 局部不可读不许让整体消失：坏项并列报告，可验证项照常给出（全文见 references/knowledge-base.md）
+
+## 2027-01-01 回归硬规则：csv-profile.mjs 参数按声明顺序解析，选项值不得被当成文件名
+
+- **根因**：旧版用 `args.find(a => !a.startsWith("--"))` 取文件名，只对「文件在前」的调用成立；一旦把 `--sep`/`--encoding`/`--limit` 放在文件前，选项值（如 `;`、`utf8`）会被当成文件名，报 `读取失败: ENOENT` 退出码 1；未知参数、缺值、非法取值则被静默忽略或退化为 0。
+- **硬规则**：参数解析必须顺序扫描——`--sep`/`--encoding`/`--limit` 消费紧随其后的一个 token，`--json` 是无值开关，剩余 token 才是位置参数；有且仅有 1 个位置参数作为输入文件，两种摆法（`file --sep ;` 与 `--sep ; file`）等价。
+- **前置校验（全部在 readFileSync 之前，退出码 2）**：未知 `--xxx`、带值选项缺值、`--limit` 非非负整数（`0` = 全部）、`--sep` 非单字符（制表符传真实 TAB）、位置参数为 0 或 >1；`--encoding` 仍仅接受 `utf8|utf16le|latin1`。文件读取失败、UTF-16BE BOM 仍退出码 1；不改变 `--json` 输出字段与统计口径。
+- **回归验证**（仓库根目录执行，9 例离线 CLI 契约测试；旧版脚本 5 方法失败，修复版全过）：
+
+```bash
+python3 engineering/data-insight-analysis/scripts/test_csv_profile.py
+```
