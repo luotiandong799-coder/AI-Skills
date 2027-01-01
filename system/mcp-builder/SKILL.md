@@ -2,7 +2,7 @@
 name: mcp-builder
 description: 用 Python（FastMCP）或 Node/TS（MCP SDK）设计与构建高质量 MCP Server，含工具粒度、错误处理与渐进发现。适用：新建、重构、测试自建 MCP 服务。不适用：仅直连现成百炼托管 MCP（转 bailian-mcp）或本地工具管线治理（转 wb-tool-governance）。
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.93.0
+version: 1.93.1
 module: OI
 modules: OI
 ---
@@ -313,4 +313,13 @@ Load these resources as needed during development:
 ## r1618B-2 · managed-mcp.json 锁死工具面时：清单外服务器全忽略（全文见 references/knowledge-base.md）
 
 ## 2026-12-30 · 本机 MCP 中枢（云端 AI 接本机手眼）：权限只能逐级收紧、改码验证失败即回滚、反向派单走文件回执（全文见 references/knowledge-base.md）
+
+## 2027-01-02 回归 · 评测循环必须消费同一轮返回的全部 tool_use 块（并行工具调用）
+
+- **硬规则**：`scripts/evaluation.py` 的 `agent_loop` 在 `response.stop_reason == "tool_use"` 时，禁止用 `next(...)` 只取第一个 `tool_use` 块；必须遍历本轮 `response.content` 中全部 `block.type == "tool_use"`，逐个调用 `connection.call_tool`、逐个计入 `tool_metrics`，并把全部 `tool_result` 按原顺序放进**同一条**紧跟其后的 `role: "user"` 消息的 `content` 数组。Anthropic 要求 assistant 轮里每个 `tool_use.id` 在下一条 user 消息中都有对应 `tool_result`，少一个下一次 `messages.create` 直接 400；把结果拆成多条 user 消息同样不合法。若 `stop_reason == "tool_use"` 但没有任何 `tool_use` 块，直接退出循环返回已有文本，不得抛 `StopIteration`。单个工具执行抛异常时也要为该 `tool_use.id` 回一条错误 `tool_result`，不能中断整轮。
+- **原因**：旧实现 `tool_use = next(block for block in response.content if block.type == "tool_use")` 只执行首个块且只回一条 `tool_result`；模型一拍并行的多个工具调用会丢掉其余调用、指标少计，并在下一次请求触发 API 400 使整个评测中断。
+- **回归**：
+```bash
+python3 system/mcp-builder/scripts/test_evaluation_tool_use.py
+```
 
