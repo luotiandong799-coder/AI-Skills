@@ -1,7 +1,7 @@
 ---
 name: supply-chain-thesis-master
 description: 供应链管理本科毕业论文唯一全流程单文件入口（仓储/库存/综合优化），覆盖选题、大纲、综述、写作、44 卡路由与查重预检（不编造数据与假文献）。适用：供应链论文全阶段任务。不适用：非供应链论文的单篇通用精读（转 paper-close-reading）。
-version: 1.8.0
+version: 1.8.1
 license: MIT
 module: KI
 modules: KI,TI
@@ -117,11 +117,21 @@ modules: KI,TI
 4. 大纲 → §M07 + §T01。
 5. 正文 → §M08 + §W03。
 6. 去重 → §M09 + §W05。
-7. 润色 → §M10 + §R06。
+7. 润色 → §M10 + §R06（docx 审计/零宽工具按 §四之二 遍历正文普通段落与表格单元格）。
 8. 引用 → §M11 + §C03 + §R01 六。
 9. 终审 → §M12 + §W06 + §C05。
 
 主线逻辑固定为：研究背景 → 研究对象 → 真实现状 → 发现问题 → 分析原因 → 提出优化方案 → 评估可行性 → 结论。任何章节写作都要能落回这条链。
+
+### 四之二、docx 工具正文遍历硬规则（2027-01-01 回归）
+
+- `scripts/polish_audit.py` 与 `scripts/zerowidth.py` 必须按文档顺序同时遍历 body 普通段落与表格单元格段落（合并单元格去重）；**禁止只扫 `doc.tables`**——常规论文正文在普通 `w:p` 里，只扫表格会整篇漏检，`polish_audit` 还会在空句长列表上抛 `StatisticsError`。
+- `polish_audit` 的参考文献条目与未被引用统计同样以全文段落为准（不再只扫表格）；空文档或 `--para` 越界时输出 0 段落报告，不得崩溃。
+- 改动后离线回归（5 例，不联网）：
+
+```bash
+python3 scripts/test_thesis_docx_tools.py
+```
 
 ## 五、项目记忆与跨会话
 

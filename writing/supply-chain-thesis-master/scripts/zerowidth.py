@@ -5,7 +5,7 @@
   python zerowidth.py strip 输入.docx 输出.docx
 
 规则：
-  1. 只处理正文中文段落（跳过参考文献列表、封面表格标签、标题行）
+  1. 只处理正文中文段落（普通段落与表格单元格均遍历；跳过参考文献列表、封面表格标签、标题行）
   2. 每 N 个字符插 1 个零宽字符（默认 10，1-15 之间最自然；<4 过密易被规则命中）
   3. strip 可完全还原（把插入的零宽字符全部删掉）
   4. 输出到新文件，不覆盖原件
@@ -18,10 +18,29 @@
 import sys
 import argparse
 import docx
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 ZERO = {'200B': '\u200b', '200C': '\u200c', '200D': '\u200d', 'FEFF': '\ufeff'}
 SKIP_PREFIX = ('参考文献', '六、', '七、')
+
+
+def iter_doc_paragraphs(doc):
+    """按文档顺序遍历正文普通段落与表格单元格段落（合并单元格去重）。"""
+    for child in doc.element.body.iterchildren():
+        if child.tag == W + 'p':
+            yield Paragraph(child, doc)
+        elif child.tag == W + 'tbl':
+            table = Table(child, doc)
+            for row in table.rows:
+                seen = set()
+                for cell in row.cells:
+                    if cell._tc in seen:
+                        continue
+                    seen.add(cell._tc)
+                    for p in cell.paragraphs:
+                        yield p
 
 
 def is_body_paragraph(p):
@@ -41,29 +60,26 @@ def add_zero_width(path_in, path_out, every=10, code='200B'):
     z = ZERO[code]
     d = docx.Document(path_in)
     touched = {'paras': 0, 'chars': 0}
-    for table in d.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    if not is_body_paragraph(p):
-                        continue
-                    new_runs = 0
-                    for run in p.runs:
-                        text = run.text
-                        if len(text) < every:
-                            continue
-                        buf, cnt = [], 0
-                        for ch in text:
-                            buf.append(ch)
-                            if ch.strip():
-                                cnt += 1
-                                if cnt % every == 0:
-                                    buf.append(z)
-                                    touched['chars'] += 1
-                        run.text = ''.join(buf)
-                        new_runs += 1
-                    if new_runs:
-                        touched['paras'] += 1
+    for p in iter_doc_paragraphs(d):
+        if not is_body_paragraph(p):
+            continue
+        new_runs = 0
+        for run in p.runs:
+            text = run.text
+            if len(text) < every:
+                continue
+            buf, cnt = [], 0
+            for ch in text:
+                buf.append(ch)
+                if ch.strip():
+                    cnt += 1
+                    if cnt % every == 0:
+                        buf.append(z)
+                        touched['chars'] += 1
+            run.text = ''.join(buf)
+            new_runs += 1
+        if new_runs:
+            touched['paras'] += 1
     d.save(path_out)
     return touched
 
@@ -71,18 +87,15 @@ def add_zero_width(path_in, path_out, every=10, code='200B'):
 def strip_zero_width(path_in, path_out):
     d = docx.Document(path_in)
     removed = 0
-    for table in d.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    for run in p.runs:
-                        clean = run.text
-                        for z in ZERO.values():
-                            if z in clean:
-                                removed += clean.count(z)
-                                clean = clean.replace(z, '')
-                        if clean != run.text:
-                            run.text = clean
+    for p in iter_doc_paragraphs(d):
+        for run in p.runs:
+            clean = run.text
+            for z in ZERO.values():
+                if z in clean:
+                    removed += clean.count(z)
+                    clean = clean.replace(z, '')
+            if clean != run.text:
+                run.text = clean
     d.save(path_out)
     return removed
 

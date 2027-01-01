@@ -19,6 +19,8 @@ import statistics
 import sys
 
 import docx
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 
@@ -43,15 +45,34 @@ def ptext(p):
     return ''.join(t.text or '' for t in p._element.iter(W + 't')).strip()
 
 
+def all_paragraphs(doc):
+    """按文档顺序收集正文普通段落与表格单元格段落（合并单元格去重）。
+
+    论文正文通常在 body 的普通 w:p 里；开题报告模板常把内容放进单元格。
+    只扫 doc.tables 会把普通论文正文整篇漏掉，故两处都要遍历。
+    """
+    out = []
+    for child in doc.element.body.iterchildren():
+        if child.tag == W + 'p':
+            out.append(Paragraph(child, doc))
+        elif child.tag == W + 'tbl':
+            table = Table(child, doc)
+            for row in table.rows:
+                seen = set()
+                for cell in row.cells:
+                    if cell._tc in seen:
+                        continue
+                    seen.add(cell._tc)
+                    out.extend(cell.paragraphs)
+    return out
+
+
 def body_paragraphs(doc):
     out = []
-    for t in doc.tables:
-        for r in t.rows:
-            for c in r.cells:
-                for p in c.paragraphs:
-                    txt = ptext(p)
-                    if len(txt) >= 20 and not re.match(r'^\[\d+\]\s', txt):
-                        out.append(p)
+    for p in all_paragraphs(doc):
+        txt = ptext(p)
+        if len(txt) >= 20 and not re.match(r'^\[\d+\]\s', txt):
+            out.append(p)
     return out
 
 
@@ -89,7 +110,7 @@ def diagnose(doc, only=None):
         bold += sum(1 for r in p.runs if r.font.bold and r.text.strip())
 
     # 引用一致性
-    full = "\n".join(ptext(p) for t in doc.tables for r in t.rows for c in r.cells for p in c.paragraphs)
+    full = "\n".join(ptext(p) for p in all_paragraphs(doc))
     refs = [x for x in full.split('\n') if re.match(r'^\[\d+\]\s', x.strip())]
     ref_nums = {int(re.match(r'^\[(\d+)\]', x.strip()).group(1)) for x in refs}
     cited = set()
@@ -100,10 +121,12 @@ def diagnose(doc, only=None):
     broken = sorted(n for n in cited if n not in ref_nums)
     uncited = sorted(n for n in ref_nums if n not in cited)
 
-    cv = (statistics.pstdev(lens) / statistics.mean(lens)) if len(lens) > 1 else 0
+    mean_len = statistics.mean(lens) if lens else 0.0
+    sd_len = statistics.pstdev(lens) if lens else 0.0
+    cv = (sd_len / mean_len) if mean_len else 0.0
     report.append(f"# 文本诊断报告\n")
     report.append(f"- 检查段落数：{len(paras)}　总字数（汉字）：{sum(len(ptext(p)) for p in paras)}")
-    report.append(f"- 句长突发度：均值 {statistics.mean(lens):.1f} 字 / 标准差 {statistics.pstdev(lens):.1f} / 变异系数 {cv:.2f}"
+    report.append(f"- 句长突发度：均值 {mean_len:.1f} 字 / 标准差 {sd_len:.1f} / 变异系数 {cv:.2f}"
                   f"（<0.35 偏均匀，属 AI 特征；0.4–0.8 更像人写）")
     report.append(f"- 正文加粗片段：{bold} 处（建议 ≤5 处/全文）\n")
     report.append("## 命中明细\n")
@@ -120,7 +143,7 @@ def diagnose(doc, only=None):
 
 
 def count_refs(doc):
-    return sum(1 for t in doc.tables for r in t.rows for c in r.cells for p in c.paragraphs
+    return sum(1 for p in all_paragraphs(doc)
                if re.match(r'^\[\d+\]\s', ptext(p)))
 
 
