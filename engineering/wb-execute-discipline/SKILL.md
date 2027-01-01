@@ -26,6 +26,7 @@ modules: EI
 ## 二·八、检查工具要支持"连一次、查一项、退出"（全文见 references/knowledge-base.md）
 ## 三、失败 ≥2 次必根因诊断（原则三）（全文见 references/knowledge-base.md）
 ## 与相邻技能的分工（防抢触发）（全文见 references/knowledge-base.md）
+  - 预检闸门：开工大批量/高额评测类任务前，先过 engineering/wb-preflight-gate 双闸（目标数学天花板预检+最小真跑冒烟）；与该技能 §三十四 「批量评测先算运行边界」同序启用。
 ## 反模式（全文见 references/knowledge-base.md）
 ## 知识索引（正文只留纪律原则；学习轮产出全部下沉 references/knowledge-ba）（全文见 references/knowledge-base.md）
 ## 下沉批次 3（组件与版本治理：breaking 更新先快照后更新 + 发布显式动作+敏感审查门 … 动态编排与并发规模：Claude 决定结构（生成编排程序而非硬编码）+ 1000，共 40 节，KB-only）（全文见 references/knowledge-base.md）
