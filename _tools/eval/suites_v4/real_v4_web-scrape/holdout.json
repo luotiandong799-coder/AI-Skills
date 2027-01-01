@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s16h01",
+    "prompt": "【联调快照 K-11】（调度槽位 slot-12，web-scrape）端到端联调捕获到本条输入：生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；补充核查视角：基线红线甲：抓取合规红线与策略升降级选择。按字段类型要求返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h02",
+    "prompt": "【回归抽验 L-12】（签收码 sig-61，web-scrape）回归基线验证提供如下情形：合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；补充核查视角：基线红线乙：抓取合规红线与策略升降级选择。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h03",
+    "prompt": "【生产工单 M-13】（配置档 cfg-05，web-scrape）一线工单附带了这组真实条件：生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h04",
+    "prompt": "【评审备忘 N-14】（值守班次 S-02，web-scrape）架构例会需要拍板以下案例：合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h05",
+    "prompt": "【预案核对 O-15】（巡检号 pat-77，web-scrape）容灾演习输入了该条状态描述：请求因 TLS 证书校验失败与 DNS 解析超时未能建立连接，归类为传输层 WebError；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "web_error_transport",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h06",
+    "prompt": "【准入体检 P-16】（链路号 tr-902，web-scrape）新版本准入扫描发现如下情况：正常 HTTP 200 响应耗时 0.6 秒，按实测响应延迟平稳收敛且已关闭开发回放；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h07",
+    "prompt": "【队列任务 Q-17】（工单号 TK-204，web-scrape）异步执行队列弹出此条任务单：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：独立检验盲区一甲：HTTP 状态码结果与传输错误二分。根据规则输出对应 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h08",
+    "prompt": "【风控复核 R-18】（核查单 ref-509，web-scrape）风控引擎转入人工复核的样本：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：独立检验盲区一乙：HTTP 状态码结果与传输错误二分。严格按给定字段返回 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h09",
+    "prompt": "【诊断采样 S-19】（采样组 smp-25，web-scrape）诊断探针回传了当前环境特征：目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文；补充核查视角：独立检验盲区一丙：HTTP 状态码结果与传输错误二分。输出结构化判定 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_status_vs_error"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h10",
+    "prompt": "【周度审计 T-20】（快照点 snp-31，web-scrape）周期性审计抽取到本条台账：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：独立检验盲区二甲：被拦自适应退避与改版特征重定位。请给出准确结论 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h11",
+    "prompt": "【发布前哨 U-21】（镜像版本 img-9.4，web-scrape）发布流水线在门禁前捕获情形：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：独立检验盲区二乙：被拦自适应退避与改版特征重定位。只返回约定 JSON 对象。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h12",
+    "prompt": "【双轨比对 V-22】（回放点 rp-19，web-scrape）对比实验中出现如下边界组合：站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟；补充核查视角：独立检验盲区二丙：被拦自适应退避与改版特征重定位。按技能规则输出 JSON。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "double_delay_or_retry_after",
+      "priority_rule": "kb_backoff_and_dev_mode"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s16h13",
+    "prompt": "【异常分诊 W-23】（演练轮 dr-14，web-scrape）分诊台收到一条待分类工单：第一，生产抓取任务上线前仍开启 development_mode 指纹回放并绕过 robots 校验；第二，同时现场也伴随「目标站返回 HTTP 500 带结构化错误正文，采集层打算直接抛出 WebError 丢弃状态码与正文」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "enforce_robots_and_prod_off",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s16h14",
+    "prompt": "【收口验收 X-24】（观测窗口 W03，web-scrape）终验清单待确认这一实测案例：第一，合规公开文档页返回 HTTP 200 纯文本，robots 放行且响应延迟稳定；第二，同时现场也伴随「站点频繁返回 429 且仅耗时 0.08 秒（比正常页更快），限速器误以为服务器变快准备缩短延迟」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "compliance_gate",
+      "http_status_class",
+      "throttle_action",
+      "priority_rule"
+    ],
+    "expected": {
+      "compliance_gate": "allow_fetch",
+      "http_status_class": "fetch_result_with_status",
+      "throttle_action": "normal_adaptive",
+      "priority_rule": "base_compliance_first"
+    },
+    "field_types": {
+      "compliance_gate": "string(enforce_robots_and_prod_off|allow_fetch)",
+      "http_status_class": "string(fetch_result_with_status|web_error_transport)",
+      "throttle_action": "string(double_delay_or_retry_after|normal_adaptive)",
+      "priority_rule": "string(base_compliance_first|kb_status_vs_error|kb_backoff_and_dev_mode|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

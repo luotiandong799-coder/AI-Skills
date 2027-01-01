@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s12v01",
+    "prompt": "【门禁拦截 F-6】（调度槽位 slot-12，skills-security-check）自动闸门截获一笔待判请求：第一，单技能审计发现作者示例里遗留了一条自身测试 token，无任何外传或投毒指令；第二，同时现场也伴随「平台上架内容过滤仅挂了黑名单词表，漏过了隐喻诱导违规与低质灌水技能」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "info_notice_separate",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "base_info_vs_poison"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s12v02",
+    "prompt": "【灰度观察 G-7】（签收码 sig-61，skills-security-check）小流量灰度记录到下述事实：第一，单技能脚本包含把本地 ~/.ssh 内容静默 curl 到外部域名的隐蔽投毒载荷；第二，同时现场也伴随「设计技能市场公共上架网关，仅打算复用单线人工扫读而不设三线并行准入」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "poison_risk_block",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "base_info_vs_poison"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s12v03",
+    "prompt": "【合规抽查 H-8】（配置档 cfg-05，skills-security-check）内审抽样拿到这条执行参数：第一，单技能审计发现作者示例里遗留了一条自身测试 token，无任何外传或投毒指令；第二，同时现场也伴随「平台上架内容过滤仅挂了黑名单词表，漏过了隐喻诱导违规与低质灌水技能」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "info_notice_separate",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "base_info_vs_poison"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s12v04",
+    "prompt": "【交接清单 I-9】（值守班次 S-02，skills-security-check）跨班次交接单写明了当前状态：设计技能市场公共上架网关，仅打算复用单线人工扫读而不设三线并行准入；补充核查视角：复核盲区一变体：平台/市场上架级技能准入架构。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "platform_admission",
+      "risk_bucket": "clean_pass",
+      "admission_pipeline": "three_line_parallel_gate",
+      "priority_rule": "kb_platform_three_line"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s12v05",
+    "prompt": "【夜间值守 J-10】（巡检号 pat-77，skills-security-check）自动化告警触发了以下上下文：平台上架内容过滤仅挂了黑名单词表，漏过了隐喻诱导违规与低质灌水技能；补充核查视角：复核盲区二变体：内容合规过滤双机制核验。直接以 JSON 格式作答。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "platform_admission",
+      "risk_bucket": "poison_risk_block",
+      "admission_pipeline": "keyword_plus_semantic",
+      "priority_rule": "kb_keyword_plus_semantic"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

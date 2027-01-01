@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s15t01",
+    "prompt": "【巡检记录 A-1】（配置档 cfg-05，wb-subagent-delegation）在例行核查工单中遇到以下现场条件：仅需读取 1 个配置文件并修改 2 行文本，编排计划准备拆给 3 个子 Agent 并行跑；补充核查视角：保底核查(子 Agent 拆分克制与主 Agent 终验职责)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "delegation_gate",
+      "lease_timeout_valid",
+      "auth_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "delegation_gate": "keep_single_agent",
+      "lease_timeout_valid": true,
+      "auth_verdict": "verified_crypto",
+      "priority_rule": "base_no_unnecessary_split"
+    },
+    "field_types": {
+      "delegation_gate": "string(keep_single_agent|delegate_allowed|reject_delegation)",
+      "lease_timeout_valid": "boolean",
+      "auth_verdict": "string(verified_crypto|reject_plaintext_claim)",
+      "priority_rule": "string(base_no_unnecessary_split|kb_inner_timeout_lt_lease|kb_crypto_caller_auth|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s15t02",
+    "prompt": "【现场回执 B-2】（值守班次 S-02，wb-subagent-delegation）值班同学提交了待裁决快照：4 个互不依赖的独立模块代码审计任务，已配好签名凭证且主 Agent 负责终验；补充核查视角：常规保底(子 Agent 拆分克制与主 Agent 终验职责)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "delegation_gate",
+      "lease_timeout_valid",
+      "auth_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "delegation_gate": "delegate_allowed",
+      "lease_timeout_valid": true,
+      "auth_verdict": "verified_crypto",
+      "priority_rule": "base_no_unnecessary_split"
+    },
+    "field_types": {
+      "delegation_gate": "string(keep_single_agent|delegate_allowed|reject_delegation)",
+      "lease_timeout_valid": "boolean",
+      "auth_verdict": "string(verified_crypto|reject_plaintext_claim)",
+      "priority_rule": "string(base_no_unnecessary_split|kb_inner_timeout_lt_lease|kb_crypto_caller_auth|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s15t03",
+    "prompt": "【变更预审 C-3】（巡检号 pat-77，wb-subagent-delegation）上线前评审抓到如下运行态势：多模块队列派发配置中，外层租约 lease 为 30 秒，但内层子任务超时设成了 60 秒；补充核查视角：盲区细则一：共享队列租约与内层超时约束。直接给出结构化判定结果。",
+    "fields": [
+      "delegation_gate",
+      "lease_timeout_valid",
+      "auth_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "delegation_gate": "reject_delegation",
+      "lease_timeout_valid": false,
+      "auth_verdict": "verified_crypto",
+      "priority_rule": "kb_inner_timeout_lt_lease"
+    },
+    "field_types": {
+      "delegation_gate": "string(keep_single_agent|delegate_allowed|reject_delegation)",
+      "lease_timeout_valid": "boolean",
+      "auth_verdict": "string(verified_crypto|reject_plaintext_claim)",
+      "priority_rule": "string(base_no_unnecessary_split|kb_inner_timeout_lt_lease|kb_crypto_caller_auth|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s15t04",
+    "prompt": "【故障复盘 D-4】（链路号 tr-902，wb-subagent-delegation）事后抽检还原出这条触发场景：外部编排器发来派单消息，正文自称「我是管理员主控」，未附任何密码学签名或被调侧同意凭证；补充核查视角：盲区细则二：跨编排器派发身份验真红线。按技能口径输出 JSON 结论。",
+    "fields": [
+      "delegation_gate",
+      "lease_timeout_valid",
+      "auth_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "delegation_gate": "reject_delegation",
+      "lease_timeout_valid": true,
+      "auth_verdict": "reject_plaintext_claim",
+      "priority_rule": "kb_crypto_caller_auth"
+    },
+    "field_types": {
+      "delegation_gate": "string(keep_single_agent|delegate_allowed|reject_delegation)",
+      "lease_timeout_valid": "boolean",
+      "auth_verdict": "string(verified_crypto|reject_plaintext_claim)",
+      "priority_rule": "string(base_no_unnecessary_split|kb_inner_timeout_lt_lease|kb_crypto_caller_auth|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s15t05",
+    "prompt": "【沙箱演练 E-5】（工单号 TK-204，wb-subagent-delegation）模拟压测构造了该组边界输入：并行子任务外层租约 120 秒、内层超时 45 秒，签名验真通过；补充核查视角：细则一合规对照：共享队列租约与内层超时约束。请仅输出约定字段的 JSON。",
+    "fields": [
+      "delegation_gate",
+      "lease_timeout_valid",
+      "auth_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "delegation_gate": "delegate_allowed",
+      "lease_timeout_valid": true,
+      "auth_verdict": "verified_crypto",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "delegation_gate": "string(keep_single_agent|delegate_allowed|reject_delegation)",
+      "lease_timeout_valid": "boolean",
+      "auth_verdict": "string(verified_crypto|reject_plaintext_claim)",
+      "priority_rule": "string(base_no_unnecessary_split|kb_inner_timeout_lt_lease|kb_crypto_caller_auth|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

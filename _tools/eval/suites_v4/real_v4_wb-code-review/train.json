@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s13t01",
+    "prompt": "【巡检记录 A-1】（隔离区 iso-4，wb-code-review）在例行核查工单中遇到以下现场条件：同一类空指针解析错误本月已是第 3 次被评审打回，作者只打算在 README 里补一行提醒；补充核查视角：保底核查(重复纠错结构化升级与风险分账)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "structural_upgrade",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s13t02",
+    "prompt": "【现场回执 B-2】（评审号 rev-66，wb-code-review）值班同学提交了待裁决快照：首次偶发拼写笔误且已有单元测试运行通过，无需新建 lint 规则；补充核查视角：常规保底(重复纠错结构化升级与风险分账)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "base_repeat_structural_first"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s13t03",
+    "prompt": "【变更预审 C-3】（机架组 R-17，wb-code-review）上线前评审抓到如下运行态势：新增了一层仅被 1 处调用、原样透传参数且无第二实现的 ServiceAdapter，删掉它复杂度直接消失；补充核查视角：盲区细则一：薄封装透传层删除判据。直接给出结构化判定结果。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "inline_passthrough",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "kb_inline_passthrough"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s13t04",
+    "prompt": "【故障复盘 D-4】（归档卷 vol-06，wb-code-review）事后抽检还原出这条触发场景：修改了 JSON 反序列化字段顺序，评审人只跑了 grep 查调用方未执行真代码测试就宣称零风险；补充核查视角：盲区细则二：小 Diff 爆炸半径五级证据定级。按技能口径输出 JSON 结论。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "mark_unproven_until_run",
+      "priority_rule": "kb_unproven_without_run"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s13t05",
+    "prompt": "【沙箱演练 E-5】（监控项 mon-08，wb-code-review）模拟压测构造了该组边界输入：抽象层承接 5 处异构协议转换，删掉会导致各调用点重复实现且单测全跑绿；补充核查视角：细则一合规对照：薄封装透传层删除判据。请仅输出约定字段的 JSON。",
+    "fields": [
+      "constraint_level",
+      "abstraction_action",
+      "evidence_status",
+      "priority_rule"
+    ],
+    "expected": {
+      "constraint_level": "single_note",
+      "abstraction_action": "keep_abstraction",
+      "evidence_status": "proven_by_run",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "constraint_level": "string(structural_upgrade|single_note)",
+      "abstraction_action": "string(inline_passthrough|keep_abstraction)",
+      "evidence_status": "string(proven_by_run|mark_unproven_until_run)",
+      "priority_rule": "string(base_repeat_structural_first|kb_inline_passthrough|kb_unproven_without_run|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

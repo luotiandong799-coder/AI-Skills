@@ -1,0 +1,97 @@
+[
+  {
+    "id": "v5v01",
+    "prompt": "发布核查 val/v5v01：节点=10，租约=189s，抖动率=0.04，校验=ef13939b。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "audit_hold",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v02",
+    "prompt": "工单编号 09-07（mcp-builder/val）：并发池=17，抽样=98，响应码=319，观测窗=2h，指纹=f4ac0f81。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "escalate_owner",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v03",
+    "prompt": "账目比对 v5v03（批 908）：吞吐=328/s，退避=1，分桶=err_88，签码=aed472a3。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "audit_hold",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v04",
+    "prompt": "队列告警 [mcp-builder#09]：积压=299，重试=4，耗时=291ms，摘要=chk-813ccd6d。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "escalate_owner",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v05",
+    "prompt": "沙箱探针 mcp-builder-10：句柄=200，超时=65s，标记=iso_abd7e578。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "audit_hold",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  }
+]

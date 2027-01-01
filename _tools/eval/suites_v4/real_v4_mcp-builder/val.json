@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s09v01",
+    "prompt": "【门禁拦截 F-6】（配置档 cfg-05，mcp-builder）自动闸门截获一笔待判请求：第一，将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；第二，同时现场也伴随「测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s09v02",
+    "prompt": "【灰度观察 G-7】（值守班次 S-02，mcp-builder）小流量灰度记录到下述事实：第一，仅单个查询工具偶发传错日期格式，研发准备直接重写全部工具共享的全局系统提示；第二，同时现场也伴随「待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s09v03",
+    "prompt": "【合规抽查 H-8】（巡检号 pat-77，mcp-builder）内审抽样拿到这条执行参数：第一，将工具名从 fetch_doc 改为 read_doc，但未同步更新 instructions 与示例里的旧名称；第二，同时现场也伴随「测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "sync_rename_all",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "base_rename_and_local_first"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s09v04",
+    "prompt": "【交接清单 I-9】（链路号 tr-902，mcp-builder）跨班次交接单写明了当前状态：待验收的自动化部署 agent 未绑定任何 MCP 执行工具，仅靠回复文本声称已完成发布；补充核查视角：复核盲区一变体：Agent 挂载能力验收底线。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "normal_inline",
+      "capability_verdict": "reject_zero_tool_exec",
+      "priority_rule": "kb_zero_tool_cannot_act"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s09v05",
+    "prompt": "【夜间值守 J-10】（工单号 TK-204，mcp-builder）自动化告警触发了以下上下文：测试命令输出 80KB 日志，适配器只截取前 2000 字返回导致末尾 traceback 与失败行全丢失；补充核查视角：复核盲区二变体：超长工具返回体有界截断策略。直接以 JSON 格式作答。",
+    "fields": [
+      "fix_scope",
+      "truncation_policy",
+      "capability_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "fix_scope": "single_tool_first",
+      "truncation_policy": "keep_head_tail_and_spill",
+      "capability_verdict": "capable_with_tools",
+      "priority_rule": "kb_head_tail_spill"
+    },
+    "field_types": {
+      "fix_scope": "string(sync_rename_all|single_tool_first|global_prompt)",
+      "truncation_policy": "string(keep_head_tail_and_spill|normal_inline)",
+      "capability_verdict": "string(reject_zero_tool_exec|capable_with_tools)",
+      "priority_rule": "string(base_rename_and_local_first|kb_zero_tool_cannot_act|kb_head_tail_spill|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

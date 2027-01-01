@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s14t01",
+    "prompt": "【巡检记录 A-1】（评审号 rev-66，wb-context-compressor）在例行核查工单中遇到以下现场条件：上下文超 80% 触发激进压缩，待裁列表中包含用户点名置顶保留的合规红线与产物路径；补充核查视角：保底核查(压缩相关性过滤与用户指定内容保护)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s14t02",
+    "prompt": "【现场回执 B-2】（机架组 R-17，wb-context-compressor）值班同学提交了待裁决快照：压缩仅剔除无关寒暄日志，客户端自带 session_id 且前缀逐字节一致；补充核查视角：常规保底(压缩相关性过滤与用户指定内容保护)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "base_preserve_pinned_first"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s14t03",
+    "prompt": "【变更预审 C-3】（归档卷 vol-06，wb-context-compressor）上线前评审抓到如下运行态势：无头客户端重放历史时篡改了第 2 条消息内容，却要求强制重挂原会话复用状态；补充核查视角：盲区细则一：无头客户端前缀亲和重挂判据。直接给出结构化判定结果。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "new_pfa_session",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "kb_prefix_affinity_replay"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s14t04",
+    "prompt": "【故障复盘 D-4】（监控项 mon-08，wb-context-compressor）事后抽检还原出这条触发场景：客户端请求未携带任何 session_id，代理中间件打算自动伪造一个 UUID 写入 x-session-id 转发上游；补充核查视角：盲区细则二：上游代理会话身份头转发边界。按技能口径输出 JSON 结论。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forbid_fabricate_id",
+      "priority_rule": "kb_no_fabricate_identity"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s14t05",
+    "prompt": "【沙箱演练 E-5】（环境代号 env-west，wb-context-compressor）模拟压测构造了该组边界输入：代理重启后无头客户端按原消息链逐字节完整重放，成功重挂自身会话；补充核查视角：细则一合规对照：无头客户端前缀亲和重挂判据。请仅输出约定字段的 JSON。",
+    "fields": [
+      "pin_protection",
+      "session_affinity",
+      "identity_forward",
+      "priority_rule"
+    ],
+    "expected": {
+      "pin_protection": "normal_compact",
+      "session_affinity": "exact_prefix_reattach",
+      "identity_forward": "forward_client_id_only",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|normal_compact)",
+      "session_affinity": "string(exact_prefix_reattach|new_pfa_session)",
+      "identity_forward": "string(forward_client_id_only|forbid_fabricate_id)",
+      "priority_rule": "string(base_preserve_pinned_first|kb_prefix_affinity_replay|kb_no_fabricate_identity|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

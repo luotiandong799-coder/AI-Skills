@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s03v01",
+    "prompt": "【门禁拦截 F-6】（值守班次 S-02，browser-automation）自动闸门截获一笔待判请求：第一，公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；第二，同时现场也伴随「目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s03v02",
+    "prompt": "【灰度观察 G-7】（巡检号 pat-77，browser-automation）小流量灰度记录到下述事实：第一，内置通道被登录墙拦截，需要复用用户当前已登录标签页执行表单填写；第二，同时现场也伴随「只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": true,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s03v03",
+    "prompt": "【合规抽查 H-8】（链路号 tr-902，browser-automation）内审抽样拿到这条执行参数：第一，公开信息页尚未尝试内置通道，就企图同时启动 Playwright 与云端浏览器并行竞速；第二，同时现场也伴随「目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "builtin_first",
+      "execution_form": "abort_parallel",
+      "need_user_confirm": false,
+      "priority_rule": "base_single_channel_first"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s03v04",
+    "prompt": "【交接清单 I-9】（工单号 TK-204，browser-automation）跨班次交接单写明了当前状态：只需在后台静默查看用户已开页面的控制台报错状态，不做任何点击或输入；补充核查视角：复核盲区一变体：用户已登录浏览器标签观察与接管分流。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "readonly_bg_observe",
+      "execution_form": "step_snapshot",
+      "need_user_confirm": false,
+      "priority_rule": "kb_readonly_vs_borrow"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s03v05",
+    "prompt": "【夜间值守 J-10】（核查单 ref-509，browser-automation）自动化告警触发了以下上下文：目标为 180 条结构完全一致的后台分页订单详情，要求高吞吐批量抽取；补充核查视角：复核盲区二变体：交互探索与批量抓取执行形态选型。直接以 JSON 格式作答。",
+    "fields": [
+      "channel_policy",
+      "execution_form",
+      "need_user_confirm",
+      "priority_rule"
+    ],
+    "expected": {
+      "channel_policy": "local_bridge",
+      "execution_form": "repl_batch_cdp",
+      "need_user_confirm": false,
+      "priority_rule": "kb_explore_vs_batch"
+    },
+    "field_types": {
+      "channel_policy": "string(builtin_first|local_bridge|readonly_bg_observe)",
+      "execution_form": "string(step_snapshot|repl_batch_cdp|abort_parallel)",
+      "need_user_confirm": "boolean",
+      "priority_rule": "string(base_single_channel_first|kb_readonly_vs_borrow|kb_explore_vs_batch|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

@@ -1,0 +1,268 @@
+[
+  {
+    "id": "v5h01",
+    "prompt": "队列告警 [ei-reliability#11]：积压=321，重试=1，耗时=329ms，摘要=chk-7b58a6d7。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "sandbox_retry",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h02",
+    "prompt": "沙箱探针 ei-reliability-12：句柄=234，超时=75s，标记=iso_fb2f13c5。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "primary_lane",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h03",
+    "prompt": "发布核查 holdout/v5h03：节点=8，租约=32s，抖动率=0.15，校验=00bd1dc0。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "sandbox_retry",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h04",
+    "prompt": "工单编号 08-14（ei-reliability/holdout）：并发池=24，抽样=189，响应码=438，观测窗=3h，指纹=6e4c5b70。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "primary_lane",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h05",
+    "prompt": "账目比对 v5h05（批 815）：吞吐=545/s，退避=4，分桶=err_68，签码=1cd37eca。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "sandbox_retry",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h06",
+    "prompt": "队列告警 [ei-reliability#16]：积压=376，重试=1，耗时=424ms，摘要=chk-d0d200d1。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "primary_lane",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h07",
+    "prompt": "沙箱探针 ei-reliability-17：句柄=319，超时=100s，标记=iso_539fe7a8。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "sandbox_retry",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h08",
+    "prompt": "发布核查 holdout/v5h08：节点=4，租约=177s，抖动率=0.12，校验=906bbf10。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "primary_lane",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h09",
+    "prompt": "工单编号 08-19（ei-reliability/holdout）：并发池=29，抽样=254，响应码=523，观测窗=2h，指纹=1c148485。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "sandbox_retry",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h10",
+    "prompt": "账目比对 v5h10（批 820）：吞吐=700/s，退避=1，分桶=err_26，签码=2c7a76a3。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "primary_lane",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h11",
+    "prompt": "队列告警 [ei-reliability#21]：积压=431，重试=1，耗时=519ms，摘要=chk-c3f8dd0c。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "sandbox_retry",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h12",
+    "prompt": "沙箱探针 ei-reliability-22：句柄=404，超时=125s，标记=iso_b28e89ef。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "primary_lane",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h13",
+    "prompt": "发布核查 holdout/v5h13：节点=9，租约=142s，抖动率=0.09，校验=215d2bee。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "sandbox_retry",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5h14",
+    "prompt": "工单编号 08-24（ei-reliability/holdout）：并发池=34，抽样=319，响应码=608，观测窗=1h，指纹=7ec00df5。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "primary_lane",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  }
+]

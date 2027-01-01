@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s07t01",
+    "prompt": "【巡检记录 A-1】（演练轮 dr-14，vi-fact-verification）在例行核查工单中遇到以下现场条件：仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；补充核查视角：保底核查(事实独立来源核验与执行不等于正确)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07t02",
+    "prompt": "【现场回执 B-2】（观测窗口 W03，vi-fact-verification）值班同学提交了待裁决快照：结论同时核对了一手官方数据公报与独立第三方实测复算结果，来源独立且日期有效；补充核查视角：常规保底(事实独立来源核验与执行不等于正确)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07t03",
+    "prompt": "【变更预审 C-3】（节点编号 nd-33，vi-fact-verification）上线前评审抓到如下运行态势：把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效；补充核查视角：盲区细则一：随机标签基线泄漏探针核查。直接给出结构化判定结果。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "flag_pipeline_leak",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "kb_random_label_probe"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07t04",
+    "prompt": "【故障复盘 D-4】（台账页 pg-412，vi-fact-verification）事后抽检还原出这条触发场景：嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理；补充核查视角：盲区细则二：嵌套交叉验证外层阈值调参隔离。按技能口径输出 JSON 结论。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "reject_outer_tuning",
+      "priority_rule": "kb_outer_threshold_tuning"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07t05",
+    "prompt": "【沙箱演练 E-5】（批次标识 #B101，vi-fact-verification）模拟压测构造了该组边界输入：随机标签基线实测得分紧贴 0.50 随机线，确认评估管线无目标泄漏；补充核查视角：细则一合规对照：随机标签基线泄漏探针核查。请仅输出约定字段的 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

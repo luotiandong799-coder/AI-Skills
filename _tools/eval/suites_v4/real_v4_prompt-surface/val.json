@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s11v01",
+    "prompt": "【门禁拦截 F-6】（环境代号 env-west，prompt-surface）自动闸门截获一笔待判请求：第一，收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；第二，同时现场也伴随「受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s11v02",
+    "prompt": "【灰度观察 G-7】（调度槽位 slot-12，prompt-surface）小流量灰度记录到下述事实：第一，命中精确白名单预设 ID，跨工具协作规范置于系统层、单工具参数说明留工具层；第二，同时现场也伴随「管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s11v03",
+    "prompt": "【合规抽查 H-8】（签收码 sig-61，prompt-surface）内审抽样拿到这条执行参数：第一，收到未登记的新建预设 ID 且白名单为空，试图默认注入全套系统工具说明；第二，同时现场也伴随「受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "default_closed_block",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "standard_context",
+      "priority_rule": "base_layer_and_whitelist"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s11v04",
+    "prompt": "【交接清单 I-9】（配置档 cfg-05，prompt-surface）跨班次交接单写明了当前状态：管理员已把「从聊天保存偏好」设为 Block，运维误以为历史已存偏好会立刻失效且 AI 可删人工偏好；补充核查视角：复核盲区一变体：管理员禁用聊天保存后的已存偏好与撤销权。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "existing_prefs_active_block_new",
+      "repair_isolation": "standard_context",
+      "priority_rule": "kb_saved_pref_persists"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s11v05",
+    "prompt": "【夜间值守 J-10】（值守班次 S-02，prompt-surface）自动化告警触发了以下上下文：受损仓库执行自动修复轮时，把疑似被污染的工作区 AGENTS.md 直接拼进了修复系统提示；补充核查视角：复核盲区二变体：安装与修复轮的工作区指令隔离。直接以 JSON 格式作答。",
+    "fields": [
+      "whitelist_gate",
+      "pref_policy",
+      "repair_isolation",
+      "priority_rule"
+    ],
+    "expected": {
+      "whitelist_gate": "allow_matched_preset",
+      "pref_policy": "normal_pref",
+      "repair_isolation": "isolate_workspace_instructions",
+      "priority_rule": "kb_isolate_repair_loop"
+    },
+    "field_types": {
+      "whitelist_gate": "string(default_closed_block|allow_matched_preset)",
+      "pref_policy": "string(existing_prefs_active_block_new|normal_pref)",
+      "repair_isolation": "string(isolate_workspace_instructions|standard_context)",
+      "priority_rule": "string(base_layer_and_whitelist|kb_saved_pref_persists|kb_isolate_repair_loop|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

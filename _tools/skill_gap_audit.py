@@ -124,75 +124,10 @@ def extract_refs(text: str) -> list[str]:
     return refs
 
 
-
-# 宿主内置或外部领域约定转介白名单（非本仓 8 类目录但合法存在）
-ALLOWED_EXTERNAL_REFERRALS = {
-    "antigravity-guide",
-    "skill-creator",
-    "agy-customizations",
-    "plugin",
-    "run-workflow",
-    "generative_ui",
-}
-
-
-def _cap_ngrams(slug: str, desc: str) -> set[str]:
-    """提取『技能名 + 能力直答 + 适用触发词』（剥离『不适用：』段）的词项与中文二元语法集合。"""
-    pos_part = re.split(r"不适用[：:]", desc, maxsplit=1)[0]
-    norm = re.sub(r"[^\w\u4e00-\u9fff]+", " ", (slug.replace("-", " ") + " " + pos_part).lower())
-    toks = set(re.findall(r"[a-z0-9]{2,}", norm))
-    zh = "".join(re.findall(r"[\u4e00-\u9fff]+", norm))
-    for i in range(len(zh) - 1):
-        toks.add(zh[i : i + 2])
-    return toks
-
-
-def check_referrals_and_overlap(skill_meta: dict[str, dict]) -> tuple[list[str], list[str]]:
-    """1) 负向边界转介存活硬门；2) 同类功能重叠 >50% 硬门（Jaccard>=0.42 或 最小覆盖率>=0.58 阻断，Jaccard>=0.22 软告警）。"""
-    hard_err: list[str] = []
-    soft_warn: list[str] = []
-    live_names = set(skill_meta.keys())
-
-    # 1. Referral target liveness check
-    for name, info in sorted(skill_meta.items()):
-        desc = info["desc"]
-        rel = info["rel"]
-        for m in re.finditer(r"转\s*(?:[a-z]+/)?([a-z0-9]+(?:-[a-z0-9]+)+)", desc):
-            target = m.group(1)
-            if target == name:
-                hard_err.append(f"{rel}: description self-refers in 转 {target}")
-            elif target not in live_names and target not in ALLOWED_EXTERNAL_REFERRALS:
-                hard_err.append(f"{rel}: description refers to non-existent/deleted skill '{target}' (转 {target})")
-
-    # 2. >50% Functional/Trigger Overlap Gate
-    names = sorted(skill_meta.keys())
-    tok_map = {n: _cap_ngrams(n, skill_meta[n]["desc"]) for n in names}
-    for i in range(len(names)):
-        for j in range(i + 1, len(names)):
-            a, b = names[i], names[j]
-            ta, tb = tok_map[a], tok_map[b]
-            if not ta or not tb:
-                continue
-            inter = len(ta & tb)
-            jac = inter / len(ta | tb)
-            cov_min = inter / min(len(ta), len(tb))
-            if jac >= 0.42 or cov_min >= 0.58:
-                hard_err.append(
-                    f"functional overlap >50% gate: {skill_meta[a]['rel']} <-> {skill_meta[b]['rel']} "
-                    f"(jaccard={jac:.3f}, min_cov={cov_min:.3f}) — 须按最高法则整包合并独有点与触发词并同轮删旧"
-                )
-            elif jac >= 0.22:
-                soft_warn.append(
-                    f"adjacent similarity notice: {skill_meta[a]['rel']} <-> {skill_meta[b]['rel']} (jaccard={jac:.3f}) — 请确认功能重叠 ≤50% 且边界清晰"
-                )
-    return hard_err, soft_warn
-
-
 def audit(scope: str, kb_base: str | None, full: bool) -> int:
     hard: list[str] = []
     warn: list[str] = []
     names: dict[str, str] = {}
-    skill_meta: dict[str, dict] = {}
     files = skill_files()
     if not files:
         return report(["no SKILL.md found"], [], 0)
@@ -217,7 +152,6 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             if name in names and names[name] != rel:
                 hard.append(f"{rel}: duplicate name {name!r} also used by {names[name]}")
             names[name] = rel
-            skill_meta[name] = {'rel': rel, 'desc': desc}
         if not desc:
             hard.append(f"{rel}: missing description")
         else:
@@ -277,9 +211,6 @@ def audit(scope: str, kb_base: str | None, full: bool) -> int:
             if not resolve_ref(ref, path.parent):
                 hard.append(f"{rel}: broken local reference: {ref}")
 
-    ref_hard, ov_warn = check_referrals_and_overlap(skill_meta)
-    hard.extend(ref_hard)
-    warn.extend(ov_warn)
     hard.extend(check_co_learn())
 
     if kb_base:

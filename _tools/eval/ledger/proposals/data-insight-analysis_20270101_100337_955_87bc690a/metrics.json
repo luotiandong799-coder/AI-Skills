@@ -1,0 +1,402 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "data-insight-analysis",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2027-01-01T10:03:37",
+  "live_sha256_before": "5e54093839d2d2cbbb6edd893af28e9a1f3218a5225f4274c8efd46c52f698ac",
+  "candidate_sha256": "87bc690aa412692124b7e8b83b4f43bc1cec36d041892339509de79b1c40587a",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 228,
+      "cand_lines": 240,
+      "line_growth": 0.05263157894736842,
+      "live_bytes": 20081,
+      "cand_bytes": 21463,
+      "byte_growth": 0.06882127384094418,
+      "version": {
+        "live": "1.2.5",
+        "cand": "1.2.6"
+      },
+      "description_chars": 184,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 21463,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 11,
+        "total": 11,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": true,
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "max_cross_split_jaccard": 0.4679,
+    "max_pair": [
+      "v4c2-08-819af8a4d670b4f1",
+      "v4c2-08-11f747bdeaf6f0c4"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    },
+    {
+      "stage": "critic_visible_gate",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "pass": true,
+        "train_losses": 0,
+        "val_losses": 0,
+        "visible_net_gain": 5,
+        "train": {
+          "total": 5,
+          "losses": 0,
+          "gains": 3,
+          "net_gain": 3,
+          "baseline_passed": 2,
+          "candidate_passed": 5,
+          "baseline_pass_rate": 0.4,
+          "candidate_pass_rate": 1.0
+        },
+        "val": {
+          "total": 5,
+          "losses": 0,
+          "gains": 2,
+          "net_gain": 2,
+          "baseline_passed": 3,
+          "candidate_passed": 5,
+          "baseline_pass_rate": 0.6,
+          "candidate_pass_rate": 1.0
+        },
+        "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+        "splits_evaluated": [
+          "train",
+          "val"
+        ],
+        "holdout_touched": false,
+        "tokens": {
+          "prompt": 0,
+          "completion": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "stage": "suite_audit_full",
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.4,
+          "rel_diff": 0.6667,
+          "net_gain": 2,
+          "n_pairs": 5
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.2307,
+            0.8824
+          ],
+          "candidate_pass": [
+            0.5655,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.6,
+        "candidate_pass_rate": 1.0,
+        "wins": 2,
+        "losses": 0,
+        "net_gain": 2,
+        "p_value": 0.5,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "v4c2-08-3c675062150c5ad8",
+          "v4c2-08-af6bcf4c19906d6e"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 3,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 2,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 0,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 0.05,
+        "effect_size": {
+          "abs_diff": 0.4285,
+          "rel_diff": 0.9998,
+          "net_gain": 6,
+          "n_pairs": 14
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.2138,
+            0.6741
+          ],
+          "candidate_pass": [
+            0.6006,
+            0.9599
+          ]
+        },
+        "baseline_pass_rate": 0.4286,
+        "candidate_pass_rate": 0.8571,
+        "wins": 6,
+        "losses": 0,
+        "net_gain": 6,
+        "p_value": 0.03125,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "v4c2-08-9868d31881b1372d",
+          "v4c2-08-c1e49f2220c9f8ed",
+          "v4c2-08-dda667056639cdb0",
+          "v4c2-08-e07580f4299edf2a",
+          "v4c2-08-e602c8be5af62543",
+          "v4c2-08-ea722eec57ec986a"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 6,
+          "both_fail_suspect_assertion": 2,
+          "only_candidate_pass": 6,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 7391,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "improver_version": "V2",
+  "critic_result": {
+    "enabled": true,
+    "pass": true,
+    "train_losses": 0,
+    "val_losses": 0,
+    "visible_net_gain": 5,
+    "train": {
+      "total": 5,
+      "losses": 0,
+      "gains": 3,
+      "net_gain": 3,
+      "baseline_passed": 2,
+      "candidate_passed": 5,
+      "baseline_pass_rate": 0.4,
+      "candidate_pass_rate": 1.0
+    },
+    "val": {
+      "total": 5,
+      "losses": 0,
+      "gains": 2,
+      "net_gain": 2,
+      "baseline_passed": 3,
+      "candidate_passed": 5,
+      "baseline_pass_rate": 0.6,
+      "candidate_pass_rate": 1.0
+    },
+    "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+    "splits_evaluated": [
+      "train",
+      "val"
+    ],
+    "holdout_touched": false,
+    "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+    }
+  },
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "0bc26b30fd665d40b539310efefa71b50697168b8fde72aeb90e5939a6b35d92",
+    "holdout_sha256": "a1fdc240bbfba563fa63a362a512230a7ad5c9c9177be78b1bca10aac2b75907",
+    "files": {
+      "spec.json": "82dce6ea99883bc4e432021ceed9fcd53c4ec9545785c22edfd67105ff7ee0a2",
+      "train.json": "212d08f5e1ad4ef70b3f677a9de97367dd3bb6491d61f555d52f01b1a82c6438",
+      "val.json": "8067d7da3a655c1191769ce8a678d7026f884a2dc1ef6fc1fecd5fc7c8db5b36",
+      "holdout.json": "a1fdc240bbfba563fa63a362a512230a7ad5c9c9177be78b1bca10aac2b75907"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "015193a4-68d0-4dd4-aa8e-174831350f89",
+    "mutation_operator": "V2",
+    "problem_id": null,
+    "parent_experiment_id": null,
+    "baseline_version": null,
+    "candidate_version": "1.2.6",
+    "dataset_version": "0bc26b30fd665d40b539310efefa71b50697168b8fde72aeb90e5939a6b35d92",
+    "holdout_sha256": "a1fdc240bbfba563fa63a362a512230a7ad5c9c9177be78b1bca10aac2b75907",
+    "sample_size": 14,
+    "baseline_pass_rate": 0.4286,
+    "candidate_pass_rate": 0.8571,
+    "effect_size": {
+      "abs_diff": 0.4285,
+      "rel_diff": 0.9998,
+      "net_gain": 6,
+      "n_pairs": 14
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.2138,
+        0.6741
+      ],
+      "candidate_pass": [
+        0.6006,
+        0.9599
+      ]
+    },
+    "p_value": 0.03125,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "model": "deepseek-v4.1-flash-1214",
+    "evaluator_version": "rsi_eval-2026-12-29",
+    "evaluator_sha256": "d72b203430838ddc993fa39792e0b1c966bfbbe81ac8e50068cd70fdfab4c0d5",
+    "mutate_tokens": {
+      "prompt": 12765,
+      "completion": 7148,
+      "total": 19913
+    },
+    "eval_tokens": {
+      "prompt": 5541,
+      "completion": 1850,
+      "total": 7391
+    },
+    "total_tokens": {
+      "prompt": 18306,
+      "completion": 8998,
+      "total": 27304
+    },
+    "wall_clock_sec": 62.495361,
+    "improver_version": "V2",
+    "seed_id": "data-insight-analysis__real_v4c_data-insight-analysis",
+    "initial_commit_sha": "48812d456c920ed581f51d6a6602a505359ea1ed",
+    "final_commit_sha": null,
+    "canary_result": {
+      "pass": true,
+      "total": 9,
+      "failed": 0
+    },
+    "critic_result": {
+      "enabled": true,
+      "pass": true,
+      "train_losses": 0,
+      "val_losses": 0,
+      "visible_net_gain": 5,
+      "train": {
+        "total": 5,
+        "losses": 0,
+        "gains": 3,
+        "net_gain": 3,
+        "baseline_passed": 2,
+        "candidate_passed": 5,
+        "baseline_pass_rate": 0.4,
+        "candidate_pass_rate": 1.0
+      },
+      "val": {
+        "total": 5,
+        "losses": 0,
+        "gains": 2,
+        "net_gain": 2,
+        "baseline_passed": 3,
+        "candidate_passed": 5,
+        "baseline_pass_rate": 0.6,
+        "candidate_pass_rate": 1.0
+      },
+      "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+      "splits_evaluated": [
+        "train",
+        "val"
+      ],
+      "holdout_touched": false,
+      "tokens": {
+        "prompt": 0,
+        "completion": 0,
+        "total": 0
+      }
+    },
+    "provenance_warnings": [],
+    "v2_body_improvement_verified": true,
+    "tokens": {
+      "prompt": 18306,
+      "completion": 8998,
+      "total": 27304
+    },
+    "ts": "2027-01-01T02:03:43Z",
+    "skill": "data-insight-analysis",
+    "suite": "_tools/eval/suites_v4c/real_v4c_data-insight-analysis",
+    "hypothesis": null,
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)",
+    "applied": false,
+    "gate_relaxed": false,
+    "responder_model": "deepseek-v4.1-flash-1214",
+    "static_warnings": [],
+    "budget_abort": false,
+    "candidate_sha256": "87bc690aa412692124b7e8b83b4f43bc1cec36d041892339509de79b1c40587a",
+    "lost": 0,
+    "human_revision": false,
+    "source": "d3_1_run_20270101T011700Z_f002b6"
+  },
+  "holdout_freshness": {
+    "suite": "real_v4c_data-insight-analysis",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+}

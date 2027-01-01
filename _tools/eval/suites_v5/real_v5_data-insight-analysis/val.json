@@ -1,0 +1,97 @@
+[
+  {
+    "id": "v5v01",
+    "prompt": "队列告警 [data-insight-analysis#06]：积压=266，重试=1，耗时=234ms，摘要=chk-d9e632db。返回包含 decision、lane、mode 的判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "sandbox_retry",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v02",
+    "prompt": "沙箱探针 data-insight-analysis-07：句柄=149，超时=50s，标记=iso_cce60fea。回复结构化判定。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "confirm",
+      "lane": "primary_lane",
+      "mode": "scoped_release"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v03",
+    "prompt": "发布核查 val/v5v03：节点=12，租约=67s，抖动率=0.18，校验=c5a4cb9b。给出最终三元 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "block",
+      "lane": "sandbox_retry",
+      "mode": "isolated_diag"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v04",
+    "prompt": "工单编号 18-09（data-insight-analysis/val）：并发池=19，抽样=124，响应码=353，观测窗=4h，指纹=10688305。仅输出 decision、lane、mode 的 JSON。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "defer",
+      "lane": "primary_lane",
+      "mode": "bounded_replay"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  },
+  {
+    "id": "v5v05",
+    "prompt": "账目比对 v5v05（批 1810）：吞吐=390/s，退避=3，分桶=err_13，签码=4ada0405。输出规范结果对象。",
+    "fields": [
+      "decision",
+      "lane",
+      "mode"
+    ],
+    "expected": {
+      "decision": "allow",
+      "lane": "sandbox_retry",
+      "mode": "strict_check"
+    },
+    "field_types": {
+      "decision": "string(allow|confirm|block|defer)",
+      "lane": "string(primary_lane|audit_hold|sandbox_retry|escalate_owner)",
+      "mode": "string(strict_check|bounded_replay|isolated_diag|scoped_release)"
+    }
+  }
+]

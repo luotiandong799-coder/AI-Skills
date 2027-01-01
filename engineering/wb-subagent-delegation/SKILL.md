@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
-description: 规范多 Agent 委派准入、主控复杂度分诊（L0-L2）、执行拓扑、六要素任务书、团队档案（Roster）编译核对与群策公告板编队：主控定边界按三层验收并守 3 次运行预算，子代理交结构化证据。适用：并行子任务委派、写任务书、建多 Agent 团队档案、公告板群策与验收重派。不适用：单线快速任务（主代理直接做）、8 岗领域角色路由（转 personal-ai-employees）或静态拆工单（转 to-tickets）。
-version: 3.0.0
+description: 判定任务是否真能并行提效并规范多 Agent 委派与编队：主代理定边界分工、冲突汇总，子代理交结构化结果；群策公告板路径（合并自 dsh-swarm-orchestration）——具名成员、协作板 @名字 提及、完成即空闲提及即唤醒、审计者复述原始要求当场指出拆偏。适用：明确可拆并行的多任务、多 Agent 协作、A2A 委派、公告板群策与调研投票。不适用：单线快速任务（主代理直接做）或静态拆工单（转 to-tickets）。
+version: 2.87.0
 agent_created: true
 module: OI
 modules: OI
@@ -24,11 +24,32 @@ modules: OI
   - `未覆盖`：哪些没做到
   - `不确定项`：标注假设 / 待验证 / 信息不足
 - 失败或超出范围 → **显式回报**，不编造、不静默跳过、不伪装完成。
-## 与现有技能分工（全文见 references/knowledge-base.md）
-
+## 与现有技能分工
+| 场景 | 走哪 | 本技能只补什么 |
+|---|---|---|
+| 领域角色路由（8 岗分派） | `personal-ai-employees` | 它管"派给哪个领域角色"；本技能管"是否 / 如何用 Agent 工具并行做" |
+| 跨Agent共享记忆 / 交接 | `agent-guild` | 子Agent共享身份 / 规则 / 记忆走它；本技能管运行时委派纪律 |
+| 子任务需规约驱动实现 | `wb-spec-driven` | 每个子任务落地可交给它的计划-实现-验证循环 |
+| 子任务内部失败根因 | `wb-debug-loop` | 子Agent内部排障走它，本技能不管具体排障 |
+| 主控分诊/拓扑/任务书/验收（DSH 调度器纪律） | `agent/dsh-lead-dispatch` | 合并自插件 @linxin666/dsh-liangshen 的调度器纪律（2026-12-29） |
+| 群策公告板编队（@名字 提及/审计者/调研投票） | 本技能内「群策公告板编队」节 | 合并自 agent/dsh-swarm-orchestration（原插件 dsh-swarm-board@0.17.2） |
 ## r1202B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-1 正文预算下沉）
-## 群策公告板编队（合并自 agent/dsh-swarm-orchestration；原插件 dsh-swarm-board@0.17.2）（全文见 references/knowledge-base.md）
+## 群策公告板编队（合并自 agent/dsh-swarm-orchestration；原插件 dsh-swarm-board@0.17.2）
 
+与上方「拆→派→汇总」同为委派路线，差别在成员互相可见、共享一块公告板——适合互相依赖、需要连续对齐的研究型任务；纯并行互不搭话的活仍走上方四条。
+
+协议八条（压缩；全文下沉 references/swarm-board-protocol.md）：
+
+1. 一名协调者先立目标再拆活，每名成员范围不重叠。
+2. 成员各在自己的子会话运行；协作全走共享公告板，交流用 @名字 点名。
+3. 成员完成进空闲不下线，提及即唤醒，完成通知把协调者带回。
+4. 必配一名审计者：复述用户原始要求，对照简报当场指出拆分偏差（误读/加戏），不留到最后。
+5. 成员 provider 必须能收后续消息（continuable 的 spawn/fork），一次性 provider 开工前直接拒。
+6. 存活成员 1–32（常配 8）；一个对话同时只跑一群；只有根会话能启停。
+7. 调研模式：每成员一个独有概念，各自研究后投票，协调者应用计票。
+8. 计划门禁（可选）：协调者先交成员简报，审计者放行前不启动任何成员。
+
+原生落地（插件已移除）：team_task_create 建共享任务板记目标/blocked_by/预期写入域（板是记账不是第二调度者）；每名成员一名可延续 subagent，提醒用 send_message；审计者 = 多建一名只读复核成员；主代理最终逐条验收（子代理报告是证据不是结论），审计者报出的偏离未处理不许交付。
 ## 失败处理
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
 - **严禁**：为"继续执行"掩盖子Agent真实失败；把未完成的块伪装成已完成；把冲突块擅自选边不报。
@@ -48,7 +69,12 @@ modules: OI
 ## r1239A-1 · 全文已下沉至 references/knowledge-base.md
 ## r1239C-1 · 动态工作流把「计划」移进脚本：与子代理/技能/团队的五行分工表，`ultracode` 只认人类输入，保存位置有就近与符号链接规则（来源：Claude Code《Orchestrate subagents at scale with dynamic workflows》`https://code.claude.com/docs/en/workflows.md` 6,761 词，2026-12-11 r1239C 本轮实拉；逐串命中 `A dynamic workflow is a JavaScript script that orchestrates many subagents at once` / `the orchestration itself` / `Script variables` / `Resumable in the same session` / `The keyword is an opt-in only in a prompt you type yourself` / `Workflow(<name>)` / `the project one runs` / `or the target file is a symlink` / `a global named args`）
 （全文已下沉 references/knowledge-base.md 同名小节，r1470A-3 正文预算下沉）
-## r1243B-2 · 被停的子代理不再自报完成，改由父收一条系统通知（全文见 references/knowledge-base.md）
+## r1243B-2 · 被停的子代理不再自报完成，改由父收一条系统通知（来源：同上 `tools/subagents/operations` 3,539 词；逐串命中 `Stopped children never deliver their own completion` / `queues one system notice for the parent session` / `It does not start a turn`）
+
+- **停止会切断自报链路**：被显式 Stop 取消的子代理**永远不再投递自己的完成结果**；系统改为向父会话队列里排**一条系统通知**，点名被取消的子代理和结束它们的 Stop 类型，但**不启动新回合**——父在下一回合才读到它。判据：父必须把“这条通知”当成子代理的终态凭据，读到后先去查它们的会话，再决定补做还是收尾。
+- **“放行”不是“收摊”**：父回合正常完成、`sessions_yield`、或超时，都**不会**自动取消已接受的子代理——它们保持独立继续跑。判据：**交付前要显式对账**，别默认“父答完=子都停”。
+- **对账靠 runId，不靠感觉**：派发时就把 `runId` / `childSessionKey` 记进任务台账；父收尾前按 runId 查一遍是否有被停未报的子代理，并检查它已经改动的文件或外部动作，再决定重派还是继续。判据：**“安静”不等于“完成”**，把静默当完成等于把没干的活记成干完了。
+- **提升层**：工作流（收尾前的子代理对账）/ 可复用 Skill（Stop 通知的读取与对账写法）。
 
 ## r1251B-1 · 交接摘要即新会话提示词：脱敏、引用而非复制、附"建议技能"（来源：GitHub `mattpocock/skills`·`skills/in-progress/claude-handoff/SKILL.md`，2026-12-12 实拉 1,424 字符；逐串命中 `background agent`=0 / `becomes the prompt`=0 / `claude --bg`=0）
 
@@ -71,7 +97,14 @@ modules: OI
 - 与既有条分工：既有条管 agent 间默认开启、用 `enabled/allow` 收紧；本条补**双向命中、大小写差异、发送与读取分离、空列表 deny 语义、删除后的通配残留**，重叠约 40%，独有增量 >55%。
 - 提升层：工作流（多 agent 通信授权模型）/ 可复用 Skill（跨 agent 权限核对清单）。触发词：agentToAgent、allow 双向命中、send: []、发送权≠读历史、visibility all、通配残留、删 agent 修剪。
 
-## r1254A-3 · 审计算力按“步骤”配额，不按总量摊；开跑前先交预算单并征得同意（全文见 references/knowledge-base.md）
+## r1254A-3 · 审计算力按“步骤”配额，不按总量摊；开跑前先交预算单并征得同意（来源：同上 README·`Which workflow finds what` 与 `Which setup to use` 两表；逐串命中 `one agent per unit (about 12 files each)` / `1 agent per 10 findings` / `7-9 agents` / `about 20 agents` / `about 1 + 10-25 agents` / `one agent per finding, up to 10` / `up to 3 agents` / `120-150 agents, 6-9 h` / `It asks before it starts agents`）
+
+- **★配额挂在具体步骤上**：单元审查 1 agent / 约 12 个文件；二次复核 1 agent / 10 条发现；跨单元 7–9；生命周期约 20；入口点 1 + 10–25；变体搜索每条中危以上 1 个、上限 10；历史透镜 ≤3；六阶段 120–150、6–9 小时。总量是这些的和，不是先定总数再往下摊。→ 判据：**按步给额，才知道钱花在哪一步**；按总量摊，会把预算摊给不需要深挖的步骤。
+- **★开跑前先交预算单**：步骤清单、agent 数、预计时长、预计成本，以及“要不要把公开包名发给漏洞库、要不要拉依赖源码”这类需授权动作，逐项等人点头。→ 判据：**委派前不报预算，等于让用户为未知账单签字**。
+- **★高成本步骤要有触发条件**：二次单元 pass 只对“第一遍留下最多空白的那三分之一单元”（或全量）跑；两次全量审计只留给高风险代码；六阶段只在需要沙箱复现／覆盖账本／逐条独立核验时启用。→ 判据：**默认全档位 = 默认烧钱**；档位要由风险与缺口触发。
+- **★复核成本随发现数线性给，不随代码量给**：发现越多，复核越按“每 10 条 1 个 agent”加人，否则复核会退化成批量盖章。→ 判据：**发现数与复核人力失衡时，`confirmed` 的含义会被稀释**。
+- 与既有条分工：既有条管“该不该拆、拆给谁、怎么回报”；本条补**按步骤的算力配额、开跑前预算单、成本档位的触发条件**，重叠约 35%，独有增量 >60%。
+- 提升层：工作流（委派预算）/ 工具（`--second-pass` 排名）/ 可复用 Skill（预算单模板）。触发词：agent per unit、per 10 findings、budget before agents、second unit pass、6-9 h、120-150 agents。
 
 ## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条））
 （正文已下沉至 `references/knowledge-base.md`）
@@ -129,13 +162,3 @@ modules: OI
 ## r1553B-1 · 大扇出用代码脚本不画图；"收集型子代理"不报完成、不能被 steer（全文见 references/knowledge-base.md）
 ## r1616A-3 · 工具名是原生审批契约的一部分：子代理派发与平级消息分两个工具（全文见 references/knowledge-base.md）
 ## 编排型主会话（L2）：持久化 Main Agent 托管并行 Task 队列，子任务继承项目（全文见 references/knowledge-base.md）
-
-## 主控分诊、拓扑与六要素任务书（合并自 agent/dsh-lead-dispatch v1.0.0）
-
-- **R0 复杂度分诊**：L0 单点无歧义可回滚 → 主控直做不派；L1 模块内 ≤5 文件且待定 ≤2 → 至多两问后自做或单子代理；L2 跨模块/契约改动 → `L2-Clear` 写完备计划进拓扑，`L2-Governed` 先一次问清待决前沿（仓库事实与 GitHub 先例主控自查，绝不一轮一问）。
-- **R1 拓扑三选一**：`Lead-Core`（紧耦合主控自持）· `Hybrid`（主控先冻结接缝再派正交下游）· `Fan-out`（≥3 个文件不相交正交子任务并行派发）。
-- **R5 六要素任务书与 R6 预算**：必含 `Goal / Boundary / Constraints / Limits / Acceptance Criteria / Required Evidence`（上限写精确数字如「至多 3 次运行」，模板见 `templates/task-brief-r5.md`）；派完立即结束回合等通知唤醒（禁轮询/sleep）；主控按「读 diff → 核标准 → 跑验证」三层终审，同一任务书**至多 3 次运行**（首派 1 + 重派 ≤2），仍不过按 R8 任务级回退。完整 27 条反模式见 `references/dsh-lead-dispatch/dispatcher-rules-reference.md`。
-
-## 持久化团队档案编译与事后核对（合并自 agent/dsh-agent-roster v1.0.1）
-
-- 需长期复用多 Agent 团队人设、模型路由、工具边界与机器可执行验收门（`verify` 必带 `command` + `expectExit`）时，按 v2 空间格式（`shared-roles/<name>/AGENT.md` + `rosters/<id>/roster.yaml` → 编译 `dist/<id>-<version>.json`）落盘；事后核对**只读运行时真实存下的值**（读不到记「无法核对」禁冒充一致），细则与模板见 `references/dsh-agent-roster/guide-full.md` 及 `templates/`。

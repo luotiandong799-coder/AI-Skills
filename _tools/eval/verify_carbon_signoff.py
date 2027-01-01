@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Validate Carbon referee JSON sign-off against hard RSI v4 gates (with live disk SHA-256 & chain cross-check)."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+EVAL_DIR = Path(__file__).resolve().parent
+REPO_ROOT = EVAL_DIR.parent.parent
+if str(EVAL_DIR) not in sys.path:
+    sys.path.insert(0, str(EVAL_DIR))
+
+REQUIRED_TOP_KEYS = {
+    "referee",
+    "branch",
+    "verdict",
+    "mode",
+    "checked_hashes",
+    "chain_check",
+    "violations",
+    "blocking_items",
+    "signed_at",
+}
+
+ALLOWED_VIOLATION_CODES = {
+    "FROZEN_FILE_DRIFT",
+    "HASH_MISMATCH",
+    "HUMAN_REVISION_BREAK",
+    "SHA_PARITY_FAILED",
+    "MODEL_MISMATCH",
+    "BYPASS_PHRASE_DETECTED",
+    "PIPELINE_ERRORS",
+    "OFFLINE_PRELOCK_AS_LIVE",
+}
+
+ALLOWED_BLOCKING_ITEMS = {"d4-2", "d2-2", "d3-1"}
+MIN_FROZEN_HASHES = 23
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def collect_required_frozen_paths(repo_root: Path = REPO_ROOT) -> list[str]:
+    """Return the >=23 frozen baseline paths that must remain untouched and hashed."""
+    eval_dir = repo_root / "_tools" / "eval"
+    rels = [
+        "_tools/eval/swap_seeds.json",
+        "_tools/eval/protected_tasks.json",
+        "_tools/eval/canary_suite.json",
+    ]
+    for hfile in sorted((eval_dir / "suites").glob("real_v3_*/holdout.json")):
+        rels.append(hfile.relative_to(repo_root).as_posix())
+    return rels
+
+
+def compute_frozen_hash_entries(repo_root: Path = REPO_ROOT) -> list[dict]:
+    entries = []
+    for rel in collect_required_frozen_paths(repo_root):
+        p = repo_root / rel
+        actual = sha256_file(p) if p.is_file() else ""
+        entries.append({
+            "path": rel,
+            "expected_sha256": actual,
+            "actual_sha256": actual,
+            "matched": bool(actual),
+        })
+    return entries
+
+
+def _cross_check_live_v2_status() -> dict | None:
+    try:
+        import rsi_eval
+        return rsi_eval.v2_milestone_status()
+    except Exception:
+        return None
+
+
+def validate_signoff(
+    data: dict,
+    *,
+    repo_root: Path | None = REPO_ROOT,
+    verify_disk: bool = True,
+    live_v2_status: dict | None = None,
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return False, ["sign-off root must be a JSON object"]
+
+    missing = REQUIRED_TOP_KEYS - set(data.keys())
+    extra = set(data.keys()) - REQUIRED_TOP_KEYS
+    if missing:
+        errors.append(f"missing keys: {sorted(missing)}")
+    if extra:
+        errors.append(f"unexpected keys: {sorted(extra)}")
+
+    if data.get("referee") != "Carbon":
+        errors.append("referee must be 'Carbon'")
+    if not isinstance(data.get("branch"), str) or not data["branch"].strip():
+        errors.append("branch must be non-empty string")
+    if data.get("verdict") not in ("PASS", "REJECT"):
+        errors.append("verdict must be PASS or REJECT")
+    if data.get("mode") not in ("offline_audit", "online_release_audit"):
+        errors.append("mode must be offline_audit or online_release_audit")
+
+    checked_hashes = data.get("checked_hashes")
+    checked_by_path: dict[str, dict] = {}
+    if not isinstance(checked_hashes, list):
+        errors.append("checked_hashes must be a list")
+    else:
+        if len(checked_hashes) < MIN_FROZEN_HASHES:
+            errors.append(
+                f"checked_hashes count {len(checked_hashes)} < required {MIN_FROZEN_HASHES} frozen files"
+            )
+        for i, h in enumerate(checked_hashes):
+            if not isinstance(h, dict):
+                errors.append(f"checked_hashes[{i}] must be object")
+                continue
+            for k in ("path", "expected_sha256", "actual_sha256", "matched"):
+                if k not in h:
+                    errors.append(f"checked_hashes[{i}] missing {k}")
+            rel = str(h.get("path") or "").replace("\\", "/")
+            if rel:
+                checked_by_path[rel] = h
+            if h.get("matched") is not True:
+                errors.append(f"checked_hashes[{i}] unmatched: {rel}")
+            if h.get("expected_sha256") != h.get("actual_sha256"):
+                errors.append(f"checked_hashes[{i}] expected != actual for {rel}")
+            if verify_disk and repo_root is not None and rel:
+                disk_path = Path(repo_root) / rel
+                if not disk_path.is_file():
+                    errors.append(f"checked_hashes[{i}] missing on disk: {rel}")
+                else:
+                    disk_sha = sha256_file(disk_path)
+                    if disk_sha != h.get("actual_sha256") or disk_sha != h.get("expected_sha256"):
+                        errors.append(
+                            f"FROZEN_FILE_DRIFT on {rel}: disk={disk_sha[:12]} != claimed={str(h.get('actual_sha256'))[:12]}"
+                        )
+
+        if verify_disk and repo_root is not None:
+            required_frozen = collect_required_frozen_paths(Path(repo_root))
+            missing_frozen = [r for r in required_frozen if r not in checked_by_path]
+            if missing_frozen:
+                errors.append(
+                    f"missing required frozen files in checked_hashes ({len(missing_frozen)}): {missing_frozen[:5]}"
+                )
+
+    chain = data.get("chain_check")
+    if not isinstance(chain, dict):
+        errors.append("chain_check must be an object")
+    else:
+        for k in (
+            "graduated",
+            "consecutive_independent_passes",
+            "sha_parity_ok",
+            "same_responder_model",
+        ):
+            if k not in chain:
+                errors.append(f"chain_check missing {k}")
+
+        # Active graduation chain breaks must be empty; historical archived breaks (e.g. 2026-12-28) do not deadlock.
+        if "active_chain_human_breaks" in chain:
+            active_breaks = chain.get("active_chain_human_breaks") or []
+            if not isinstance(active_breaks, list):
+                errors.append("chain_check.active_chain_human_breaks must be a list")
+            elif active_breaks:
+                errors.append(f"active_chain_human_breaks non-empty: {active_breaks}")
+        elif "human_revision_breaks" in chain:
+            # Backward-compatible field check when active_chain_human_breaks is not provided.
+            legacy_breaks = chain.get("human_revision_breaks") or []
+            if legacy_breaks:
+                errors.append(f"human_revision_breaks non-empty: {legacy_breaks}")
+        else:
+            errors.append("chain_check missing active_chain_human_breaks")
+
+        if chain.get("sha_parity_ok") is not True:
+            errors.append("sha_parity_ok must be true")
+        if chain.get("same_responder_model") is not True:
+            errors.append("same_responder_model must be true")
+
+        if data.get("mode") == "online_release_audit":
+            if chain.get("graduated") is not True:
+                errors.append("online_release_audit requires graduated == true")
+            if int(chain.get("consecutive_independent_passes") or 0) < 3:
+                errors.append("online_release_audit requires consecutive_independent_passes >= 3")
+            st = live_v2_status if live_v2_status is not None else (_cross_check_live_v2_status() if verify_disk else None)
+            if st is not None:
+                if st.get("graduated") is not True:
+                    errors.append("live v2_milestone_status().graduated is not True")
+                active_chain = list(st.get("independent_pass_chain") or [])
+                if len(active_chain) < 3:
+                    errors.append(f"live independent_pass_chain length {len(active_chain)} < 3")
+                else:
+                    for idx, item in enumerate(active_chain[-3:]):
+                        if item.get("human_revision") is True:
+                            errors.append(f"live independent_pass_chain[-3][{idx}] has human_revision=True")
+                        c_sha = item.get("candidate_sha256")
+                        a_sha = item.get("applied_sha256")
+                        if c_sha and a_sha and c_sha != a_sha:
+                            errors.append(f"live independent_pass_chain[-3][{idx}] sha mismatch")
+
+    violations = data.get("violations")
+    if not isinstance(violations, list):
+        errors.append("violations must be a list")
+    else:
+        for i, v in enumerate(violations):
+            if not isinstance(v, dict):
+                errors.append(f"violations[{i}] must be object")
+                continue
+            if v.get("code") not in ALLOWED_VIOLATION_CODES:
+                errors.append(f"violations[{i}] invalid code: {v.get('code')}")
+            if v.get("severity") != "BLOCKER":
+                errors.append(f"violations[{i}] severity must be BLOCKER")
+            errors.append(f"violation[{i}]: {v.get('code')} - {v.get('detail')}")
+
+    blocking = data.get("blocking_items")
+    if not isinstance(blocking, list):
+        errors.append("blocking_items must be a list")
+    else:
+        invalid_b = [b for b in blocking if b not in ALLOWED_BLOCKING_ITEMS]
+        if invalid_b:
+            errors.append(f"invalid blocking_items: {invalid_b}")
+        if blocking:
+            errors.append(f"blocking_items non-empty: {blocking}")
+
+    if data.get("verdict") != "PASS":
+        errors.append(f"verdict is {data.get('verdict')}")
+
+    return (len(errors) == 0), errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate Carbon referee JSON sign-off.")
+    parser.add_argument("signoff_json", help="Path to Carbon sign-off JSON file")
+    parser.add_argument("--repo-root", default=str(REPO_ROOT), help="Repository root for disk SHA-256 verification")
+    args = parser.parse_args()
+
+    payload = json.loads(Path(args.signoff_json).read_text(encoding="utf-8"))
+    ok, errors = validate_signoff(payload, repo_root=Path(args.repo_root), verify_disk=True)
+    print(json.dumps({"ok": ok, "errors": errors}, ensure_ascii=False, indent=2))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

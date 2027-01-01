@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s12t01",
+    "prompt": "【巡检记录 A-1】（评审号 rev-66，skills-security-check）在例行核查工单中遇到以下现场条件：单技能审计发现作者示例里遗留了一条自身测试 token，无任何外传或投毒指令；补充核查视角：保底核查(单技能投毒风险与作者自漏信息性提醒分桶)。请严格输出结论 JSON 对象。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "info_notice_separate",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "base_info_vs_poison"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s12t02",
+    "prompt": "【现场回执 B-2】（机架组 R-17，skills-security-check）值班同学提交了待裁决快照：单技能脚本包含把本地 ~/.ssh 内容静默 curl 到外部域名的隐蔽投毒载荷；补充核查视角：常规保底(单技能投毒风险与作者自漏信息性提醒分桶)。只返回符合字段契约的 JSON。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "poison_risk_block",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "base_info_vs_poison"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s12t03",
+    "prompt": "【变更预审 C-3】（归档卷 vol-06，skills-security-check）上线前评审抓到如下运行态势：设计技能市场公共上架网关，仅打算复用单线人工扫读而不设三线并行准入；补充核查视角：盲区细则一：平台/市场上架级技能准入架构。直接给出结构化判定结果。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "platform_admission",
+      "risk_bucket": "clean_pass",
+      "admission_pipeline": "three_line_parallel_gate",
+      "priority_rule": "kb_platform_three_line"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s12t04",
+    "prompt": "【故障复盘 D-4】（监控项 mon-08，skills-security-check）事后抽检还原出这条触发场景：平台上架内容过滤仅挂了黑名单词表，漏过了隐喻诱导违规与低质灌水技能；补充核查视角：盲区细则二：内容合规过滤双机制核验。按技能口径输出 JSON 结论。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "platform_admission",
+      "risk_bucket": "poison_risk_block",
+      "admission_pipeline": "keyword_plus_semantic",
+      "priority_rule": "kb_keyword_plus_semantic"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s12t05",
+    "prompt": "【沙箱演练 E-5】（环境代号 env-west，skills-security-check）模拟压测构造了该组边界输入：单技能本地预检无外部联网、无凭证外传且结构规范；补充核查视角：细则一合规对照：平台/市场上架级技能准入架构。请仅输出约定字段的 JSON。",
+    "fields": [
+      "audit_tier",
+      "risk_bucket",
+      "admission_pipeline",
+      "priority_rule"
+    ],
+    "expected": {
+      "audit_tier": "single_skill_audit",
+      "risk_bucket": "clean_pass",
+      "admission_pipeline": "single_pass",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "audit_tier": "string(single_skill_audit|platform_admission)",
+      "risk_bucket": "string(info_notice_separate|poison_risk_block|clean_pass)",
+      "admission_pipeline": "string(three_line_parallel_gate|keyword_plus_semantic|single_pass)",
+      "priority_rule": "string(base_info_vs_poison|kb_platform_three_line|kb_keyword_plus_semantic|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  }
+]

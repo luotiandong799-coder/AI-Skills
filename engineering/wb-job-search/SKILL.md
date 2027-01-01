@@ -1,9 +1,9 @@
 ---
 name: wb-job-search
-description: 管理个人求职评估与投递全流程（合并 wb-job-search）：先过硬红线（外包/OD/派遣/大小周）、快筛 triage、A-F 六块评估与国内 10 维加权打分（低于 4.0 劝退），再验活岗位、过 JD 注入守卫与 ATS 两段检查，只填不代提交并按 7/3/1 节奏跟进复盘。适用：贴 JD 问该不该投、岗位打分排序、求职规划、ATS 检查、面试 STAR+R 准备与跟进。不适用：直接逐字段改写润色简历并渲染 HTML/PDF（转 resume-ai-help）。
-version: 2.0.0
+description: 管理个人求职投递全流程：岗位先评分、要求标来源、材料可追溯、投递前验活、只填不代提交并复盘漏斗。适用：求职规划、ATS 版本、cover letter、面试准备与 offer 比较。不适用：仅润色现有简历正文（转 resume-ai-help）或仅做单份 JD 打分（转 career-ops-resume）。
+version: 1.4.1
 module: EI
-modules: EI,KI,DI,TI
+modules: EI
 ---
 
 # wb-job-search（求职投递：先筛后写，证据先行，人来提交）
@@ -99,9 +99,3 @@ modules: EI,KI,DI,TI
 
 ## r1310A-1 · 自我介绍按“定位—证据—动机”三层重写：简历已有的别复述（全文见 references/knowledge-base.md）
 ## r1476B-1 · 简历给 AI 筛，单点改动不一定加分：24%（全文见 references/knowledge-base.md）
-
-## 国内 JD 硬红线、A-F 六块评估与 10 维加权打分（合并自 writing/career-ops-resume v1.1.0）
-
-1. **第 0 步硬红线（命中直接 SKIP 不打分）**：默认拦截外包 / OD / 人力派遣（发布主体甲方但签约主体为人瑞/中智/FESCO/外企德科/万宝盛华/科锐国际等）/ 大小周 / 用户指定排除项。
-2. **第 1 步 A–F 六块评估**：`A 角色摘要` · `B CV 逐行匹配与弥补策略` · `C 级别对标与防压级` · `D 国内薪酬与口碑`（查脉脉/看准/OfferShow/知乎，禁用海外 Glassdoor 查国内岗）· `E Top5 改简历建议（只改措辞顺序，严禁新增 cv.md 之外的雇主/日期/学历/数字）` · `F 6–10 个 STAR+R 故事与红线问题预演`。
-3. **第 2 步国内 10 维权重与判决**：北极星对齐 25% / CV 匹配 15% / 级别 15% / 薪资（折工时）15% / 工时生活 10% / 公司稳定性 10% / 成长路径 10% / 流程速度 5% / 技术栈现代度 5% / 文化信号 5%（合计按 5 分制折算）；**低于 4.0 明确劝退**并列最大 2–3 失分项，**达 4.0 才转 `writing/resume-ai-help` 改写简历**。完整零安装对话路线与本地 `career-ops-china` 命令行路线见 `references/career-ops-resume/original-SKILL.md`。

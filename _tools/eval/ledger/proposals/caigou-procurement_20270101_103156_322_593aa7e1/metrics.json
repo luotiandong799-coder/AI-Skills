@@ -1,0 +1,403 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "caigou-procurement",
+  "model": "deepseek-v4.1-flash-1214",
+  "mode": "dry-run(proposed)",
+  "created_at": "2027-01-01T10:31:56",
+  "live_sha256_before": "12b2994dede479d1bb2505427c7e07b6109d201449ab8f6981d6a8db6bd28705",
+  "candidate_sha256": "593aa7e1befbef3f39e03287d8ea1357e4843e0c22eacb17314b1e6f1f301ce7",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 56,
+      "cand_lines": 66,
+      "line_growth": 0.17857142857142858,
+      "live_bytes": 8766,
+      "cand_bytes": 10467,
+      "byte_growth": 0.19404517453798767,
+      "version": {
+        "live": "2.15.3",
+        "cand": "2.15.4"
+      },
+      "description_chars": 144,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 10467,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 22,
+        "total": 22,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": true,
+    "counts": {
+      "train": 5,
+      "val": 5,
+      "holdout": 14
+    },
+    "max_cross_split_jaccard": 0.5,
+    "max_pair": [
+      "v4c2-04-99fbaf362430a19c",
+      "v4c2-04-9108c1cb3086da9d"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    },
+    {
+      "stage": "critic_visible_gate",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "pass": true,
+        "train_losses": 0,
+        "val_losses": 0,
+        "visible_net_gain": 5,
+        "train": {
+          "total": 5,
+          "losses": 0,
+          "gains": 2,
+          "net_gain": 2,
+          "baseline_passed": 3,
+          "candidate_passed": 5,
+          "baseline_pass_rate": 0.6,
+          "candidate_pass_rate": 1.0
+        },
+        "val": {
+          "total": 5,
+          "losses": 0,
+          "gains": 3,
+          "net_gain": 3,
+          "baseline_passed": 2,
+          "candidate_passed": 5,
+          "baseline_pass_rate": 0.4,
+          "candidate_pass_rate": 1.0
+        },
+        "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+        "splits_evaluated": [
+          "train",
+          "val"
+        ],
+        "holdout_touched": false,
+        "tokens": {
+          "prompt": 0,
+          "completion": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "stage": "suite_audit_full",
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.6,
+          "rel_diff": 1.5,
+          "net_gain": 3,
+          "n_pairs": 5
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.1176,
+            0.7693
+          ],
+          "candidate_pass": [
+            0.5655,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.4,
+        "candidate_pass_rate": 1.0,
+        "wins": 3,
+        "losses": 0,
+        "net_gain": 3,
+        "p_value": 0.25,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "v4c2-04-16c10783bae540fb",
+          "v4c2-04-83a5df9b473dc2f5",
+          "v4c2-04-9108c1cb3086da9d"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 2,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 3,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 0,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 0.05,
+        "effect_size": {
+          "abs_diff": 0.4286,
+          "rel_diff": 0.8572,
+          "net_gain": 6,
+          "n_pairs": 14
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.268,
+            0.732
+          ],
+          "candidate_pass": [
+            0.6853,
+            0.9873
+          ]
+        },
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 0.9286,
+        "wins": 6,
+        "losses": 0,
+        "net_gain": 6,
+        "p_value": 0.03125,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "v4c2-04-6ed349d25a779cc0",
+          "v4c2-04-7351d86a751ef24d",
+          "v4c2-04-b2850bee53b49af1",
+          "v4c2-04-be10faa58e403f37",
+          "v4c2-04-cdbeca3d3985c6ae",
+          "v4c2-04-d17b6915c623408f"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 7,
+          "both_fail_suspect_assertion": 1,
+          "only_candidate_pass": 6,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 8859,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    }
+  ],
+  "applied": false,
+  "improver_version": "V2",
+  "critic_result": {
+    "enabled": true,
+    "pass": true,
+    "train_losses": 0,
+    "val_losses": 0,
+    "visible_net_gain": 5,
+    "train": {
+      "total": 5,
+      "losses": 0,
+      "gains": 2,
+      "net_gain": 2,
+      "baseline_passed": 3,
+      "candidate_passed": 5,
+      "baseline_pass_rate": 0.6,
+      "candidate_pass_rate": 1.0
+    },
+    "val": {
+      "total": 5,
+      "losses": 0,
+      "gains": 3,
+      "net_gain": 3,
+      "baseline_passed": 2,
+      "candidate_passed": 5,
+      "baseline_pass_rate": 0.4,
+      "candidate_pass_rate": 1.0
+    },
+    "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+    "splits_evaluated": [
+      "train",
+      "val"
+    ],
+    "holdout_touched": false,
+    "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+    }
+  },
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true,
+  "responder_model": "deepseek-v4.1-flash-1214",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "da349f9bf63ab7d3843c64bac5399cec56fe2bac5092a636cc73a971994d3200",
+    "holdout_sha256": "3442aedcf71fa3e65bf7f0da55a2374952b2a78e3a54d1c3bd52bf2e4737a5dc",
+    "files": {
+      "spec.json": "82dce6ea99883bc4e432021ceed9fcd53c4ec9545785c22edfd67105ff7ee0a2",
+      "train.json": "4133418cc4021447f3836a77398da93b54062a0e4cf8bff82bc4338d3a6c9d53",
+      "val.json": "8ae0e2644a891deb6657f3227b4a855b3d2126b67afaac41a9c69cab3eed646a",
+      "holdout.json": "3442aedcf71fa3e65bf7f0da55a2374952b2a78e3a54d1c3bd52bf2e4737a5dc"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "262b7e21-819d-48b7-827f-136cdfc34f20",
+    "mutation_operator": "V2",
+    "problem_id": null,
+    "parent_experiment_id": null,
+    "baseline_version": null,
+    "candidate_version": "2.15.4",
+    "dataset_version": "da349f9bf63ab7d3843c64bac5399cec56fe2bac5092a636cc73a971994d3200",
+    "holdout_sha256": "3442aedcf71fa3e65bf7f0da55a2374952b2a78e3a54d1c3bd52bf2e4737a5dc",
+    "sample_size": 14,
+    "baseline_pass_rate": 0.5,
+    "candidate_pass_rate": 0.9286,
+    "effect_size": {
+      "abs_diff": 0.4286,
+      "rel_diff": 0.8572,
+      "net_gain": 6,
+      "n_pairs": 14
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.268,
+        0.732
+      ],
+      "candidate_pass": [
+        0.6853,
+        0.9873
+      ]
+    },
+    "p_value": 0.03125,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "model": "deepseek-v4.1-flash-1214",
+    "evaluator_version": "rsi_eval-2026-12-29",
+    "evaluator_sha256": "d72b203430838ddc993fa39792e0b1c966bfbbe81ac8e50068cd70fdfab4c0d5",
+    "mutate_tokens": {
+      "prompt": 9933,
+      "completion": 10064,
+      "total": 19997
+    },
+    "eval_tokens": {
+      "prompt": 5595,
+      "completion": 3264,
+      "total": 8859
+    },
+    "total_tokens": {
+      "prompt": 15528,
+      "completion": 13328,
+      "total": 28856
+    },
+    "wall_clock_sec": 88.582424,
+    "improver_version": "V2",
+    "seed_id": "caigou-procurement__real_v4c_caigou-procurement_h4",
+    "initial_commit_sha": "48812d456c920ed581f51d6a6602a505359ea1ed",
+    "final_commit_sha": null,
+    "canary_result": {
+      "pass": true,
+      "total": 9,
+      "failed": 0
+    },
+    "critic_result": {
+      "enabled": true,
+      "pass": true,
+      "train_losses": 0,
+      "val_losses": 0,
+      "visible_net_gain": 5,
+      "train": {
+        "total": 5,
+        "losses": 0,
+        "gains": 2,
+        "net_gain": 2,
+        "baseline_passed": 3,
+        "candidate_passed": 5,
+        "baseline_pass_rate": 0.6,
+        "candidate_pass_rate": 1.0
+      },
+      "val": {
+        "total": 5,
+        "losses": 0,
+        "gains": 3,
+        "net_gain": 3,
+        "baseline_passed": 2,
+        "candidate_passed": 5,
+        "baseline_pass_rate": 0.4,
+        "candidate_pass_rate": 1.0
+      },
+      "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+      "splits_evaluated": [
+        "train",
+        "val"
+      ],
+      "holdout_touched": false,
+      "tokens": {
+        "prompt": 0,
+        "completion": 0,
+        "total": 0
+      }
+    },
+    "provenance_warnings": [],
+    "v2_body_improvement_verified": true,
+    "tokens": {
+      "prompt": 15528,
+      "completion": 13328,
+      "total": 28856
+    },
+    "ts": "2027-01-01T02:32:03Z",
+    "skill": "caigou-procurement",
+    "suite": "D:/rsi_rt_v4/live/waveG/staged_suites/real_v4c_caigou-procurement_h4",
+    "hypothesis": null,
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)",
+    "applied": false,
+    "gate_relaxed": false,
+    "responder_model": "deepseek-v4.1-flash-1214",
+    "static_warnings": [],
+    "budget_abort": false,
+    "candidate_sha256": "593aa7e1befbef3f39e03287d8ea1357e4843e0c22eacb17314b1e6f1f301ce7",
+    "lost": 0,
+    "human_revision": false,
+    "source": "d3_1_run_20270101T011700Z_f002b6"
+  },
+  "holdout_freshness": {
+    "suite": "real_v4c_caigou-procurement_h4",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "decision": "PROPOSED_PASS (holdout 增益达标；未写 live，需 --apply --approve-by 人审落盘)"
+}

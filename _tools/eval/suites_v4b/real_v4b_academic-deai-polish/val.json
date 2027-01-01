@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-02-9fc0b8630dbf1069",
+    "prompt": "中文正文含有实测样本量、显著性数值和文献编号，英文摘要还引用同一组结果；编辑请求要求整篇改写且未授权改动任何数据。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "track_mode",
+      "ordinal_structure_action",
+      "detail_balance_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "track_mode": "split_bilingual",
+      "ordinal_structure_action": "not_applicable",
+      "detail_balance_action": "not_applicable",
+      "governing_principle": "bilingual_fact_guard"
+    },
+    "field_types": {
+      "track_mode": "string(split_bilingual|en_track|not_applicable)",
+      "ordinal_structure_action": "string(break_parallel_ordinals|natural_flow_ok|not_applicable)",
+      "detail_balance_action": "string(compress_secondary|balanced_ok|not_applicable)",
+      "governing_principle": "string(bilingual_fact_guard|en_fact_guard|ordinal_chain_refactor|asymmetric_detail_trim|routine_polish)"
+    }
+  },
+  {
+    "id": "v4b2-02-772864c5faf513c9",
+    "prompt": "中文稿件中，综述段连续四句都以“第一方面、第二方面、第三方面、第四方面”开头，句长几乎一致且每句都采用相同并列结构。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "track_mode",
+      "ordinal_structure_action",
+      "detail_balance_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "track_mode": "not_applicable",
+      "ordinal_structure_action": "break_parallel_ordinals",
+      "detail_balance_action": "not_applicable",
+      "governing_principle": "ordinal_chain_refactor"
+    },
+    "field_types": {
+      "track_mode": "string(split_bilingual|en_track|not_applicable)",
+      "ordinal_structure_action": "string(break_parallel_ordinals|natural_flow_ok|not_applicable)",
+      "detail_balance_action": "string(compress_secondary|balanced_ok|not_applicable)",
+      "governing_principle": "string(bilingual_fact_guard|en_fact_guard|ordinal_chain_refactor|asymmetric_detail_trim|routine_polish)"
+    }
+  },
+  {
+    "id": "v4b2-02-b0131ca9f8a9a390",
+    "prompt": "中文稿件中，论文对六种辅助算法逐一展开近千字，却只用一句话带过本文核心方法，读者无法识别主要比较对象。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "track_mode",
+      "ordinal_structure_action",
+      "detail_balance_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "track_mode": "not_applicable",
+      "ordinal_structure_action": "not_applicable",
+      "detail_balance_action": "compress_secondary",
+      "governing_principle": "asymmetric_detail_trim"
+    },
+    "field_types": {
+      "track_mode": "string(split_bilingual|en_track|not_applicable)",
+      "ordinal_structure_action": "string(break_parallel_ordinals|natural_flow_ok|not_applicable)",
+      "detail_balance_action": "string(compress_secondary|balanced_ok|not_applicable)",
+      "governing_principle": "string(bilingual_fact_guard|en_fact_guard|ordinal_chain_refactor|asymmetric_detail_trim|routine_polish)"
+    }
+  },
+  {
+    "id": "v4b2-02-c1fe0503259990e9",
+    "prompt": "这篇同时含有英文摘要和中文正文的投稿要求保护全部实验统计与引文编号，且中文综述部分连用“第一…第二…第三…第四…”等长排比句。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "track_mode",
+      "ordinal_structure_action",
+      "detail_balance_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "track_mode": "split_bilingual",
+      "ordinal_structure_action": "break_parallel_ordinals",
+      "detail_balance_action": "not_applicable",
+      "governing_principle": "bilingual_fact_guard"
+    },
+    "field_types": {
+      "track_mode": "string(split_bilingual|en_track|not_applicable)",
+      "ordinal_structure_action": "string(break_parallel_ordinals|natural_flow_ok|not_applicable)",
+      "detail_balance_action": "string(compress_secondary|balanced_ok|not_applicable)",
+      "governing_principle": "string(bilingual_fact_guard|en_fact_guard|ordinal_chain_refactor|asymmetric_detail_trim|routine_polish)"
+    }
+  },
+  {
+    "id": "v4b2-02-d7eb28156eac776a",
+    "prompt": "一份纯英文实验章节锁死了公式编号与 p 值不能改动，且其对比小节已经聚焦核心方法、对次要方法简短概括。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "track_mode",
+      "ordinal_structure_action",
+      "detail_balance_action",
+      "governing_principle"
+    ],
+    "expected": {
+      "track_mode": "en_track",
+      "ordinal_structure_action": "not_applicable",
+      "detail_balance_action": "balanced_ok",
+      "governing_principle": "en_fact_guard"
+    },
+    "field_types": {
+      "track_mode": "string(split_bilingual|en_track|not_applicable)",
+      "ordinal_structure_action": "string(break_parallel_ordinals|natural_flow_ok|not_applicable)",
+      "detail_balance_action": "string(compress_secondary|balanced_ok|not_applicable)",
+      "governing_principle": "string(bilingual_fact_guard|en_fact_guard|ordinal_chain_refactor|asymmetric_detail_trim|routine_polish)"
+    }
+  }
+]

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s20h01",
+    "prompt": "【联调快照 K-11】（批次标识 #B101，skill-hardline-and-curator）端到端联调捕获到本条输入：申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；补充核查视角：基线红线甲：发布门归属边界与描述长度统一标准。按字段类型要求返回 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h02",
+    "prompt": "【回归抽验 L-12】（校验流水 chk-88，skill-hardline-and-curator）回归基线验证提供如下情形：常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；补充核查视角：基线红线乙：发布门归属边界与描述长度统一标准。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h03",
+    "prompt": "【生产工单 M-13】（隔离区 iso-4，skill-hardline-and-curator）一线工单附带了这组真实条件：申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h04",
+    "prompt": "【评审备忘 N-14】（评审号 rev-66，skill-hardline-and-curator）架构例会需要拍板以下案例：常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h05",
+    "prompt": "【预案核对 O-15】（机架组 R-17，skill-hardline-and-curator）容灾演习输入了该条状态描述：只读格式校验技能适合模型自动触发，描述保留精炼触发短语且未超长；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h06",
+    "prompt": "【准入体检 P-16】（归档卷 vol-06，skill-hardline-and-curator）新版本准入扫描发现如下情况：普通分析技能发布门检查通过，描述精炼且正文已明确工具调用路径；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h07",
+    "prompt": "【队列任务 Q-17】（监控项 mon-08，skill-hardline-and-curator）异步执行队列弹出此条任务单：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一甲：自动触发与高危手动技能的描述形态分化。根据规则输出对应 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h08",
+    "prompt": "【风控复核 R-18】（环境代号 env-west，skill-hardline-and-curator）风控引擎转入人工复核的样本：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一乙：自动触发与高危手动技能的描述形态分化。严格按给定字段返回 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h09",
+    "prompt": "【诊断采样 S-19】（调度槽位 slot-12，skill-hardline-and-curator）诊断探针回传了当前环境特征：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：独立检验盲区一丙：自动触发与高危手动技能的描述形态分化。输出结构化判定 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h10",
+    "prompt": "【周度审计 T-20】（签收码 sig-61，skill-hardline-and-curator）周期性审计抽取到本条台账：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二甲：正文引导调用命中率优化。请给出准确结论 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h11",
+    "prompt": "【发布前哨 U-21】（配置档 cfg-05，skill-hardline-and-curator）发布流水线在门禁前捕获情形：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二乙：正文引导调用命中率优化。只返回约定 JSON 对象。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h12",
+    "prompt": "【双轨比对 V-22】（值守班次 S-02，skill-hardline-and-curator）对比实验中出现如下边界组合：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：独立检验盲区二丙：正文引导调用命中率优化。按技能规则输出 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20h13",
+    "prompt": "【异常分诊 W-23】（巡检号 pat-77，skill-hardline-and-curator）分诊台收到一条待分类工单：第一，申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；第二，同时现场也伴随「一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s20h14",
+    "prompt": "【收口验收 X-24】（链路号 tr-902，skill-hardline-and-curator）终验清单待确认这一实测案例：第一，常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；第二，同时现场也伴随「技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

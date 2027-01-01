@@ -1,8 +1,8 @@
 ---
 name: paper-close-reading
-description: 以读者视角对单篇学术论文做批判性精读并支持本地文献库归档：锁定材料上限产出溯源 D/C/A 卡或 11 板块组会汇报大纲，配脚本验孤儿链及 SQLite FTS5 三态（保留/不收藏/未分类）文献库检索。适用：精读/逐图分析论文、找研究缺口或本地文献收文归类。不适用：知网多篇批量检索下载（转 cnki-researcher）或参考文献真伪专项核查（转 citation-fabrication-guard）。
+description: 以读者视角对单篇学术论文做批判性精读：锁定模式与材料上限，产出溯源三态 D-卡、证据对齐 C-卡与含放弃条件的 A-卡，并用脚本验链接孤儿。适用：精读/逐图逐表分析论文或找研究缺口。不适用：多篇检索筛选（转 cnki-researcher）或正式审稿裁决。
 agent_created: true
-version: 1.1.0
+version: 1.0.0
 module: KI
 modules: KI,VI
 ---
@@ -13,7 +13,7 @@ modules: KI,VI
 
 ## 一、分工与边界（什么时候不用本技能）
 
-- 多篇文献检索、筛选、CNKI 对照表 → 用 `research/cnki-researcher`（含原 `cnki-search` / `cnki-evidence-table` 阶段）；行业/产品横纵分析 → 用 `research/user-centric-research`（其「单篇论文精读走 paper-close-reading」路由即本技能）。
+- 多篇文献检索、筛选、CNKI 对照表 → 用 `research/cnki-researcher`（含原 `cnki-search` / `cnki-evidence-table` 阶段）；行业/产品横纵分析 → 用 `research/wb-hv-research`（其「单篇论文精读走 paper-close-reading」路由即本技能）。
 - 参考文献/DOI 真实性核验 → 配合 `research/citation-fabrication-guard`；对照实验样本量与 MDE 精算 → 用 `research/wb-experiment-design`（本技能 A-卡只给可证伪实验骨架与估算假设，不冒充功效分析结论）。
 - 新闻、长评、宣传文案等非学术公共文本批判解读 → 走公共文本批判阅读技能，不用本技能；给自有论文搭章节主线与骨架 → 走论文主线类技能。
 - 用户给了正式投稿稿件并要求模拟审稿：未授权或涉密未确认前只处理本地公开/自有材料，结论标注为「读者批评草稿」，最终意见由人负责。
@@ -126,11 +126,3 @@ python scripts/audit_reading.py --ledger path/to/ledger.json --note-dir path/to/
 - **别在写完全篇后才补证据编号**：阅读时同步记录 `Dxx/Cxx/E图xx` 与页码，最后补编号最容易张冠李戴、把图 2 的数值安到图 3 头上。
 
 ## r1565A 论文精读方法论内化（Norman 三层精读 + GitHub 同类源码级取长补短）（全文见 references/knowledge-base.md）
-
-## 11 板块组会汇报精读与本地 SQLite 文献库（合并自 research-literature-manager 插件）
-
-- **何时启用扩展模式**：除默认的 D/C/A 批判卡片外，当用户要求「出 11 板块组会/答辩汇报大纲」或「收文归档进本地文献库（保留 / 不收藏 / 未分类三文件夹 + SQLite FTS5 全文标签检索 + 统计仪表盘）」时，读取 `references/litlib-guide.md`。
-- **随包本地脚本（`scripts/litlib/`，纯 Python 标准库 + SQLite FTS5）**：
-  - `python scripts/litlib/litlib.py 收文|归档|判定|检索|统计|修复 ...`（可用环境变量 `LITLIB_ROOT` 指定本地文献库根目录，源文件只复制不移动原件）；
-  - `scripts/litlib/图数审计.py`（核对主图/附图表清点完整性）与 `scripts/litlib/交付门禁.py`；
-  - 隐私红线：精读产物只保留论文原文署名的作者与机构原貌（不做音译/推测补全），绝不采集或写入读者个人信息。

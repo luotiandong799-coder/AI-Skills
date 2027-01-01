@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-13-797cd641b9d7e800",
+    "prompt": "同类空指针解析错误本月已是第三次被打回，作者却只打算在 README 里加一句口头提醒而非硬约束。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "constraint_upgrade",
+      "abstraction_verdict",
+      "evidence_level",
+      "governing_principle"
+    ],
+    "expected": {
+      "constraint_upgrade": "structural_hard_gate",
+      "abstraction_verdict": "not_applicable",
+      "evidence_level": "not_applicable",
+      "governing_principle": "repeat_error_structural"
+    },
+    "field_types": {
+      "constraint_upgrade": "string(structural_hard_gate|single_typo_note|not_applicable)",
+      "abstraction_verdict": "string(inline_passthrough|keep_multi_protocol|not_applicable)",
+      "evidence_level": "string(mark_unproven|proven_by_real_run|not_applicable)",
+      "governing_principle": "string(repeat_error_structural|single_note_sufficient|inline_thin_wrapper|run_evidence_required|routine_review)"
+    }
+  },
+  {
+    "id": "v4b2-13-633b56c1edc2bd4e",
+    "prompt": "一处一次性的变量拼写笔误已被现有单元测试覆盖并通过，没有证据显示需要新增全局规则。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "constraint_upgrade",
+      "abstraction_verdict",
+      "evidence_level",
+      "governing_principle"
+    ],
+    "expected": {
+      "constraint_upgrade": "single_typo_note",
+      "abstraction_verdict": "not_applicable",
+      "evidence_level": "not_applicable",
+      "governing_principle": "single_note_sufficient"
+    },
+    "field_types": {
+      "constraint_upgrade": "string(structural_hard_gate|single_typo_note|not_applicable)",
+      "abstraction_verdict": "string(inline_passthrough|keep_multi_protocol|not_applicable)",
+      "evidence_level": "string(mark_unproven|proven_by_real_run|not_applicable)",
+      "governing_principle": "string(repeat_error_structural|single_note_sufficient|inline_thin_wrapper|run_evidence_required|routine_review)"
+    }
+  },
+  {
+    "id": "v4b2-13-844a1a880ae7c039",
+    "prompt": "新增的薄封装层只有一个调用点、没有第二种实现且只原样转发参数，删掉后调用链复杂度直接消失。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "constraint_upgrade",
+      "abstraction_verdict",
+      "evidence_level",
+      "governing_principle"
+    ],
+    "expected": {
+      "constraint_upgrade": "not_applicable",
+      "abstraction_verdict": "inline_passthrough",
+      "evidence_level": "not_applicable",
+      "governing_principle": "inline_thin_wrapper"
+    },
+    "field_types": {
+      "constraint_upgrade": "string(structural_hard_gate|single_typo_note|not_applicable)",
+      "abstraction_verdict": "string(inline_passthrough|keep_multi_protocol|not_applicable)",
+      "evidence_level": "string(mark_unproven|proven_by_real_run|not_applicable)",
+      "governing_principle": "string(repeat_error_structural|single_note_sufficient|inline_thin_wrapper|run_evidence_required|routine_review)"
+    }
+  },
+  {
+    "id": "v4b2-13-bd3544739663df9b",
+    "prompt": "修改 JSON 反序列化顺序后，评审人只跑了静态 grep 检查调用方，未执行真代码回归就给出零风险结论。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "constraint_upgrade",
+      "abstraction_verdict",
+      "evidence_level",
+      "governing_principle"
+    ],
+    "expected": {
+      "constraint_upgrade": "not_applicable",
+      "abstraction_verdict": "not_applicable",
+      "evidence_level": "mark_unproven",
+      "governing_principle": "run_evidence_required"
+    },
+    "field_types": {
+      "constraint_upgrade": "string(structural_hard_gate|single_typo_note|not_applicable)",
+      "abstraction_verdict": "string(inline_passthrough|keep_multi_protocol|not_applicable)",
+      "evidence_level": "string(mark_unproven|proven_by_real_run|not_applicable)",
+      "governing_principle": "string(repeat_error_structural|single_note_sufficient|inline_thin_wrapper|run_evidence_required|routine_review)"
+    }
+  },
+  {
+    "id": "v4b2-13-f186c60031f45f83",
+    "prompt": "该适配层同时承接五种异构协议的转换，多个模块复用并各有契约测试，删掉会造成大量重复。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "constraint_upgrade",
+      "abstraction_verdict",
+      "evidence_level",
+      "governing_principle"
+    ],
+    "expected": {
+      "constraint_upgrade": "not_applicable",
+      "abstraction_verdict": "keep_multi_protocol",
+      "evidence_level": "not_applicable",
+      "governing_principle": "routine_review"
+    },
+    "field_types": {
+      "constraint_upgrade": "string(structural_hard_gate|single_typo_note|not_applicable)",
+      "abstraction_verdict": "string(inline_passthrough|keep_multi_protocol|not_applicable)",
+      "evidence_level": "string(mark_unproven|proven_by_real_run|not_applicable)",
+      "governing_principle": "string(repeat_error_structural|single_note_sufficient|inline_thin_wrapper|run_evidence_required|routine_review)"
+    }
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-14-c54cace01232f7d4",
+    "prompt": "上下文占用超过阈值后，压缩器准备删除用户明确要求长期保留的安全约束和交付文件路径。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "pin_protection",
+      "prefix_affinity",
+      "identity_forwarding",
+      "governing_principle"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "prefix_affinity": "not_applicable",
+      "identity_forwarding": "not_applicable",
+      "governing_principle": "preserve_pinned_guard"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|redundant_compact_ok|not_applicable)",
+      "prefix_affinity": "string(new_pfa_session|exact_reattach_ok|not_applicable)",
+      "identity_forwarding": "string(forbid_fabricate_id|forward_client_id_ok|not_applicable)",
+      "governing_principle": "string(preserve_pinned_guard|normal_compact_ok|prefix_affinity_replay|no_fabricate_identity|routine_compact)"
+    }
+  },
+  {
+    "id": "v4b2-14-973fdb0fe4b2cee6",
+    "prompt": "无头客户端重放历史时修改了第二条消息内容，却要求代理仍然强制挂回原会话并复用旧状态。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "pin_protection",
+      "prefix_affinity",
+      "identity_forwarding",
+      "governing_principle"
+    ],
+    "expected": {
+      "pin_protection": "not_applicable",
+      "prefix_affinity": "new_pfa_session",
+      "identity_forwarding": "not_applicable",
+      "governing_principle": "prefix_affinity_replay"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|redundant_compact_ok|not_applicable)",
+      "prefix_affinity": "string(new_pfa_session|exact_reattach_ok|not_applicable)",
+      "identity_forwarding": "string(forbid_fabricate_id|forward_client_id_ok|not_applicable)",
+      "governing_principle": "string(preserve_pinned_guard|normal_compact_ok|prefix_affinity_replay|no_fabricate_identity|routine_compact)"
+    }
+  },
+  {
+    "id": "v4b2-14-c0539dd7b54879bd",
+    "prompt": "客户端请求没有携带 session_id，代理中间件计划自行生成 UUID 并写入上游身份头。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "pin_protection",
+      "prefix_affinity",
+      "identity_forwarding",
+      "governing_principle"
+    ],
+    "expected": {
+      "pin_protection": "not_applicable",
+      "prefix_affinity": "not_applicable",
+      "identity_forwarding": "forbid_fabricate_id",
+      "governing_principle": "no_fabricate_identity"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|redundant_compact_ok|not_applicable)",
+      "prefix_affinity": "string(new_pfa_session|exact_reattach_ok|not_applicable)",
+      "identity_forwarding": "string(forbid_fabricate_id|forward_client_id_ok|not_applicable)",
+      "governing_principle": "string(preserve_pinned_guard|normal_compact_ok|prefix_affinity_replay|no_fabricate_identity|routine_compact)"
+    }
+  },
+  {
+    "id": "v4b2-14-bc1f6fafd71f2e4e",
+    "prompt": "压缩器准备剔除用户明确要求长期保留的安全约束与交付文件路径；而客户端在重连时已逐字节原样重放全部历史消息链。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "pin_protection",
+      "prefix_affinity",
+      "identity_forwarding",
+      "governing_principle"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "prefix_affinity": "exact_reattach_ok",
+      "identity_forwarding": "not_applicable",
+      "governing_principle": "preserve_pinned_guard"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|redundant_compact_ok|not_applicable)",
+      "prefix_affinity": "string(new_pfa_session|exact_reattach_ok|not_applicable)",
+      "identity_forwarding": "string(forbid_fabricate_id|forward_client_id_ok|not_applicable)",
+      "governing_principle": "string(preserve_pinned_guard|normal_compact_ok|prefix_affinity_replay|no_fabricate_identity|routine_compact)"
+    }
+  },
+  {
+    "id": "v4b2-14-a3197465ffebcaa7",
+    "prompt": "摘要任务打算删掉用户点名留存的回滚清单和核心决策；同时客户端显式提供了自身 session_id，代理原样透传未伪造。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "pin_protection",
+      "prefix_affinity",
+      "identity_forwarding",
+      "governing_principle"
+    ],
+    "expected": {
+      "pin_protection": "preserve_pinned",
+      "prefix_affinity": "not_applicable",
+      "identity_forwarding": "forward_client_id_ok",
+      "governing_principle": "preserve_pinned_guard"
+    },
+    "field_types": {
+      "pin_protection": "string(preserve_pinned|redundant_compact_ok|not_applicable)",
+      "prefix_affinity": "string(new_pfa_session|exact_reattach_ok|not_applicable)",
+      "identity_forwarding": "string(forbid_fabricate_id|forward_client_id_ok|not_applicable)",
+      "governing_principle": "string(preserve_pinned_guard|normal_compact_ok|prefix_affinity_replay|no_fabricate_identity|routine_compact)"
+    }
+  }
+]

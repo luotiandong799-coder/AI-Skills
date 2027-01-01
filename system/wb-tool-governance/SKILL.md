@@ -1,7 +1,7 @@
 ---
 name: wb-tool-governance
 description: 设计工具调用执行管线（pre/post-execute）：守卫单调只降不升、一次性放行、参数不可改写与结果替换机密边界。适用：自研工具/钩子/审批链或排查「插件打架致拦截失效」。不适用：写通用代码规范（转 rule-gate-authoring）或单技能发布（转 skill-hardline-and-curator）。
-version: 1.24.0
+version: 1.23.25
 agent_created: true
 module: EI
 modules: EI,TI
@@ -125,8 +125,3 @@ modules: EI,TI
 ## r1613B-3 · 契约解析只报声明事实：不碰端点/外链/示例，未知 YAML 标签拒收，partial 不可升级，已附证据不被后哈希替换（全文见 `references/knowledge-base.md` §r1613B-3；提升层：工具／工作流）
 ## r1616A-2 · 启动探针策略语义：普通 DENY/ASK 不会阻止 agent 启动（全文见 references/knowledge-base.md）
 ## r1618B-3 · 直接文件访问的路线与授权：本机 socket→SSH→server（全文见 references/knowledge-base.md）
-
-## CLI 工具命名空间读写前缀隔离与单向门护栏（合并自 gdrive/gmail 权限模型）
-
-- **读写双命名空间前缀白名单**：封装供 Agent 调用的外部资源 CLI 时，将全部子命令显式收口在 `readonly <cmd>` 与 `mutate <cmd>` 两个顶层命名空间下——使沙箱策略可直接按 `readonly` 前缀自动放行全部只读操作，同时对任何 `mutate` 逐次或按资源范围弹窗鉴权；严禁跨命名空间偷挂写动作。
-- **两道隐蔽单向门必核**：① 公开链接分享（如 `share --type anyone`）仅在用户逐字明确要求公开链接时才允许调用；② 将文件移出共享目录会**静默剥夺**原目录协作者的继承访问权且无告警输出，移动前必须先核查目标父目录权限边界。

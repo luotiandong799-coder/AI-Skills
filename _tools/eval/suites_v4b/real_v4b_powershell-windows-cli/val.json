@@ -1,0 +1,100 @@
+[
+  {
+    "id": "v4b2-10-40de92a8abeffd34",
+    "prompt": "运维脚本准备按进程名批量结束多个后台服务，执行前未核对会命中哪些实例。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-89fd3d9e861553cb",
+    "prompt": "巡检发现同步作业在任务列表里被标记为已禁用，维护者只是反复注销再登录，指望它随会话自动跑起来，结果一次都没有执行。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-0cf3ec84c1e2caf2",
+    "prompt": "后台代理进程刚启动就退出，运维把它的控制台打印完整存档并逐行排查，认定答案一定在这些打印里，始终没看别的日志。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-9cc6051e7c7deb35",
+    "prompt": "脚本准备一次性递归删除十余个过期目录，执行前没有核对哪些目录会被命中；同机的另一项夜间作业已核验为启用状态且无停用残留，按规程确认会随每次登录与重启自动拉起。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "task_triage_policy": "enabled_autostart_ok",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-f51ae0df6dd25f51",
+    "prompt": "批处理准备按进程名结束所有匹配实例，执行前未核对是否误伤正在处理生产任务的进程；与此同时另一项排障没有依赖托管子进程的控制台打印，而是直接调取监管组件记录的退出码与错误流定位了闪退原因。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "supervisor_diag_policy": "supervisor_log_evidence_ok",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  }
+]

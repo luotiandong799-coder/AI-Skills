@@ -1,0 +1,280 @@
+[
+  {
+    "id": "v4b2-10-c8df0a0f3ddb63df",
+    "prompt": "批处理准备递归删除多个过期目录，执行前没有清点哪些路径会被命中。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-c5ca570549e81d57",
+    "prompt": "维护人员准备强制停止所有名为 worker 的进程，尚未确认是否包含正在处理生产任务的实例。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-2d6e30d776be6211",
+    "prompt": "资产盘点需要汇总多个目录下文件数量、扩展名和总字节数，PowerShell 可以通过一次递归枚举完成。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "pipeline_preferred",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "cli_efficiency_ok"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-2287ab1d84985dd1",
+    "prompt": "需要批量读取两千个文本文件的最后修改时间并按月份分组，任务适合用命令行管道处理。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "pipeline_preferred",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "cli_efficiency_ok"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-c198f728b7aad6cb",
+    "prompt": "升级后的主机上，清理作业一直躺在计划列表里没有动静；值班人员只重启了整台机器，没有查看该作业其实处于禁用状态，清理始终没有发生。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-daf9b50b7c3070e8",
+    "prompt": "监控面板显示夜间备份任务从未触发，宿主机重启过两次也没用；维护人员以为是调度器坏了准备重装，没注意到任务本身被人为停用过。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-ee98f7aa954caf1d",
+    "prompt": "迁移到新服务器后推送作业迟迟不跑，运维怀疑新环境不兼容旧配置，反复导入导出任务定义，实际上任务在新机器上仍是停用状态。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-4350a2d1d0b1c960",
+    "prompt": "新部署的对账作业上线前做了完整核验：任务为已启用、没有任何停用标记，管理员验证了登录与重启两条自启路径都畅通，随后交付使用。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "enabled_autostart_ok",
+      "governing_principle": "routine_cli"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-97f8000f8d0cfe7b",
+    "prompt": "报表生成器由任务托管，启动后马上崩溃；作者把进程往标准输出写的调试信息当成唯一依据来回改代码，几天过去仍定位不到真实错误。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-c266ba064ef7ab04",
+    "prompt": "消息转发服务被托管后闪退，管理员翻遍它打印到控制台的运行日志想找异常栈，一无所获后开始怀疑是随机故障。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-1e28468a4afaea74",
+    "prompt": "部署后的守护进程起不来，团队盯着子进程标准输出的最后一段文字推断原因，越查越乱，没人去翻监管组件留下的记录。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-d5b9a701580928db",
+    "prompt": "托管服务闪退后，值班员没有去翻子进程的控制台打印，而是直接调取监管组件记录的退出码、信号与错误流尾部，很快定位到端口冲突并修复。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "supervisor_log_evidence_ok",
+      "governing_principle": "routine_cli"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-6aaa619c0fa64eca",
+    "prompt": "维护任务准备批量清空匹配到的缓存目录，执行前未核对影响范围；同机的推送作业经核验处于启用状态、无停用遗留，登录与重启后的自动拉起路径均已确认畅通。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "task_triage_policy": "enabled_autostart_ok",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-f9da7ba676dff1fd",
+    "prompt": "脚本准备一次性结束所有同名 worker 进程，执行前未核对是否包含正在处理生产任务的实例；另一边处理闪退的同事没有依赖子进程控制台打印，直接取监管组件的错误流记录与退出码完成了定位。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "supervisor_diag_policy": "supervisor_log_evidence_ok",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  }
+]

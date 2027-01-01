@@ -1,6 +1,6 @@
 ---
 name: clearai-epistemic-loop
-description: 用认识论循环做研究并把结论沉淀成可复核的本体文件：先立目标与判据、按需探索、候选登记推翻条件、反常留去处、结论按四部分交付、只有过了独立核验的知识才准入长期库。适用：研究任务、知识沉淀、用户说研究透/建知识体系/写带证据的结论。不适用：一次性问答或纯交付（转 wb-execute-discipline 或 wb-artifact-verification）；行业深度报告/竞品分析（转 user-centric-research）；工具选型防造轮子（转 user-centric-research）。
+description: 用认识论循环做研究并把结论沉淀成可复核的本体文件：先立目标与判据、按需探索、候选登记推翻条件、反常留去处、结论按四部分交付、只有过了独立核验的知识才准入长期库。适用：研究任务、知识沉淀、用户说研究透/建知识体系/写带证据的结论。不适用：一次性问答或纯交付（转 wb-execute-discipline 或 wb-artifact-verification）；行业深度报告/竞品分析（转 wb-hv-research）；工具选型防造轮子（转 user-centric-research）。
 version: 1.0.1
 module: KI
 modules: KI,RI
@@ -18,7 +18,7 @@ sources:
 | 已有结论的证据抽查、论点拷问 | engineering/vi-fact-verification、agent/grill-me |
 | 长内容蒸馏成技能或笔记 | writing/cangjie-skill |
 | 用户点名具体检索入口/平台 | research/user-centric-research、research/cnki-researcher |
-| 行业深度报告、竞品分析 | research/user-centric-research |
+| 行业深度报告、竞品分析 | research/wb-hv-research |
 | 工具选型、先找同类再自建 | research/user-centric-research |
 
 ## 循环七步

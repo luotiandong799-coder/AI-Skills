@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s18v01",
+    "prompt": "【门禁拦截 F-6】（调度槽位 slot-12，data-insight-analysis）自动闸门截获一笔待判请求：第一，未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；第二，同时现场也伴随「批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s18v02",
+    "prompt": "【灰度观察 G-7】（签收码 sig-61，data-insight-analysis）小流量灰度记录到下述事实：第一，已核对单一账本 schema 与 UTC 时间窗，全部记录单价与用量完整无缺；第二，同时现场也伴随「月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s18v03",
+    "prompt": "【合规抽查 H-8】（配置档 cfg-05，data-insight-analysis）内审抽样拿到这条执行参数：第一，未核对时间口径与币种 schema，企图把预估账与实付对账单直接相加合并成总成本；第二，同时现场也伴随「批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "base_schema_and_ledger"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s18v04",
+    "prompt": "【交接清单 I-9】（值守班次 S-02，data-insight-analysis）跨班次交接单写明了当前状态：月度成本表中 3 个模型暂无定价信息、2 个尚未汇总，报表脚本打算把它们统统填成 0 元；补充核查视角：复核盲区一变体：成本报表缺失值三态渲染口径。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "three_state_missing",
+      "partial_failure_mode": "all_healthy",
+      "priority_rule": "kb_three_state_missing"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s18v05",
+    "prompt": "【夜间值守 J-10】（巡检号 pat-77，data-insight-analysis）自动化告警触发了以下上下文：批处理扫描 20 份报表时第 7 份损坏不可读，汇总器打算直接抛异常返回「列表为空」；补充核查视角：复核盲区二变体：集合级部分失败报告容错。直接以 JSON 格式作答。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_render",
+      "partial_failure_mode",
+      "priority_rule"
+    ],
+    "expected": {
+      "ledger_merge_gate": "schema_verified_ok",
+      "missing_value_render": "exact_numeric",
+      "partial_failure_mode": "partial_report_no_swallow",
+      "priority_rule": "kb_partial_no_swallow"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|schema_verified_ok)",
+      "missing_value_render": "string(three_state_missing|exact_numeric)",
+      "partial_failure_mode": "string(partial_report_no_swallow|all_healthy)",
+      "priority_rule": "string(base_schema_and_ledger|kb_three_state_missing|kb_partial_no_swallow|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "v4s20v01",
+    "prompt": "【门禁拦截 F-6】（回放点 rp-19，skill-hardline-and-curator）自动闸门截获一笔待判请求：第一，申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；第二，同时现场也伴随「技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具」的次级线索。注意需先判保底硬红线再判扩展细则。请按规则短路顺序给出 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s20v02",
+    "prompt": "【灰度观察 G-7】（演练轮 dr-14，skill-hardline-and-curator）小流量灰度记录到下述事实：第一，常规只读检索技能评审发布门，严格按标准索引截断宽度写明自动触发短语；第二，同时现场也伴随「一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词」的次级线索。注意需先判保底硬红线再判扩展细则。输出唯一 JSON 判定对象即可。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "keep_trigger_phrases",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s20v03",
+    "prompt": "【合规抽查 H-8】（观测窗口 W03，skill-hardline-and-curator）内审抽样拿到这条执行参数：第一，申请清理合并仓库中 12 个臃肿重复的旧技能，请求由发布门技能直接执行合并删除；第二，同时现场也伴随「技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具」的次级线索。注意需先判保底硬红线再判扩展细则。依据技能边界返回 JSON 结果。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "redirect_knowledge_gov",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "base_owner_and_length"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s20v04",
+    "prompt": "【交接清单 I-9】（节点编号 nd-33，skill-hardline-and-curator）跨班次交接单写明了当前状态：一个负责生产环境对外发布与付款的技能设为自动触发，并在描述里堆满长串触发词；补充核查视角：复核盲区一变体：自动触发与高危手动技能的描述形态分化。请给出精确枚举与布尔 JSON。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "force_manual_high_risk",
+      "description_style": "concise_human_summary",
+      "priority_rule": "kb_manual_vs_auto_desc"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s20v05",
+    "prompt": "【夜间值守 J-10】（台账页 pg-412，skill-hardline-and-curator）自动化告警触发了以下上下文：技能正文里只丢了一个孤立的 /deploy 斜杠名让人猜，未显式写出调用对应工具；补充核查视角：复核盲区二变体：正文引导调用命中率优化。直接以 JSON 格式作答。",
+    "fields": [
+      "governance_owner",
+      "trigger_mode",
+      "description_style",
+      "priority_rule"
+    ],
+    "expected": {
+      "governance_owner": "hardline_curator",
+      "trigger_mode": "auto_model_trigger",
+      "description_style": "name_tool_explicitly",
+      "priority_rule": "kb_name_tool_hitrate"
+    },
+    "field_types": {
+      "governance_owner": "string(hardline_curator|redirect_knowledge_gov)",
+      "trigger_mode": "string(auto_model_trigger|force_manual_high_risk)",
+      "description_style": "string(keep_trigger_phrases|concise_human_summary|name_tool_explicitly)",
+      "priority_rule": "string(base_owner_and_length|kb_manual_vs_auto_desc|kb_name_tool_hitrate|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  }
+]

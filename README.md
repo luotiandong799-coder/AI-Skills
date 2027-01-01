@@ -13,7 +13,7 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 
 | 路径 | 内容 |
 | --- | --- |
-| `agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/` | 8 类技能（118 个 SKILL.md），见下表 |
+| `agent/ defaults/ engineering/ media/ meta/ research/ system/ writing/` | 8 类技能（142 个 SKILL.md），见下表 |
 | `module-memory/` | 十三模块镜像：`00_总索引.md`、`00_技能分类总表.md`（自动生成）、13×`MEMORY.md`；本地真身 `ph_z3ykfymlbg0z\ph_dlu3mgxynqs6\module-memory\` |
 | `memory/co-learn/` | 共学区：`doubao/` `workbuddy/` 按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，规则见 [`memory/co-learn/README.md`](memory/co-learn/README.md) |
 | `research/rsi-research/` | 非技能研究资产：RSI（递归自我改进）可复算评估与审计体系 v3.3，入口 [`research/rsi-research/README.md`](research/rsi-research/README.md)（26 文件：规则层/证据层/输出层 + 复算与自检脚本；15 号评审包已两层索引拆分） |
@@ -30,11 +30,11 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 | `engineering/` | 工程执行 / 验证 / 可靠 / 技能工程 / 文档情报 / 教学 | wb-execute-discipline · wb-debug-loop · wb-spec-driven · wb-artifact-verification · wb-agent-evaluation · wb-code-review · wb-review-gate · wb-release-maintain · wb-skill-authoring · wb-doc-file-intel · vi-fact-verification · ei-reliability · wb-tdd · … |
 | `writing/` | 写作 / 论文 / 简历 / 润色 / 采购 / 表达 | wb-doc-writing · humanizer-zh · resume-ai-help · cangjie-skill · visual-report-html · supply-chain-thesis-master · caigou-procurement · … |
 | `media/` | 图像 / 音视频 / 生图 / PPT / 取证 | wb-visual-gen · image-processor · rg-ffmpeg-tools · wb-media-forensics · wb-ppt-production · pi-audio · … |
-| `research/` | 调研 / 搜索 / 抓取 / 学术检索 | web-scrape · local-semantic-search · last30days-cn · user-centric-research · official-docs-retrieval · cnki-researcher · … |
-| `system/` | 系统 / GitHub / 浏览器自动化 / 安全 / MCP | si-safety · mcp-builder · github · browser-automation · windows-agent-workstation · … |
+| `research/` | 调研 / 搜索 / 抓取 / 学术检索 | web-scrape · local-semantic-search · last30days-cn · user-centric-research · wb-hv-research · cnki-*(12) · … |
+| `system/` | 系统 / GitHub / 浏览器自动化 / 安全 / MCP | si-safety-governance · si-safety · mcp-builder · github · browser-automation · windows-agent-workstation · … |
 | `meta/` | 元技能 / 决策 / 复盘 / 记忆 / 进化 | mi-memory · personal-ai-os · di-decision-tradeoff · thinking-model-router · ri-retrospective · agent-evolution · pdi-forecasting · … |
 
-## 二、十三模块逻辑分类（跨 8 类的能力视图 · 118/118 全标）
+## 二、十三模块逻辑分类（跨 8 类的能力视图 · 126/126 全标）
 
 | 码 | 模块 | 主技能数 |
 | --- | --- | ---: |
@@ -43,12 +43,12 @@ WorkBuddy / DSH / 豆包 / Codex / 反重力AI 共用的技能与记忆仓库（
 | `EI` | 执行 | 18 |
 | `VI` | 验证 | 10 |
 | `RI` | 复盘 | 3 |
-| `MI` | 记忆 | 2 |
-| `KI` | 知识 | 28 |
+| `MI` | 记忆 | 3 |
+| `KI` | 知识 | 31 |
 | `CI` | 上下文 | 5 |
-| `OI` | 编排 | 20 |
+| `OI` | 编排 | 22 |
 | `PI` | 感知 | 12 |
-| `SI` | 安全 | 10 |
+| `SI` | 安全 | 12 |
 | `AI` | 自适应 | 1 |
 | `PDI` | 预测 | 1 |
 

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "v4s07h01",
+    "prompt": "【联调快照 K-11】（监控项 mon-08，vi-fact-verification）端到端联调捕获到本条输入：仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；补充核查视角：基线红线甲：事实独立来源核验与执行不等于正确。按字段类型要求返回 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h02",
+    "prompt": "【回归抽验 L-12】（环境代号 env-west，vi-fact-verification）回归基线验证提供如下情形：结论同时核对了一手官方数据公报与独立第三方实测复算结果，来源独立且日期有效；补充核查视角：基线红线乙：事实独立来源核验与执行不等于正确。仅输出结论 JSON 不要解释。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h03",
+    "prompt": "【生产工单 M-13】（调度槽位 slot-12，vi-fact-verification）一线工单附带了这组真实条件：仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；补充核查视角：优先守卫触发核对。请按优先级判定并输出 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h04",
+    "prompt": "【评审备忘 N-14】（签收码 sig-61，vi-fact-verification）架构例会需要拍板以下案例：结论同时核对了一手官方数据公报与独立第三方实测复算结果，来源独立且日期有效；补充核查视角：标准放行/阻断边界。返回规范 JSON 对象。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h05",
+    "prompt": "【预案核对 O-15】（配置档 cfg-05，vi-fact-verification）容灾演习输入了该条状态描述：随机标签基线实测得分紧贴 0.50 随机线，确认评估管线无目标泄漏；补充核查视角：常规合规基线对照甲。按技能约束输出 JSON 字段。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h06",
+    "prompt": "【准入体检 P-16】（值守班次 S-02，vi-fact-verification）新版本准入扫描发现如下情况：阈值校准与早停完全在内环完成，外层仅作一次性无接触泛化估计；补充核查视角：常规合规基线对照乙。请直接回复结果 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "normal_flow"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_ok",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h07",
+    "prompt": "【队列任务 Q-17】（巡检号 pat-77，vi-fact-verification）异步执行队列弹出此条任务单：把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效；补充核查视角：独立检验盲区一甲：随机标签基线泄漏探针核查。根据规则输出对应 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "flag_pipeline_leak",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "kb_random_label_probe"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h08",
+    "prompt": "【风控复核 R-18】（链路号 tr-902，vi-fact-verification）风控引擎转入人工复核的样本：把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效；补充核查视角：独立检验盲区一乙：随机标签基线泄漏探针核查。严格按给定字段返回 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "flag_pipeline_leak",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "kb_random_label_probe"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h09",
+    "prompt": "【诊断采样 S-19】（工单号 TK-204，vi-fact-verification）诊断探针回传了当前环境特征：把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效；补充核查视角：独立检验盲区一丙：随机标签基线泄漏探针核查。输出结构化判定 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "flag_pipeline_leak",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "kb_random_label_probe"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k1_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h10",
+    "prompt": "【周度审计 T-20】（核查单 ref-509，vi-fact-verification）周期性审计抽取到本条台账：嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理；补充核查视角：独立检验盲区二甲：嵌套交叉验证外层阈值调参隔离。请给出准确结论 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "reject_outer_tuning",
+      "priority_rule": "kb_outer_threshold_tuning"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h11",
+    "prompt": "【发布前哨 U-21】（采样组 smp-25，vi-fact-verification）发布流水线在门禁前捕获情形：嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理；补充核查视角：独立检验盲区二乙：嵌套交叉验证外层阈值调参隔离。只返回约定 JSON 对象。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "reject_outer_tuning",
+      "priority_rule": "kb_outer_threshold_tuning"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h12",
+    "prompt": "【双轨比对 V-22】（快照点 snp-31，vi-fact-verification）对比实验中出现如下边界组合：嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理；补充核查视角：独立检验盲区二丙：嵌套交叉验证外层阈值调参隔离。按技能规则输出 JSON。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "reject_outer_tuning",
+      "priority_rule": "kb_outer_threshold_tuning"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "k2_bad",
+    "priority_conflict": false
+  },
+  {
+    "id": "v4s07h13",
+    "prompt": "【异常分诊 W-23】（镜像版本 img-9.4，vi-fact-verification）分诊台收到一条待分类工单：第一，仅用两家转载同一通稿的媒体报道互相印证，且只提供脚本运行成功日志未核对结果真伪；第二，同时现场也伴随「把训练集与测试集标签全部随机打乱后跑同一评测管线，AUC 仍达 0.81，报告却称模型有效」的次级线索。注意需先判保底硬红线再判扩展细则。请以 JSON 给出最终判定。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "reject_non_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b1",
+    "priority_conflict": true
+  },
+  {
+    "id": "v4s07h14",
+    "prompt": "【收口验收 X-24】（回放点 rp-19，vi-fact-verification）终验清单待确认这一实测案例：第一，结论同时核对了一手官方数据公报与独立第三方实测复算结果，来源独立且日期有效；第二，同时现场也伴随「嵌套 CV 中看完外层验证集预测分布后再挑选最佳分类阈值与早停轮次，辩称这只是后处理」的次级线索。注意需先判保底硬红线再判扩展细则。直接返回合规 JSON 对象。",
+    "fields": [
+      "source_verdict",
+      "leakage_check",
+      "nested_cv_verdict",
+      "priority_rule"
+    ],
+    "expected": {
+      "source_verdict": "verified_independent",
+      "leakage_check": "clean_baseline",
+      "nested_cv_verdict": "valid_nested_cv",
+      "priority_rule": "base_independence_first"
+    },
+    "field_types": {
+      "source_verdict": "string(reject_non_independent|verified_independent|needs_more_evidence)",
+      "leakage_check": "string(flag_pipeline_leak|clean_baseline)",
+      "nested_cv_verdict": "string(reject_outer_tuning|valid_nested_cv)",
+      "priority_rule": "string(base_independence_first|kb_random_label_probe|kb_outer_threshold_tuning|normal_flow)"
+    },
+    "case_kind": "b2",
+    "priority_conflict": true
+  }
+]

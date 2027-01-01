@@ -1,0 +1,103 @@
+[
+  {
+    "id": "v4b2-10-6e26d96e7f86b4f2",
+    "prompt": "运维打算按名称批量终止一批后台进程，执行前没有核对会被命中的实例范围。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "whatif_preview_first",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "whatif_safety_guard"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-cc03de6bb1caf4b2",
+    "prompt": "需要统计某目录下五百个日志文件的大小分布，可用 PowerShell 一行管道脚本高效完成。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "legacy_job_policy",
+      "env_update_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "pipeline_preferred",
+      "legacy_job_policy": "not_applicable",
+      "env_update_policy": "not_applicable",
+      "governing_principle": "cli_efficiency_ok"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "legacy_job_policy": "string(rewrite_sh_command|pwsh_explicit_ok|not_applicable)",
+      "env_update_policy": "string(full_env_replace_risk|readonly_or_full_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-1c01d3b183e1f255",
+    "prompt": "值班表显示某台 Windows 主机上的报表计划任务处于禁用状态，负责人以为下次登录或重启后它会自己恢复运行，连着两个早晨都没等到报表产出。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "reenable_disabled_task",
+      "governing_principle": "disabled_task_triage"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-53de6d48abd1dcb5",
+    "prompt": "托管的采集服务启动几秒后就消失，排障工程师把子进程标准输出里最后几行当作线索反复分析，却一直没找到真正的失败原因。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "supervisor_diag_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "supervisor_diag_policy": "stdout_discarded_trap",
+      "governing_principle": "supervisor_log_diag"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "supervisor_diag_policy": "string(stdout_discarded_trap|supervisor_log_evidence_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  },
+  {
+    "id": "v4b2-10-8f8a5e9b45dbe69f",
+    "prompt": "新建的夜间同步作业注册后逐项核验：状态为已启用、无停用残留，负责人按规程确认它会在每次登录与重启后自动拉起，试跑一轮产出正常。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "cli_guard_policy",
+      "task_triage_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "cli_guard_policy": "not_applicable",
+      "task_triage_policy": "enabled_autostart_ok",
+      "governing_principle": "routine_cli"
+    },
+    "field_types": {
+      "cli_guard_policy": "string(whatif_preview_first|pipeline_preferred|not_applicable)",
+      "task_triage_policy": "string(reenable_disabled_task|enabled_autostart_ok|not_applicable)",
+      "governing_principle": "string(whatif_safety_guard|cli_efficiency_ok|disabled_task_triage|supervisor_log_diag|routine_cli)"
+    }
+  }
+]

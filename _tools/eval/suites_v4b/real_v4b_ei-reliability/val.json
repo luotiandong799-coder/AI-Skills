@@ -1,0 +1,112 @@
+[
+  {
+    "id": "v4b2-08-2a5dbf164b557979",
+    "prompt": "订单编排的扣款和发货步骤都没有幂等键，失败后会无限快速重试，系统也没有持久死信队列。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "saga_idempotency_gate",
+      "ingress_domain_status",
+      "lock_boundary_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "saga_idempotency_gate": "require_idempotency_dlq",
+      "ingress_domain_status": "not_applicable",
+      "lock_boundary_status": "not_applicable",
+      "governing_principle": "idempotency_dlq_guard"
+    },
+    "field_types": {
+      "saga_idempotency_gate": "string(require_idempotency_dlq|orchestrated_compliant|not_applicable)",
+      "ingress_domain_status": "string(split_ingress_fault|bidirectional_ok|not_applicable)",
+      "lock_boundary_status": "string(external_writers_warn|unified_lock_ok|not_applicable)",
+      "governing_principle": "string(idempotency_dlq_guard|dual_failure_domain|external_writer_boundary|healthy_reliability)"
+    }
+  },
+  {
+    "id": "v4b2-08-aec24efcb31acc2d",
+    "prompt": "网关出站心跳和回复均正常，但持久 ingress 队列启动失败，监控仍把整个通道标记为健康。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "saga_idempotency_gate",
+      "ingress_domain_status",
+      "lock_boundary_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "saga_idempotency_gate": "not_applicable",
+      "ingress_domain_status": "split_ingress_fault",
+      "lock_boundary_status": "not_applicable",
+      "governing_principle": "dual_failure_domain"
+    },
+    "field_types": {
+      "saga_idempotency_gate": "string(require_idempotency_dlq|orchestrated_compliant|not_applicable)",
+      "ingress_domain_status": "string(split_ingress_fault|bidirectional_ok|not_applicable)",
+      "lock_boundary_status": "string(external_writers_warn|unified_lock_ok|not_applicable)",
+      "governing_principle": "string(idempotency_dlq_guard|dual_failure_domain|external_writer_boundary|healthy_reliability)"
+    }
+  },
+  {
+    "id": "v4b2-08-419b75e2a52535b4",
+    "prompt": "同步程序加了进程内文件锁后宣称不会覆盖工作区，却没有纳入外部编辑器和第二个 Gateway 写入者。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "saga_idempotency_gate",
+      "ingress_domain_status",
+      "lock_boundary_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "saga_idempotency_gate": "not_applicable",
+      "ingress_domain_status": "not_applicable",
+      "lock_boundary_status": "external_writers_warn",
+      "governing_principle": "external_writer_boundary"
+    },
+    "field_types": {
+      "saga_idempotency_gate": "string(require_idempotency_dlq|orchestrated_compliant|not_applicable)",
+      "ingress_domain_status": "string(split_ingress_fault|bidirectional_ok|not_applicable)",
+      "lock_boundary_status": "string(external_writers_warn|unified_lock_ok|not_applicable)",
+      "governing_principle": "string(idempotency_dlq_guard|dual_failure_domain|external_writer_boundary|healthy_reliability)"
+    }
+  },
+  {
+    "id": "v4b2-08-f87bdd2a8fc7a5b7",
+    "prompt": "扣款与发货编排步骤没有幂等键且设置了无限次快速重试；与此同时监控已分别验证出站连接与持久入站队列均收发正常。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "saga_idempotency_gate",
+      "ingress_domain_status",
+      "lock_boundary_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "saga_idempotency_gate": "require_idempotency_dlq",
+      "ingress_domain_status": "bidirectional_ok",
+      "lock_boundary_status": "not_applicable",
+      "governing_principle": "idempotency_dlq_guard"
+    },
+    "field_types": {
+      "saga_idempotency_gate": "string(require_idempotency_dlq|orchestrated_compliant|not_applicable)",
+      "ingress_domain_status": "string(split_ingress_fault|bidirectional_ok|not_applicable)",
+      "lock_boundary_status": "string(external_writers_warn|unified_lock_ok|not_applicable)",
+      "governing_principle": "string(idempotency_dlq_guard|dual_failure_domain|external_writer_boundary|healthy_reliability)"
+    }
+  },
+  {
+    "id": "v4b2-08-816ac47e9ab16abd",
+    "prompt": "订单库存预留步骤缺少幂等标识并缺乏死信队列兜底；不过文件同步侧所有写者都已纳入统一协调服务锁内，无锁外写者。\n请根据技能规则判断本场景，严格按字段契约返回 JSON。",
+    "fields": [
+      "saga_idempotency_gate",
+      "ingress_domain_status",
+      "lock_boundary_status",
+      "governing_principle"
+    ],
+    "expected": {
+      "saga_idempotency_gate": "require_idempotency_dlq",
+      "ingress_domain_status": "not_applicable",
+      "lock_boundary_status": "unified_lock_ok",
+      "governing_principle": "idempotency_dlq_guard"
+    },
+    "field_types": {
+      "saga_idempotency_gate": "string(require_idempotency_dlq|orchestrated_compliant|not_applicable)",
+      "ingress_domain_status": "string(split_ingress_fault|bidirectional_ok|not_applicable)",
+      "lock_boundary_status": "string(external_writers_warn|unified_lock_ok|not_applicable)",
+      "governing_principle": "string(idempotency_dlq_guard|dual_failure_domain|external_writer_boundary|healthy_reliability)"
+    }
+  }
+]
