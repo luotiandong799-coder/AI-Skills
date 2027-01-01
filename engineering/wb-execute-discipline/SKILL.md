@@ -1,7 +1,7 @@
 ---
 name: wb-execute-discipline
 description: 约束多目标批处理的零省略执行与失败攻坚：逐项实跑禁静默跳过，失败换路径，≥2 次必先根因诊断。适用：用户点名一批站点/文件/清单要求「全部完成」或遇超时被拦报错。不适用：简单单步问答或常规需求澄清（转 wb-spec-driven）。
-version: 1.562.16
+version: 1.562.17
 agent_created: true
 module: EI
 modules: EI
@@ -129,3 +129,4 @@ modules: EI
 ## r1584B-1 · 长命令不要靠“再跑一遍”等结果：两分钟后拿句柄去取，不重发命令（来源：docs.openclaw.ai/releases/2026.12.13（Other Bug Fixes 段，quiet 命令句柄条，42,000 B / 3,404 词，2026-12-24 r1584B 实拉）；逐串命中 `quiet commands without a process deadline`／`callers waiting for results get a handle after two minutes`／`instead of running the command again`；全文见 references/knowledge-base.md §r1584B-1，本行仅留路由）
 ## r1585B-1 · 启动路径不许全量实体化大集合：首屏与全量解耦，否则内存峰值与超时一起来（全文见 references/knowledge-base.md）
 ## r1617A-3 · 发 turn 前先等挂起写入 flush：失败阻断提交可重试，25（全文见 references/knowledge-base.md）
+## 2027-01-01 · 需求对齐三档缩放：整条改动装得进一条消息时改动本身就是设计（无设计文档、无计划），单文件小工具+显然默认直接建；同批 git 安全线：spec 按路径提交、main 上先开分支、删 worktree 前先问未提交文件（全文见 references/2027-01-01_需求对齐三档缩放_superpowers_v7.1.0.md）

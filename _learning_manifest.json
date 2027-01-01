@@ -1,0 +1,46 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "3f7c2a91-65d4-4b8e-9a10-5c2d8e7f14ab",
+  "insight_id": "superpowers-v710-triage-20270101",
+  "insight_count": 1,
+  "problem_id": "",
+  "provisional_round": "prov-3f7c2a91",
+  "source_host": "doubao-cloud",
+  "base_commit_sha": "d9d7f7b8b230c8657a4a89d7339eb18adf9003a1",
+  "target_branch": "main",
+  "target_files": [
+    "engineering/wb-execute-discipline/SKILL.md",
+    "engineering/wb-execute-discipline/references/2027-01-01_需求对齐三档缩放_superpowers_v7.1.0.md"
+  ],
+  "change_kind": "doc_only",
+  "source_type": "external_research",
+  "title": "superpowers v7.1.0 需求对齐三档缩放：整条改动装得进一条消息时改动即设计（跳过设计文档与计划）+ 同批四条 git 安全线",
+  "summary": "按抖音「白盒实验」《GitHub上34万星项目火了：专治AI写代码偷懒瞎改失忆》（v.douyin.com/nlMyTkB4sz0，151s）线索，对 obra/superpowers（346,702★ / MIT，2027-01-01 实拉）做核验。视频讲的四条硬规矩（先反问 / worktree 隔离 / 每步新助手+独立审稿 / 无失败测试即删）库内已被 r903B·r926B·r1148A·r925C·r926A–r932A·kb/139 覆盖，不重复收；本轮只收视频末尾点到的「少问点问题、小改动快点放行」= v7.0.x→v7.1.0 新定稿：① 三档缩放（请求已说全→直接做；独立单文件+显然默认→直接建并报默认；整条改动装得进一条消息→展示改动即设计、等一句 yes、无设计文档无计划；小改动→短设计；项目→全设计；不变量=批准前不写产品代码、变大升档、opt-out 撤门禁、spike 保留产物回门禁）；② 首条回复可带拟议设计（被点名 brainstorm 则停在问题）；③ 问句准入与 why 先问；④ spec 提交按路径（git add -- <path> && git commit -m <msg> -- <path>）；⑤ 同批四条 git 安全线（main/master 上执行器自动开分支不请示、删 worktree 前先问未提交文件与 git 忽略的产物、新 worktree 须含本地提交、ignore 检查按所选目录）。落 wb-execute-discipline：新增 references/2027-01-01_需求对齐三档缩放_superpowers_v7.1.0.md，SKILL.md 1.562.16→1.562.17 追加一行路由。",
+  "evidence_refs": [
+    "https://github.com/obra/superpowers",
+    "https://raw.githubusercontent.com/obra/superpowers/main/RELEASE-NOTES.md",
+    "https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md",
+    "https://github.com/obra/superpowers/blob/main/skills/executing-plans/SKILL.md",
+    "https://github.com/obra/superpowers/blob/main/skills/writing-plans/SKILL.md",
+    "https://v.douyin.com/nlMyTkB4sz0/"
+  ],
+  "evidence_text": "2027-01-01 经 GitHub 工具实拉 obra/superpowers（stargazers 346,702 / forks 30,725 / MIT / pushed 2027-01-01）RELEASE-NOTES.md §v7.1.0（2026-12-11），逐字命中：`Brainstorming has a shorter path for small changes. If your agent can show you the whole fix in a message, you can approve it right there.` / `Small fixes can skip the design doc and plan. If the whole fix fits in one message, your agent shows you the proposed edits and waits for your approval.` / `Your agent can build a standalone, one-file tool right away. If the missing details have obvious defaults, it tells you which ones it chose.` / `You can approve a design in the first reply. When brainstorming starts on its own, your agent pairs its question with a proposed design. If you asked to brainstorm, it stops at the question and waits for your answer.` / `Spec commits leave your other staged changes alone.` / `Your agent also starts a new branch if you run a plan from main and asks before removing a worktree with uncommitted files.`；§v7.0.2 逐字：`It asks a question only when the answer would change what gets built and nothing already answers it.` / `filler questions dropped from 41 with 7.0.1 to 23` / `the reason behind the request came out before any approach in 33 of 33 conversations`；§v7.1.0 实测数字：`deleted uncommitted notes and a scratch script in 24 of 24 runs on v7.0.2 and in none of 9 with the revised instructions alone` / `committed to main without permission in 21 of 21 runs on v7.0.2 and in none of 21`。skills/brainstorming/SKILL.md（SHA 742286abdee1）逐字：`If the whole change fits in a message (the actual lines you'd add or edit, a fix or a tweak), showing it is the design. ... There's no design doc and no plan for a change you showed whole.` / `A new standalone thing that fits in one file (a script, a one-off tool), where anything they left out has an obvious default. Build it, and say what you built and which defaults you chose.` / `A change you showed whole | none: the change as shown is the design` / `If it grows mid-task, stop, say so, and step up a size.` / `If they opted out of the questions, the skill is done and the gate goes with it.` / `git add -- \"<path>\" && git commit -m \"<message>\" -- \"<path>\"`。skills/executing-plans/SKILL.md（SHA b6c166c6fa75）逐字：`Never on main: if you are on main or master, your first action is to create a branch for this plan` / `This is not a stop: it needs no permission, so do it and keep going.`。视频：抖音「白盒实验」151s，ASR 与 12 帧含 GATE 01–04、借口打脸表、v7.1.0 截图「官方自嘲：少问点问题，小改动快点放行」、适用边界「小修小补别套用」。",
+  "root_cause": "wb-execute-discipline 里的需求对齐条目（r903B / r926B / r1148A / references/kb/152–153）取自 superpowers brainstorming 早期版本（2026-11~12-07 实拉），只有「回放 200–300 字与提问交替、只问会改变产出的问题、设计文档是施工门禁、spike 回门禁」，没有 v7.0.0 重写后的规模分档与 v7.1.0（2026-12-11）新档位：整条改动装得进一条消息＝改动即设计、跳过设计文档与计划；独立单文件工具＋显然默认直接建并报默认；首条回复可批准设计；spec 按路径提交；以及执行器侧的 main 上自动开分支、删 worktree 前问未提交文件。全库 grep `fits in one message` / `showed whole` / `first reply` / `Never on main` / `git add --` 均 0 命中。",
+  "proposed_solution": "在 engineering/wb-execute-discipline 追加 references/2027-01-01_需求对齐三档缩放_superpowers_v7.1.0.md：§一逐字证据（v7.1.0 总述与 Brainstorming 五条、brainstorming 现文、Size the Work 规模表、HARD-GATE 两个例外、executing-plans 的 Never on main、v7.1.0 Finishing/Worktrees 三条、spec 按路径提交命令）；§二三档缩放表（0–4 档：判据 / 动作 / 设计文档 / 计划）+ 不变量与两个例外；§三问句准入公式与首条回复两种收尾；§四同批四条 git 安全线；§五在本库怎么用。SKILL.md version 1.562.16→1.562.17 并在末尾追加一行路由标题（全文见 references/…）。",
+  "change_scope_note": "仅改 engineering/wb-execute-discipline/SKILL.md（版本号 + 末尾一行标题）并新增参考文件 1 个；不动 _tools/、module-memory/、根部 00_ 索引。",
+  "validation_method": "learning_loop validate 独立验收（L1 证据 / L2 4-gram 逐字重复检查 / L3 clean worktree 跑 skill_gap_audit、two_layer_audit --staged、audit_skill_budget、module_classify --check、verify_skill_index）；doc_only 声明 claims_gain=false，非跑分增益。",
+  "test_command": "",
+  "eval_suite": "",
+  "claims_gain": false,
+  "module_memory_entries": [
+    {
+      "module": "EI",
+      "source_skill": "wb-execute-discipline",
+      "conclusion": "superpowers v7.1.0 需求对齐三档缩放：请求已说全→直接做；独立单文件+显然默认→直接建并报默认；整条改动装得进一条消息→展示改动即设计、等一句 yes、无设计文档无计划；小改动→短设计；项目→全设计；不变量=批准前不写产品代码/变大升档；例外=opt-out（别问了直接做→门禁撤）与 spike（保留产物回门禁）。同批 git 安全线：spec 按路径提交、main/master 上执行器先开分支不请示、删 worktree 前先问未提交文件、新 worktree 须含本地提交。",
+      "evidence": "wb-execute-discipline references/2027-01-01_需求对齐三档缩放_superpowers_v7.1.0.md §一/§二/§四（obra/superpowers RELEASE-NOTES v7.1.0 与 brainstorming/executing-plans 现文，2027-01-01 实拉）"
+    }
+  ],
+  "co_learn_body": "",
+  "gh_similar_checked": "2027-01-01 核验：本地 119 技能无同主题条目（grep fits in one message / showed whole / first reply / Never on main = 0）；上游即 obra/superpowers 官方仓（346,702★ MIT），本条为其 v7.1.0 新档位的本地化改写，不是另起同类技能。",
+  "merge_decision": "并入现有 engineering/wb-execute-discipline（需求对齐条目的宿主：r903B/r926B/r1148A 所在），不新建技能：同一 brainstorming 来源的版本升级，重叠 <40%、v7.0.x→v7.1.0 独有增量 >60%。"
+}
