@@ -3,7 +3,7 @@ name: scientific-figure-plotting
 display_name: 科研绘图与专题地图（Python / matplotlib 单路线）
 display_name_en: Scientific Figure Plotting (Python / matplotlib only)
 description: 仅用本机 Python（matplotlib+numpy+Pillow+标准库）绘制期刊科研图与分级设色专题地图（choropleth），含环境校验、色盲安全配色与反读验收。适用：论文配图、误差棒/箱线/热图/光谱、GeoJSON/SHP 专题图。不适用：流程/架构图（转 visio-image-rebuilder 或 image-to-editable-pptx）。
-version: 1.2.0
+version: 1.2.1
 agent_created: true
 module: PI
 modules: PI,KI
@@ -139,6 +139,16 @@ modules: PI,KI
 
 - **复刻视频展示效果**：左专题图 + 右 Top-N 水平排序条形图（`bar_topn=0` 可关）。排行条的 `bar` 颜色直接取该区县在地图上的**同一个类色 RGBA**，不另起色板；排序用原始数值、标签用 `label_field`（如区县名 `name`），连接键（如 12 位区划码 `adcode`）只做 join 不当人读标签。图例放地图正下方避免压住指北针；左右面板 `set_anchor('N')` 对齐顶部标题。
 - **沙箱 Agg 铁律（Windows 本机实测坑）**：豆包 Windows 沙箱 Python 缺可用 Tcl（`init.tcl` 缺失），matplotlib 默认后端若为 TkAgg，直接 `import matplotlib.pyplot` 后 `plt.figure` 会抛 `_tkinter.TclError`。`choropleth_map.py` 在模块顶层（任何 pyplot 导入前）强制 `matplotlib.use('Agg')`；外部脚本若已提前导入 pyplot，也需先切 Agg。
-- **投影诚实**：坐标范围落在经纬度域（`|lon|≤180`、`|lat|≤90` 且跨度 <60°）时，纵横比用 `ax.set_aspect(1/cos(mean_lat))` 校正东西向压缩，并**不画公里比例尺**（度不是米，未投影直接画 km 比例尺必错），脚注注明「经纬度未投影，未画公里比例尺」。有已投影米制坐标（不满足上式）才设 `aspect=1`，要精确比例尺需另按投影带宽计算。
+- **投影诚实**：坐标范围落在经纬度域（`|lon|≤180`、`|lat|≤90`，**不设跨度上限**：中国全图经度跨度约 62°，仍是未投影经纬度）时，纵横比用 `ax.set_aspect(1/cos(mean_lat))` 校正东西向压缩，并**不画公里比例尺**（度不是米，未投影直接画 km 比例尺必错），脚注注明「经纬度未投影，未画公里比例尺」。有已投影米制坐标（不满足上式）才设 `aspect=1`，要精确比例尺需另按投影带宽计算。
 - **中国地图合规红线**：涉及国界、省界等公开展示地图时，底图须来自官方标准地图或合规审图来源并标注审图号，不得拉伸/裁切/篡改国界与藏南/台湾/南海诸岛等法定边界表达；本技能只做数据可视化渲染，不自带也不伪造边界数据与审图号。
 - **调用入口（CLI）**：`python scripts/choropleth_map.py --boundaries <a.shp或a.geojson> --csv <表.csv> --key adcode --label-field name --value child_pct --unit "%" --title "少儿人口占比" --method NaturalBreaks --classes 5 --cmap YlOrBr --bar-topn 10 --out out/map1`。多专题切换就换 `--value`、`--cmap`（如 Blues 老年、Greens 密度、Purples 收入）和 `--title` 批量跑，配色建议沿用单色系顺序色带（正向指标避免用发散色带）。验收跑 `python scripts/verify_figure.py <outbase> --json` 并看 PNG 实物图。
+
+### r1555A-5 经纬度判定只看坐标域、不得设跨度上限（2027-01-01 回归）
+
+- **根因**：`choropleth_map.py` 原判定为 `... and (xmax - xmin) < 60.0`，把经度跨度大于 60° 的真经纬度图（中国全图约 73–135°E，跨度约 62°）误判为已投影米制坐标，导致 `is_lonlat=False`、`aspect=1.0`、坐标轴标成 X/Y 且脚注写成「平面投影坐标」。
+- **硬规则**：`_is_lonlat_bbox(xmin, ymin, xmax, ymax)` 只校验坐标范围同时落在 `-180≤xmin≤xmax≤180` 且 `-90≤ymin≤ymax≤90`（地图库亦以经纬度域判定），**不设跨度上限**；已投影米制坐标远超该域仍判 `False`。经纬度图继续用 `aspect=1/cos(mean_lat)` 并按 r1555A-4 标注未投影脚注。
+- **回归命令**：
+
+```bash
+python3 media/scientific-figure-plotting/scripts/test_choropleth_lonlat.py
+```

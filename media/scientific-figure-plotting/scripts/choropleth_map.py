@@ -621,6 +621,18 @@ def _sample_class_colors(n, cmap_name="YlOrBr"):
     return [tuple(float(v) for v in cmap(x)[:3]) for x in xs]
 
 
+def _is_lonlat_bbox(xmin, ymin, xmax, ymax):
+    """True when the map bbox lies inside the geographic lon/lat domain.
+
+    Only bounds test, NO span cap: continental extents (e.g. China 73..135E,
+    span ~62 deg) are still unprojected lon/lat and need latitude aspect
+    correction. A span<60 threshold misclassifies them as projected metres.
+    """
+    return (-180.0 <= xmin and xmax <= 180.0
+            and -90.0 <= ymin and ymax <= 90.0
+            and xmin <= xmax and ymin <= ymax)
+
+
 def render_thematic_map(features, values, key_field, label_field=None, value_label="", title="", unit="",
                         method="NaturalBreaks", k=5, cmap_name="YlOrBr", bar_topn=10,
                         figsize_mm=(260, 150), zh=True, formats=("pdf", "png"), outbase=None, dpi=300):
@@ -699,7 +711,7 @@ def render_thematic_map(features, values, key_field, label_field=None, value_lab
     all_rings_flat = [r for f in features for r in f["rings"]]
     xmin, ymin, xmax, ymax = _rings_bbox(all_rings_flat)
     mean_lat = 0.5 * (ymin + ymax)
-    is_lonlat = (-180.0 <= xmin and xmax <= 180.0 and -90.0 <= ymin and ymax <= 90.0 and (xmax - xmin) < 60.0)
+    is_lonlat = _is_lonlat_bbox(xmin, ymin, xmax, ymax)
     aspect = 1.0 / max(math.cos(math.radians(mean_lat)), 0.2) if is_lonlat else 1.0
 
     map_patches = []
