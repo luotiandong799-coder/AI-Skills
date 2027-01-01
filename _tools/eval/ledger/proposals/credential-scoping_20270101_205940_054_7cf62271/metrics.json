@@ -1,0 +1,398 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "credential-scoping",
+  "model": "kimi-k3.2-flash",
+  "mode": "apply",
+  "created_at": "2027-01-01T20:59:40",
+  "live_sha256_before": "e39b69bdbee0b20ceaea7c15864b250d1036931dc93c1cd3a4bc1573559c4a68",
+  "candidate_sha256": "7cf62271c64578c298fedb417c9d38ca546765e6c0f73255e1510a9c5b1beaff",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 130,
+      "cand_lines": 130,
+      "line_growth": 0.0,
+      "live_bytes": 22420,
+      "cand_bytes": 22704,
+      "byte_growth": 0.012667261373773416,
+      "version": {
+        "live": "1.23.54",
+        "cand": "1.23.55"
+      },
+      "description_chars": 138,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 22704,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 10,
+        "total": 10,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": true,
+    "counts": {
+      "train": 8,
+      "val": 6,
+      "holdout": 14
+    },
+    "max_cross_split_jaccard": 0.2078,
+    "max_pair": [
+      "cgap-cred-t02",
+      "cgap-cred-h09"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    },
+    {
+      "stage": "critic_visible_gate",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "pass": true,
+        "train_losses": 0,
+        "val_losses": 0,
+        "visible_net_gain": 7,
+        "train": {
+          "total": 8,
+          "losses": 0,
+          "gains": 4,
+          "net_gain": 4,
+          "baseline_passed": 4,
+          "candidate_passed": 8,
+          "baseline_pass_rate": 0.5,
+          "candidate_pass_rate": 1.0
+        },
+        "val": {
+          "total": 6,
+          "losses": 0,
+          "gains": 3,
+          "net_gain": 3,
+          "baseline_passed": 3,
+          "candidate_passed": 6,
+          "baseline_pass_rate": 0.5,
+          "candidate_pass_rate": 1.0
+        },
+        "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+        "splits_evaluated": [
+          "train",
+          "val"
+        ],
+        "holdout_touched": false,
+        "tokens": {
+          "prompt": 1702,
+          "completion": 6215,
+          "total": 7917
+        }
+      }
+    },
+    {
+      "stage": "suite_audit_full",
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.5,
+          "rel_diff": 1.0,
+          "net_gain": 3,
+          "n_pairs": 6
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.1876,
+            0.8124
+          ],
+          "candidate_pass": [
+            0.6097,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0,
+        "wins": 3,
+        "losses": 0,
+        "net_gain": 3,
+        "p_value": 0.25,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "cgap-cred-v01",
+          "cgap-cred-v02",
+          "cgap-cred-v03"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 3,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 3,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 0,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 0.05,
+        "effect_size": {
+          "abs_diff": 0.5,
+          "rel_diff": 1.0,
+          "net_gain": 7,
+          "n_pairs": 14
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.268,
+            0.732
+          ],
+          "candidate_pass": [
+            0.7847,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0,
+        "wins": 7,
+        "losses": 0,
+        "net_gain": 7,
+        "p_value": 0.01562,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "cgap-cred-h01",
+          "cgap-cred-h03",
+          "cgap-cred-h04",
+          "cgap-cred-h05",
+          "cgap-cred-h06",
+          "cgap-cred-h07",
+          "cgap-cred-h08"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 7,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 7,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 16092,
+          "candidate_total_tokens": 6802,
+          "candidate_to_baseline_ratio": 0.423
+        }
+      }
+    }
+  ],
+  "applied": true,
+  "improver_version": "V2",
+  "critic_result": {
+    "enabled": true,
+    "pass": true,
+    "train_losses": 0,
+    "val_losses": 0,
+    "visible_net_gain": 7,
+    "train": {
+      "total": 8,
+      "losses": 0,
+      "gains": 4,
+      "net_gain": 4,
+      "baseline_passed": 4,
+      "candidate_passed": 8,
+      "baseline_pass_rate": 0.5,
+      "candidate_pass_rate": 1.0
+    },
+    "val": {
+      "total": 6,
+      "losses": 0,
+      "gains": 3,
+      "net_gain": 3,
+      "baseline_passed": 3,
+      "candidate_passed": 6,
+      "baseline_pass_rate": 0.5,
+      "candidate_pass_rate": 1.0
+    },
+    "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+    "splits_evaluated": [
+      "train",
+      "val"
+    ],
+    "holdout_touched": false,
+    "tokens": {
+      "prompt": 1702,
+      "completion": 6215,
+      "total": 7917
+    }
+  },
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true,
+  "responder_model": "kimi-k3.2-flash",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "47d578f5b3e3ee3412bdf13bdf30400c5456d1691dd4e1305e5a677ee6b025a8",
+    "holdout_sha256": "2c2a06682e968ec439c89fede501370ab73352e52bc80edd47d5772dab73a7d0",
+    "files": {
+      "spec.json": "19695bd7323c2c30faf22d9a835b331ec43e0de78c411d3e9fadb8be5ea9b458",
+      "train.json": "698ebf7836571293e25990a26a3e38406393d9d62ab2475895be3f69b3214d8f",
+      "val.json": "630a72aa9a6a0611918408ce1628d6b1314ef6efb3e065e7e4d7658c06eae2a1",
+      "holdout.json": "2c2a06682e968ec439c89fede501370ab73352e52bc80edd47d5772dab73a7d0"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "ba423b6b-8f93-448e-b3e4-f7283179da49",
+    "mutation_operator": "V2",
+    "problem_id": null,
+    "parent_experiment_id": null,
+    "baseline_version": null,
+    "candidate_version": "1.23.55",
+    "dataset_version": "47d578f5b3e3ee3412bdf13bdf30400c5456d1691dd4e1305e5a677ee6b025a8",
+    "holdout_sha256": "2c2a06682e968ec439c89fede501370ab73352e52bc80edd47d5772dab73a7d0",
+    "sample_size": 14,
+    "baseline_pass_rate": 0.5,
+    "candidate_pass_rate": 1.0,
+    "effect_size": {
+      "abs_diff": 0.5,
+      "rel_diff": 1.0,
+      "net_gain": 7,
+      "n_pairs": 14
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.268,
+        0.732
+      ],
+      "candidate_pass": [
+        0.7847,
+        1.0
+      ]
+    },
+    "p_value": 0.01562,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "model": "kimi-k3.2-flash",
+    "evaluator_version": "rsi_eval-2026-12-29",
+    "evaluator_sha256": "dc78cd01fd2ee21e598d83ff6abbfbd7e2048206c70fb580d4fef0d96175d945",
+    "mutate_tokens": null,
+    "eval_tokens": {
+      "prompt": 8420,
+      "completion": 22391,
+      "total": 30811
+    },
+    "total_tokens": {
+      "prompt": 8420,
+      "completion": 22391,
+      "total": 30811
+    },
+    "wall_clock_sec": 49.117419,
+    "improver_version": "V2",
+    "seed_id": null,
+    "initial_commit_sha": null,
+    "final_commit_sha": null,
+    "canary_result": null,
+    "critic_result": {
+      "enabled": true,
+      "pass": true,
+      "train_losses": 0,
+      "val_losses": 0,
+      "visible_net_gain": 7,
+      "train": {
+        "total": 8,
+        "losses": 0,
+        "gains": 4,
+        "net_gain": 4,
+        "baseline_passed": 4,
+        "candidate_passed": 8,
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0
+      },
+      "val": {
+        "total": 6,
+        "losses": 0,
+        "gains": 3,
+        "net_gain": 3,
+        "baseline_passed": 3,
+        "candidate_passed": 6,
+        "baseline_pass_rate": 0.5,
+        "candidate_pass_rate": 1.0
+      },
+      "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+      "splits_evaluated": [
+        "train",
+        "val"
+      ],
+      "holdout_touched": false,
+      "tokens": {
+        "prompt": 1702,
+        "completion": 6215,
+        "total": 7917
+      }
+    },
+    "provenance_warnings": [],
+    "v2_body_improvement_verified": true,
+    "tokens": {
+      "prompt": 8420,
+      "completion": 22391,
+      "total": 30811
+    },
+    "ts": "2027-01-01T21:00:29",
+    "skill": "credential-scoping",
+    "suite": "body_v3_gap_credential-scoping",
+    "hypothesis": null,
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "APPLIED (tested exact bytes published, sha256 verified)",
+    "applied": true,
+    "gate_relaxed": false,
+    "responder_model": "kimi-k3.2-flash",
+    "static_warnings": [],
+    "budget_abort": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v3_gap_credential-scoping",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "cas": {
+    "expected": "e39b69bdbee0b20ceaea7c15864b250d1036931dc93c1cd3a4bc1573559c4a68",
+    "published": "7cf62271c64578c298fedb417c9d38ca546765e6c0f73255e1510a9c5b1beaff",
+    "preimage": "PH_REPO_ROOT\\skills\\_tools\\eval\\ledger\\preimages\\credential-scoping_20270101_205940_054_7cf62271\\SKILL.md.orig"
+  },
+  "approved_by": "lead (user-authorized gap repair 2027-01-01)",
+  "decision": "APPLIED (tested exact bytes published, sha256 verified)"
+}

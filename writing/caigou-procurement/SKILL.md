@@ -1,7 +1,7 @@
 ---
 name: caigou-procurement
 description: 提供 3C 数码配件采购全流程 SOP、询比议价、供应商验厂、谈判话术、交期合同、IQC/AQL、VA/VE 降本与采购面试体系（分册按需加载）。适用：采购/供应商/降本/图拉斯类业务与面试。不适用：独立通用合同条款静态审查（用户点名时转 contract-clause-review）。
-version: 2.15.4
+version: 2.15.5
 license: MIT
 module: EI
 modules: EI,TI,DI,VI,CI,PI
@@ -59,8 +59,14 @@ modules: EI,TI,DI,VI,CI,PI
 | 键 | 判定顺序（命中即停） |
 |---|---|
 | compliance_gate | ①投标/报价场景且招标文件列为必须随标提交的文件缺失→reject_non_compliant；②到货未开箱/未验收即要记可用库存或入库→hold_pending_qc；③其余（纯加急、纯交期/通知类场景）→not_applicable |
-| urgent_channel_verdict | ①题面有加急/紧急采购申请且无正当紧急事由（领导口头偏好、编造理由、提前拿货）→reject_unjustified_urgent；②有正当事由（如产线停摆）且财务负责人+总经理双签齐→输出契约中的批准枚举，禁止判 reject_unjustified_urgent；③无加急申请→not_applicable |
+| urgent_channel_verdict | ①题面有加急/紧急采购申请且无正当紧急事由（领导口头偏好、编造理由、提前拿货）→reject_unjustified_urgent；②有正当事由（如产线停摆）且财务负责人+总经理双签齐→取题面 field_types 输出契约中列出的批准项字面值（当前评测契约写作 dual_exec_approved，以题面为准；制度原文只写“财务负责人+总经理签字后直接购买”，未定义该枚举，禁止把契约枚举说成制度规定，也禁止自造批准值）；禁止判 reject_unjustified_urgent；③无加急申请→not_applicable |
 | supply_sla_status | ①供应商推迟交付且临近交付日/当天才通知（含要求隐瞒不报请购方）→notify_2d_required；②按合同日期交付且验收合格→on_time_compliant；③无交付时点事实→not_applicable |
 **步骤2 输出前自检**：三键齐全、值为规定枚举不夹解释；compliance_gate 取非 not_applicable 时题面必须含「随标必交文件缺失」或「未验收先入库」事实之一，否则改判 not_applicable；一题多场景各键独立取值。
+
+### 制度未定义项与并存时限判定（urgent_enum_authority / stockin_deadline_rule）
+**触发**：输出契约为 urgent_channel_verdict / urgent_enum_authority / stockin_deadline_rule / governing_principle → 按本节；只含旧三键的仍按上节。
+- **审批枚举来源（urgent_enum_authority）**：制度原文（references/01_采购基本流程.md 第24行）只规定“财务负责人+总经理签字后直接购买”，未定义系统批准枚举。字段取值只有：`task_contract_only`＝本次输出用到了题面输出契约给出的批准项字面值（来源仅是题面契约，不是制度定义）；`not_applicable`＝本场景未进入双签批准分支（驳回、无加急或与加急无关）；不得输出 `institution_defined`，契约未给批准项时不得自造批准值。
+- **入库时限两条原文并存（stockin_deadline_rule，不认定互相覆盖）**：references/01_采购基本流程.md 第20行作业表步骤8写“品保合格后 1 小时内入库”，同文件第25行异常通报义务写“所有货物开箱验收，验收合格 1 个工作日内办入库”。判定：场景明确按“品保合格”节点问 → `qc_pass_1h`（governing=`qc_stockin_1h`）；明确按“验收合格”节点问 → `acceptance_pass_1wd`（governing=`acceptance_stockin_1wd`）；只问整体入库时限或同时给两条原文而未说明哪条优先 → `both_coexist_unresolved`（governing=`stockin_clause_conflict`：两条并存待制度归口确认，禁止擅自认定一条覆盖另一条）；与入库时限无关 → `not_applicable`。
+- **governing_principle 取值**：进入加急双签/驳回分支取 `urgent_dual_sign_gate`；入库时限按节点取 `qc_stockin_1h` / `acceptance_stockin_1wd` / `stockin_clause_conflict`；两者均未涉及取 `routine_fulfillment`。
 
 ## 十四、执行方式（给 AI 的操作指令）（全文见 references/knowledge-base.md）

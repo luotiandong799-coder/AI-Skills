@@ -1,0 +1,17 @@
+{
+  "context_mode": "body_only",
+  "max_tokens": 8192,
+  "target": "caigou-procurement",
+  "fields": [
+    "urgent_channel_verdict",
+    "urgent_enum_authority",
+    "stockin_deadline_rule",
+    "governing_principle"
+  ],
+  "field_types": {
+    "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+    "urgent_enum_authority": "string(按技能规则确定取值)",
+    "stockin_deadline_rule": "string(按技能规则确定取值)",
+    "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+  }
+}

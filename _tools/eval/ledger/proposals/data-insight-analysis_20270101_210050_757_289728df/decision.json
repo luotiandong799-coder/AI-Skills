@@ -1,0 +1,65 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "data-insight-analysis",
+  "model": "kimi-k3.2-flash",
+  "mode": "apply",
+  "created_at": "2027-01-01T21:00:50",
+  "live_sha256_before": "87bc690aa412692124b7e8b83b4f43bc1cec36d041892339509de79b1c40587a",
+  "candidate_sha256": "289728df56afd94d529da4c766b33b9a700cdefa64d850b482fde04ff972aec2",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 240,
+      "cand_lines": 246,
+      "line_growth": 0.025,
+      "live_bytes": 21463,
+      "cand_bytes": 22645,
+      "byte_growth": 0.055071518427060526,
+      "version": {
+        "live": "1.2.6",
+        "cand": "1.2.7"
+      },
+      "description_chars": 184,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 22645,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 11,
+        "total": 11,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": false,
+    "counts": {
+      "train": 8,
+      "val": 6
+    },
+    "max_cross_split_jaccard": 0.2286,
+    "max_pair": [
+      "cgap-data-t06",
+      "cgap-data-v03"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    }
+  ],
+  "applied": false,
+  "improver_version": "V2",
+  "critic_result": null,
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true
+}

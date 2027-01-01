@@ -1,0 +1,407 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "caigou-procurement",
+  "model": "kimi-k3.2-flash",
+  "mode": "apply",
+  "created_at": "2027-01-01T21:02:19",
+  "live_sha256_before": "593aa7e1befbef3f39e03287d8ea1357e4843e0c22eacb17314b1e6f1f301ce7",
+  "candidate_sha256": "c0188f43f6a94fb185040f6a1700209075b70cf59e51d7b939c9d35ddbc8f11c",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 66,
+      "cand_lines": 72,
+      "line_growth": 0.09090909090909091,
+      "live_bytes": 10467,
+      "cand_bytes": 12585,
+      "byte_growth": 0.20235024362281456,
+      "version": {
+        "live": "2.15.4",
+        "cand": "2.15.5"
+      },
+      "description_chars": 144,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 12585,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 22,
+        "total": 22,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": true,
+    "counts": {
+      "train": 8,
+      "val": 6,
+      "holdout": 14
+    },
+    "max_cross_split_jaccard": 0.2738,
+    "max_pair": [
+      "cgap-cg-t04",
+      "cgap-cg-h11"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    },
+    {
+      "stage": "critic_visible_gate",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "pass": true,
+        "train_losses": 0,
+        "val_losses": 0,
+        "visible_net_gain": 13,
+        "train": {
+          "total": 8,
+          "losses": 0,
+          "gains": 8,
+          "net_gain": 8,
+          "baseline_passed": 0,
+          "candidate_passed": 8,
+          "baseline_pass_rate": 0.0,
+          "candidate_pass_rate": 1.0
+        },
+        "val": {
+          "total": 6,
+          "losses": 0,
+          "gains": 5,
+          "net_gain": 5,
+          "baseline_passed": 1,
+          "candidate_passed": 6,
+          "baseline_pass_rate": 0.1667,
+          "candidate_pass_rate": 1.0
+        },
+        "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+        "splits_evaluated": [
+          "train",
+          "val"
+        ],
+        "holdout_touched": false,
+        "tokens": {
+          "prompt": 0,
+          "completion": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "stage": "suite_audit_full",
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "stage": "val_no_worse",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "val",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 1.1,
+        "effect_size": {
+          "abs_diff": 0.8333,
+          "rel_diff": 4.9988,
+          "net_gain": 5,
+          "n_pairs": 6
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.0301,
+            0.5635
+          ],
+          "candidate_pass": [
+            0.6097,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.1667,
+        "candidate_pass_rate": 1.0,
+        "wins": 5,
+        "losses": 0,
+        "net_gain": 5,
+        "p_value": 0.0625,
+        "alpha": 1.1,
+        "lost_ids": [],
+        "win_ids": [
+          "cgap-cg-v01",
+          "cgap-cg-v02",
+          "cgap-cg-v03",
+          "cgap-cg-v04",
+          "cgap-cg-v06"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 1,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 5,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 0,
+          "candidate_total_tokens": 0,
+          "candidate_to_baseline_ratio": null
+        }
+      }
+    },
+    {
+      "stage": "holdout_joint_gate",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "reasons": [],
+        "warnings": [],
+        "split": "holdout",
+        "test_method": "exact_two_sided_mcnemar_sign_test_on_discordant_pairs",
+        "num_comparisons": 1,
+        "adjusted_alpha": 0.05,
+        "effect_size": {
+          "abs_diff": 1.0,
+          "rel_diff": null,
+          "net_gain": 14,
+          "n_pairs": 14
+        },
+        "confidence_interval": {
+          "method": "wilson_95",
+          "baseline_pass": [
+            0.0,
+            0.2153
+          ],
+          "candidate_pass": [
+            0.7847,
+            1.0
+          ]
+        },
+        "baseline_pass_rate": 0.0,
+        "candidate_pass_rate": 1.0,
+        "wins": 14,
+        "losses": 0,
+        "net_gain": 14,
+        "p_value": 0.00012,
+        "alpha": 0.05,
+        "lost_ids": [],
+        "win_ids": [
+          "cgap-cg-h01",
+          "cgap-cg-h02",
+          "cgap-cg-h03",
+          "cgap-cg-h04",
+          "cgap-cg-h05",
+          "cgap-cg-h06",
+          "cgap-cg-h07",
+          "cgap-cg-h08",
+          "cgap-cg-h09",
+          "cgap-cg-h10",
+          "cgap-cg-h11",
+          "cgap-cg-h12",
+          "cgap-cg-h13",
+          "cgap-cg-h14"
+        ],
+        "assertion_four_quadrants": {
+          "both_pass_deleted_from_credit": 0,
+          "both_fail_suspect_assertion": 0,
+          "only_candidate_pass": 14,
+          "only_baseline_pass": 0
+        },
+        "cost": {
+          "baseline_total_tokens": 36926,
+          "candidate_total_tokens": 9694,
+          "candidate_to_baseline_ratio": 0.263
+        }
+      }
+    }
+  ],
+  "applied": true,
+  "improver_version": "V2",
+  "critic_result": {
+    "enabled": true,
+    "pass": true,
+    "train_losses": 0,
+    "val_losses": 0,
+    "visible_net_gain": 13,
+    "train": {
+      "total": 8,
+      "losses": 0,
+      "gains": 8,
+      "net_gain": 8,
+      "baseline_passed": 0,
+      "candidate_passed": 8,
+      "baseline_pass_rate": 0.0,
+      "candidate_pass_rate": 1.0
+    },
+    "val": {
+      "total": 6,
+      "losses": 0,
+      "gains": 5,
+      "net_gain": 5,
+      "baseline_passed": 1,
+      "candidate_passed": 6,
+      "baseline_pass_rate": 0.1667,
+      "candidate_pass_rate": 1.0
+    },
+    "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+    "splits_evaluated": [
+      "train",
+      "val"
+    ],
+    "holdout_touched": false,
+    "tokens": {
+      "prompt": 0,
+      "completion": 0,
+      "total": 0
+    }
+  },
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true,
+  "responder_model": "kimi-k3.2-flash",
+  "answer_mode": "http_api",
+  "dataset": {
+    "dataset_sha256": "5f03b7efdf7def9fca615e21b2398994b703e9f61f1390a81db73102493154bb",
+    "holdout_sha256": "6c61b6d5c1bfec20732866c215828360349760f1f9bc6c171a6100191528ddc7",
+    "files": {
+      "spec.json": "f5a7640fbd076ac5e3759f6bece42b6688a9394cb239645e5e456e1ca4da9a5f",
+      "train.json": "3889f6ead4f0f85b4825c2318a15380e89bcc4ec91cd3e8dd1cc55400995ae33",
+      "val.json": "397a4c27224f0aa1f055776789090722d02b46446c2892a2737838b7d7cc8bdc",
+      "holdout.json": "6c61b6d5c1bfec20732866c215828360349760f1f9bc6c171a6100191528ddc7"
+    }
+  },
+  "experiment_summary": {
+    "experiment_id": "fe53cea5-ba31-4f94-a92b-0fc45b91f64b",
+    "mutation_operator": "V2",
+    "problem_id": null,
+    "parent_experiment_id": null,
+    "baseline_version": null,
+    "candidate_version": "2.15.5",
+    "dataset_version": "5f03b7efdf7def9fca615e21b2398994b703e9f61f1390a81db73102493154bb",
+    "holdout_sha256": "6c61b6d5c1bfec20732866c215828360349760f1f9bc6c171a6100191528ddc7",
+    "sample_size": 14,
+    "baseline_pass_rate": 0.0,
+    "candidate_pass_rate": 1.0,
+    "effect_size": {
+      "abs_diff": 1.0,
+      "rel_diff": null,
+      "net_gain": 14,
+      "n_pairs": 14
+    },
+    "confidence_interval": {
+      "method": "wilson_95",
+      "baseline_pass": [
+        0.0,
+        0.2153
+      ],
+      "candidate_pass": [
+        0.7847,
+        1.0
+      ]
+    },
+    "p_value": 0.00012,
+    "regression_count": 0,
+    "rollback_status": null,
+    "holdout_prior_evaluations": 0,
+    "model": "kimi-k3.2-flash",
+    "evaluator_version": "rsi_eval-2026-12-29",
+    "evaluator_sha256": "dc78cd01fd2ee21e598d83ff6abbfbd7e2048206c70fb580d4fef0d96175d945",
+    "mutate_tokens": null,
+    "eval_tokens": {
+      "prompt": 10786,
+      "completion": 35834,
+      "total": 46620
+    },
+    "total_tokens": {
+      "prompt": 10786,
+      "completion": 35834,
+      "total": 46620
+    },
+    "wall_clock_sec": 66.0916,
+    "improver_version": "V2",
+    "seed_id": null,
+    "initial_commit_sha": null,
+    "final_commit_sha": null,
+    "canary_result": null,
+    "critic_result": {
+      "enabled": true,
+      "pass": true,
+      "train_losses": 0,
+      "val_losses": 0,
+      "visible_net_gain": 13,
+      "train": {
+        "total": 8,
+        "losses": 0,
+        "gains": 8,
+        "net_gain": 8,
+        "baseline_passed": 0,
+        "candidate_passed": 8,
+        "baseline_pass_rate": 0.0,
+        "candidate_pass_rate": 1.0
+      },
+      "val": {
+        "total": 6,
+        "losses": 0,
+        "gains": 5,
+        "net_gain": 5,
+        "baseline_passed": 1,
+        "candidate_passed": 6,
+        "baseline_pass_rate": 0.1667,
+        "candidate_pass_rate": 1.0
+      },
+      "criteria": "train_losses==0 and val_losses==0 and visible_net_gain>=1",
+      "splits_evaluated": [
+        "train",
+        "val"
+      ],
+      "holdout_touched": false,
+      "tokens": {
+        "prompt": 0,
+        "completion": 0,
+        "total": 0
+      }
+    },
+    "provenance_warnings": [],
+    "v2_body_improvement_verified": true,
+    "tokens": {
+      "prompt": 10786,
+      "completion": 35834,
+      "total": 46620
+    },
+    "ts": "2027-01-01T21:03:25",
+    "skill": "caigou-procurement",
+    "suite": "body_v3_gap_caigou-procurement",
+    "hypothesis": null,
+    "modified_files": [
+      "SKILL.md"
+    ],
+    "decision": "APPLIED (tested exact bytes published, sha256 verified)",
+    "applied": true,
+    "gate_relaxed": false,
+    "responder_model": "kimi-k3.2-flash",
+    "static_warnings": [],
+    "budget_abort": false
+  },
+  "holdout_freshness": {
+    "suite": "body_v3_gap_caigou-procurement",
+    "prior_promote_decisions_on_suite": 0,
+    "warning": null
+  },
+  "cas": {
+    "expected": "593aa7e1befbef3f39e03287d8ea1357e4843e0c22eacb17314b1e6f1f301ce7",
+    "published": "c0188f43f6a94fb185040f6a1700209075b70cf59e51d7b939c9d35ddbc8f11c",
+    "preimage": "PH_REPO_ROOT\\skills\\_tools\\eval\\ledger\\preimages\\caigou-procurement_20270101_210219_169_c0188f43\\SKILL.md.orig"
+  },
+  "approved_by": "lead (user-authorized gap repair 2027-01-01)",
+  "decision": "APPLIED (tested exact bytes published, sha256 verified)"
+}

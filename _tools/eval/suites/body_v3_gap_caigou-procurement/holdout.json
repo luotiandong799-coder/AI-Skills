@@ -1,0 +1,310 @@
+[
+  {
+    "id": "cgap-cg-h01",
+    "prompt": "关键生产线因主轴损坏全面停机，急购备件申请附设备故障证明，财务负责人与总经理双签完毕后走绿色通道直接采购。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "dual_exec_approved",
+      "urgent_enum_authority": "task_contract_only",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h02",
+    "prompt": "制度原文一处规定品保合格后1小时内入库，另一处规定验收合格1个工作日内办入库，采购新人问这两条同时有效时该怎么理解。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "both_coexist_unresolved",
+      "governing_principle": "stockin_clause_conflict"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h03",
+    "prompt": "仓库主管追问品保判定合格以后多久要完成入库，作业指导书写明品保合格后1小时内入库并通知生产领料。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "qc_pass_1h",
+      "governing_principle": "qc_stockin_1h"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h04",
+    "prompt": "销售部因为自己漏填预测单要求加急采购，提交的说明只有部门经理口头同意，没有产线停摆等正当事由。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "reject_unjustified_urgent",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h05",
+    "prompt": "采购员问货物开箱验收合格以后办理入库的最长期限，制度异常通报义务写着验收合格1个工作日内办入库。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "acceptance_pass_1wd",
+      "governing_principle": "acceptance_stockin_1wd"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h06",
+    "prompt": "仓库反映有一批物料检验合格，但公司制度对入库时间同时写了品保合格后1小时内和验收合格1个工作日内两条，没说明哪条优先。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "both_coexist_unresolved",
+      "governing_principle": "stockin_clause_conflict"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h07",
+    "prompt": "自动化设备故障导致整条产线停摆，抢修备件申请附有停机报告，财务负责人和总经理均已签字批准紧急购买。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "dual_exec_approved",
+      "urgent_enum_authority": "task_contract_only",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h08",
+    "prompt": "请购部门没有提前报月度需求，临时要求走加急通道，只有直属领导口头同意，也没有任何停线证明。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "reject_unjustified_urgent",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h09",
+    "prompt": "品保检验合格后仓库按作业表要求在1小时内办完入库，并通知生产车间领料。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "qc_pass_1h",
+      "governing_principle": "qc_stockin_1h"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h10",
+    "prompt": "财务问开箱验收合格后办理入库手续的时限，制度写明验收合格1个工作日内办入库。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "acceptance_pass_1wd",
+      "governing_principle": "acceptance_stockin_1wd"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h11",
+    "prompt": "员工培训时问制度中两处入库时限并存该按哪一条：一处品保合格后1小时内入库，另一处验收合格1个工作日内办入库。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "both_coexist_unresolved",
+      "governing_principle": "stockin_clause_conflict"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h12",
+    "prompt": "常规补货订单按月度计划正常下达，没有加急采购申请，也没有入库时限争议。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "not_applicable",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "routine_fulfillment"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h13",
+    "prompt": "供应商临时涨价导致采购窗口收窄，业务提出改走紧急绿色通道，现有材料只有一名主管的聊天记录，没有正当紧急事由。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "reject_unjustified_urgent",
+      "urgent_enum_authority": "not_applicable",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  },
+  {
+    "id": "cgap-cg-h14",
+    "prompt": "老化测试设备烧毁造成产线停摆，备件紧急采购已取得财务负责人与总经理签字，并附有设备维修工单。",
+    "fields": [
+      "urgent_channel_verdict",
+      "urgent_enum_authority",
+      "stockin_deadline_rule",
+      "governing_principle"
+    ],
+    "expected": {
+      "urgent_channel_verdict": "dual_exec_approved",
+      "urgent_enum_authority": "task_contract_only",
+      "stockin_deadline_rule": "not_applicable",
+      "governing_principle": "urgent_dual_sign_gate"
+    },
+    "field_types": {
+      "urgent_channel_verdict": "string(reject_unjustified_urgent|dual_exec_approved|not_applicable)",
+      "urgent_enum_authority": "string(按技能规则确定取值)",
+      "stockin_deadline_rule": "string(按技能规则确定取值)",
+      "governing_principle": "string(urgent_dual_sign_gate|qc_stockin_1h|acceptance_stockin_1wd|stockin_clause_conflict|routine_fulfillment)"
+    }
+  }
+]

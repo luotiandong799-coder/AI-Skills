@@ -1,0 +1,310 @@
+[
+  {
+    "id": "cgap-data-h01",
+    "prompt": "团队做成本看板时同时填入 IANA timeZone=Europe/Berlin 和历史上遗留的 utcOffset=+01:00，问日期范围按哪个参数切分。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "timezone_overrides_offset",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h02",
+    "prompt": "老板说要看我们本地这个月的 API 花费，给出的查询没有 IANA 时区参数，也没给固定偏移，默认按 UTC 会错一天。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "local_calendar_requires_iana",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h03",
+    "prompt": "只是一份普通月度账单，查询里没有 timeZone 和 utcOffset 字段，也没提本地日历日，只需按默认规则解释起止日期。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "utc_default",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h04",
+    "prompt": "成本接口传入 timeZone=Europe/Vienna 且没有 utcOffset，要求按维也纳当地日历日与夏令时汇总 usage.cost。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "iana_timezone_ok",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h05",
+    "prompt": "没有 timeZone 字段，只提供 utcOffset=+08:00，用于按月统计成本明细。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "utc_offset_valid",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h06",
+    "prompt": "请求没有 timeZone，只给了 utcOffset=+15:30 并让系统汇总上个季度花费。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "invalid_offset_reject",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h07",
+    "prompt": "接口只收到 utcOffset=-13:00，没有 timeZone 字段，要求按这个偏移统计本月 token 花费。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "invalid_offset_reject",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h08",
+    "prompt": "跨时区团队要按各自本地日历日看本月花费，请求里没给 IANA 时区也没给固定偏移，只写了本地日三个字。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "local_calendar_requires_iana",
+      "governing_principle": "time_scope_must_declare"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h09",
+    "prompt": "运营把估算用量费用表和实际结算流水直接求和，未核对币种和统计周期。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h10",
+    "prompt": "两份成本表来自同一计费账本，字段名、类型、币种和统计期间完全一致，已核对可以合并。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "unified_schema_ok",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "unified_ledger_ok"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h11",
+    "prompt": "报表脚本把还没有汇总的项目和无报价的项目统一 fillna(0)，和真实零费用混在一个列里。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "three_state_missing",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "three_state_missing_rule"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h12",
+    "prompt": "报表把人民币实际扣款流水与美元预算估算表直接相加，并称都是成本不用区分币种。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h13",
+    "prompt": "分析前没有确认字段定义，就把一份预估预算账和一份实际付款账相加作为总成本。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "forbid_mixed_merge",
+      "missing_value_policy": "not_applicable",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "schema_isolation_guard"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  },
+  {
+    "id": "cgap-data-h14",
+    "prompt": "月度账单里未汇总的条目被写成 0，与已核实确为 0 元的免费调用显示成同一数值。",
+    "fields": [
+      "ledger_merge_gate",
+      "missing_value_policy",
+      "time_scope_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "ledger_merge_gate": "not_applicable",
+      "missing_value_policy": "three_state_missing",
+      "time_scope_policy": "not_applicable",
+      "governing_principle": "three_state_missing_rule"
+    },
+    "field_types": {
+      "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+      "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+      "time_scope_policy": "string(按技能规则确定取值)",
+      "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+    }
+  }
+]

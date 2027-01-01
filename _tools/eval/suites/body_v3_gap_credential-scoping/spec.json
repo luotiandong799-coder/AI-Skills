@@ -1,0 +1,17 @@
+{
+  "context_mode": "body_only",
+  "max_tokens": 8192,
+  "target": "credential-scoping",
+  "fields": [
+    "release_boundary",
+    "env_fallback_policy",
+    "allowlist_miss_policy",
+    "governing_principle"
+  ],
+  "field_types": {
+    "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+    "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+    "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+    "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+  }
+}

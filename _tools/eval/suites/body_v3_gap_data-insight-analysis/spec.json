@@ -1,0 +1,17 @@
+{
+  "context_mode": "body_only",
+  "max_tokens": 8192,
+  "target": "data-insight-analysis",
+  "fields": [
+    "ledger_merge_gate",
+    "missing_value_policy",
+    "time_scope_policy",
+    "governing_principle"
+  ],
+  "field_types": {
+    "ledger_merge_gate": "string(forbid_mixed_merge|unified_schema_ok|not_applicable)",
+    "missing_value_policy": "string(three_state_missing|verified_zero_ok|not_applicable)",
+    "time_scope_policy": "string(按技能规则确定取值)",
+    "governing_principle": "string(schema_isolation_guard|unified_ledger_ok|three_state_missing_rule|time_scope_must_declare|routine_analysis)"
+  }
+}

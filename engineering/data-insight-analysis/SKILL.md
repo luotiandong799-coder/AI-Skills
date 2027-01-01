@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.6
+version: 1.2.7
 module: KI
 modules: KI,VI
 agent_created: true
@@ -237,4 +237,10 @@ tags:
 - Step B1（前置）：场景是否涉及未汇总/无报价/核实为 0 三类数值的填写？否 → `not_applicable`；是 → 进 Step B2。
 - Step B2：未汇总项或无报价项被写成 0（与核实 0 混在同一列）→ `three_state_missing`（违例：三态必须可区分，禁止统一填 0）。
 - Step B3（合规放行）：未汇总标『未汇总』、无报价标『无价格』、仅现场核实确为 0 元的记录才写 0 → `verified_zero_ok`。
+
+**C. time_scope_policy（时间口径）**
+- Step C1（前置）：场景是否涉及按日期范围统计成本/用量（如“本月花了多少”、usage.cost / sessions.usage 的日期窗）？否 → `not_applicable`（不改其他维度）；是 → 进 Step C2。
+- Step C2（给了 IANA 时区）：仅给合法 IANA `timeZone`（如 Europe/Vienna）→ `iana_timezone_ok`（按该时区本地日历日与夏令时解释）；同时给了遗留 `utcOffset` → `timezone_overrides_offset`（timeZone 优先于 utcOffset）；governing 未定时取 `time_scope_must_declare`。
+- Step C3（无 timeZone、只给固定偏移）：`utcOffset` 在 `UTC-12:00`～`UTC+14:00` 内 → `utc_offset_valid`；越界或非法 → `invalid_offset_reject`（直接 INVALID_REQUEST）；governing 未定时取 `time_scope_must_declare`。
+- Step C4（两者都未给）：场景要求按本地日历日/本地“本月”或跨时区团队各自本地日 → `local_calendar_requires_iana`（必须先钉 IANA 时区，不得把 UTC 当本地日历日）；否则 → `utc_default`（按 UTC 解释日期范围并在报告声明）；governing 未定时取 `time_scope_must_declare`。
 ## r1575B-3 · 局部不可读不许让整体消失：坏项并列报告，可验证项照常给出（全文见 references/knowledge-base.md）

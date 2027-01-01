@@ -1,0 +1,65 @@
+{
+  "schema": "wb.rsi.promotion.v1",
+  "skill": "credential-scoping",
+  "model": "kimi-k3.2-flash",
+  "mode": "apply",
+  "created_at": "2027-01-01T20:59:40",
+  "live_sha256_before": "e39b69bdbee0b20ceaea7c15864b250d1036931dc93c1cd3a4bc1573559c4a68",
+  "candidate_sha256": "7cf62271c64578c298fedb417c9d38ca546765e6c0f73255e1510a9c5b1beaff",
+  "static_gate": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "metrics": {
+      "live_lines": 130,
+      "cand_lines": 130,
+      "line_growth": 0.0,
+      "live_bytes": 22420,
+      "cand_bytes": 22704,
+      "byte_growth": 0.012667261373773416,
+      "version": {
+        "live": "1.23.54",
+        "cand": "1.23.55"
+      },
+      "description_chars": 138,
+      "byte_budget": {
+        "limit": 24000,
+        "cand_bytes": 22704,
+        "over": false
+      },
+      "retention": {
+        "mode": "code_and_path",
+        "kept": 10,
+        "total": 10,
+        "ratio": 1.0
+      }
+    }
+  },
+  "suite_audit": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [],
+    "include_holdout": false,
+    "counts": {
+      "train": 8,
+      "val": 6
+    },
+    "max_cross_split_jaccard": 0.0345,
+    "max_pair": [
+      "cgap-cred-t05",
+      "cgap-cred-v04"
+    ]
+  },
+  "gates": [
+    {
+      "stage": "v2_improver_provenance",
+      "pass": true,
+      "warnings": []
+    }
+  ],
+  "applied": false,
+  "improver_version": "V2",
+  "critic_result": null,
+  "provenance_warnings": [],
+  "v2_body_improvement_verified": true
+}

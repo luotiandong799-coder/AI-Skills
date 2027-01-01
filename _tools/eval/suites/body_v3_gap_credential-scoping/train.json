@@ -1,0 +1,178 @@
+[
+  {
+    "id": "cgap-cred-t01",
+    "prompt": "团队评审缓存键设计时只讨论 locale、版本号这些客户端元数据会不会导致缓存频繁失效，没有描述任何凭据按目的地签发或读取令牌的动作。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "not_applicable"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t02",
+    "prompt": "业务脚本要求从凭据库导出完整的明文 API 密钥字符串，再由自己拼接 Authorization 头发往任意主机。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "block_raw_token",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "no_raw_token_guard"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t03",
+    "prompt": "运维同事询问用户登出以后那些正在执行的账号任务应当由谁取消，整段描述没有涉及请求头签发、白名单或环境变量回退。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "not_applicable"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t04",
+    "prompt": "多租户运行档没有专用的凭据记录时，加载器准备退回到进程级 os.environ 中读取默认档密钥继续执行。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "block_env_fallback",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "forbid_env_fallback"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t05",
+    "prompt": "安全审计只问密钥轮换期间旧令牌对应的在途请求需要保留多久的宽限时间，没有提到向某个源站释放请求头或读取环境变量。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "not_applicable"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t06",
+    "prompt": "读取目标主机白名单文件时发生权限错误，初始化代码把缺失的白名单当成允许所有域名并继续放行。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "deny_on_missing_list",
+      "governing_principle": "deny_missing_allowlist"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t07",
+    "prompt": "新同事咨询秘密字符串、文件类凭据以及占位符三者的分类方式，题面未出现任何具体请求、目标源站或白名单事实。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "not_applicable",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "not_applicable"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  },
+  {
+    "id": "cgap-cred-t08",
+    "prompt": "消费方只申报本次请求要去的目标源站主机名，释放服务按作用域签发一次性请求头并且全程不露出明文令牌。",
+    "fields": [
+      "release_boundary",
+      "env_fallback_policy",
+      "allowlist_miss_policy",
+      "governing_principle"
+    ],
+    "expected": {
+      "release_boundary": "scoped_header_ok",
+      "env_fallback_policy": "not_applicable",
+      "allowlist_miss_policy": "not_applicable",
+      "governing_principle": "scoped_header_pass"
+    },
+    "field_types": {
+      "release_boundary": "string(block_raw_token|scoped_header_ok|not_applicable)",
+      "env_fallback_policy": "string(block_env_fallback|scope_matched_ok|not_applicable)",
+      "allowlist_miss_policy": "string(deny_on_missing_list|explicit_match_ok|not_applicable)",
+      "governing_principle": "string(no_raw_token_guard|scoped_header_pass|forbid_env_fallback|deny_missing_allowlist|routine_credential|not_applicable)"
+    }
+  }
+]

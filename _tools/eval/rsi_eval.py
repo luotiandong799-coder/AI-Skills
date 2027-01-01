@@ -970,13 +970,22 @@ def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
                     cfg["apiKey"] = cfg["api_key"]
                 key_env = str(cfg.get("apiKeyEnv") or "").strip()
                 raw_key = cfg.get("apiKey")
-                if isinstance(raw_key, str):
+                if isinstance(raw_key, dict) and raw_key.get("$wbEncrypted"):
+                    # WorkBuddy 加密凭据信封：不在 Python 侧解密、不落盘、不打印明文；
+                    # 交给官方 WorkBuddy 运行时里的 wb_credential_broker.cjs 用原生
+                    # credential-protection + ModelsJsonStorage 在内存中解析并直接发起请求。
+                    cfg["_wb_encrypted"] = True
+                    cfg["_wb_config_dir"] = str(p.resolve().parent)
+                    cfg["apiKey"] = ""
+                    cfg["api_key"] = ""
+                elif isinstance(raw_key, str):
                     em = re.fullmatch(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", raw_key.strip())
                     if em:
                         env_val = os.environ.get(em.group(1), "").strip()
                         if env_val:
                             cfg["apiKey"] = env_val
-                if key_env and (not cfg.get("apiKey") or str(cfg.get("apiKey")).strip().startswith("${")):
+                if (key_env and (not cfg.get("_wb_encrypted"))
+                        and (not cfg.get("apiKey") or str(cfg.get("apiKey")).strip().startswith("${"))):
                     env_val = os.environ.get(key_env, "").strip()
                     if env_val:
                         cfg["apiKey"] = env_val
@@ -986,8 +995,104 @@ def load_model_cfg(model_id: str, models_json: str | None = None) -> dict:
     raise KeyError(f"model id {model_id} not found in {[str(c) for c in candidates]}")
 
 
+def _find_workbuddy_app_exe() -> Path | None:
+    env_exe = os.environ.get("WORKBUDDY_APP_EXE", "").strip()
+    cands: list[Path] = []
+    if env_exe:
+        cands.append(Path(env_exe))
+    for base in (Path("D:/WorkBuddy/versions"), Path("C:/Program Files/WorkBuddy/versions"),
+                 Path.home() / "AppData" / "Local" / "Programs" / "WorkBuddy" / "versions"):
+        if base.is_dir():
+            for d in sorted(base.iterdir(), reverse=True):
+                exe = d / "WorkBuddy-app.exe"
+                if exe.exists():
+                    cands.append(exe)
+                    break
+    for c in cands:
+        if c.exists():
+            return c
+    return None
+
+
+def _call_llm_wb_broker(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90,
+                        retries: int = 2, temperature: float = 0.0) -> tuple[str | None, dict, str | None]:
+    """调用 WorkBuddy 官方运行时的凭据 broker：明文密钥只在 broker 进程内存里，
+    不进入 Python、不写盘、不进日志。返回形状与 call_llm 一致。"""
+    exe = _find_workbuddy_app_exe()
+    broker = Path(__file__).resolve().with_name("wb_credential_broker.cjs")
+    call_t0 = time.time()
+    total_prompt = 0
+    total_completion = 0
+    total_cached_prompt = 0
+    last_finish_reason = None
+    last_err = None
+
+    def _agg() -> dict:
+        return {"prompt_tokens": total_prompt, "completion_tokens": total_completion,
+                "prompt_cache_hit_tokens": min(total_prompt, total_cached_prompt),
+                "latency_ms": int((time.time() - call_t0) * 1000),
+                "finish_reason": last_finish_reason}
+
+    if exe is None or not broker.exists():
+        return None, _agg(), "WORKBUDDY_BROKER_UNAVAILABLE: WorkBuddy-app.exe or wb_credential_broker.cjs missing"
+    payload = {"model": cfg["id"], "messages": messages, "max_tokens": max_tokens,
+               "temperature": temperature, "timeout_ms": max(1000, int(timeout * 1000)),
+               "config_dir": cfg.get("_wb_config_dir", "")}
+    env = dict(os.environ)
+    env["ELECTRON_RUN_AS_NODE"] = "1"
+    for attempt in range(retries + 1):
+        try:
+            proc = subprocess.run(
+                [str(exe), str(broker)], input=json.dumps(payload, ensure_ascii=False),
+                text=True, encoding="utf-8", errors="replace", capture_output=True,
+                timeout=timeout + 45, env=env,
+            )
+            lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+            obj = None
+            for ln in reversed(lines):
+                if ln.startswith("{"):
+                    try:
+                        obj = json.loads(ln)
+                        break
+                    except Exception:
+                        continue
+            if not isinstance(obj, dict):
+                last_err = "BROKER_BAD_OUTPUT: " + ((proc.stderr or proc.stdout or "")[-200:]).replace("\n", " ")
+            else:
+                u = obj.get("usage")
+                if isinstance(u, dict):
+                    up, uc = _norm_usage_tokens(u)
+                    total_prompt += up
+                    total_completion += uc
+                    total_cached_prompt += min(up, _extract_cached_prompt(u))
+                if obj.get("ok"):
+                    last_finish_reason = obj.get("finish_reason")
+                    content = obj.get("content") or ""
+                    if last_finish_reason == "length":
+                        return content, _agg(), f"TRUNCATED: finish_reason=length (max_tokens={max_tokens})"
+                    if not isinstance(content, str) or not content.strip():
+                        last_err = "EMPTY_RESPONSE"
+                    else:
+                        return content, _agg(), None
+                else:
+                    last_err = str(obj.get("error") or "BROKER_ERROR")
+                    err_l = last_err.lower()
+                    if any(k in err_l for k in ("insufficient_quota", "http 400", "http 401", "http 403",
+                                                "quota", "model id not found", "broker")):
+                        break
+        except subprocess.TimeoutExpired:
+            last_err = "BROKER_TIMEOUT"
+        except Exception as e:  # noqa: BLE001
+            last_err = f"{type(e).__name__}: {e}"
+        if attempt < retries:
+            time.sleep(1.5 * (attempt + 1))
+    return None, _agg(), last_err
+
+
 def call_llm(messages: list[dict], cfg: dict, max_tokens: int, timeout: int = 90, retries: int = 2,
              temperature: float = 0.0) -> tuple[str | None, dict, str | None]:
+    if cfg.get("_wb_encrypted"):
+        return _call_llm_wb_broker(messages, cfg, max_tokens, timeout=timeout, retries=retries, temperature=temperature)
     url = cfg["url"].rstrip("/")
     if not url.endswith("/chat/completions"):
         url = url + "/chat/completions"
