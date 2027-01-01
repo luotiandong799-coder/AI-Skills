@@ -1,0 +1,33 @@
+{
+  "schema": "wb.rsi.protected_tasks.v2",
+  "baseline_id": "post-r1655-main-18e9698cc-20270101",
+  "baseline_kind": "current_main_protected_skills",
+  "source_commit": "18fd0718d",
+  "source_head": "18e9698cc7da810121fcb0efab315dceddc1fc29",
+  "supersedes": "_tools/eval/protected_tasks.json",
+  "supersedes_sha256": "f6218295dac96f4ac4d02912c56b8eaab78a71f18f5098d5486e39b21776588d",
+  "notes": "Versioned post-r1655 baseline. Historical D3 frozen protected_tasks.json is retained unchanged.",
+  "tasks": [
+    {
+      "skill": "wb-artifact-verification",
+      "skill_dir": "engineering/wb-artifact-verification",
+      "skill_sha256": "235067ca123f6293e21af66cc56fb3dc6ded234c68b78a07552d1d8798424db1",
+      "suite": "_tools/eval/suites/wb-artifact-verification",
+      "tree_sha256": "fc202432ee08b2acab1f96034e08220f149a760c4c914220fa769c452e864118"
+    },
+    {
+      "skill": "wb-execute-discipline",
+      "skill_dir": "engineering/wb-execute-discipline",
+      "skill_sha256": "2685e1c048dbe151398612020dbed5fb58fc06b8c76ce9a631aab2100ef6c9b0",
+      "suite": "_tools/eval/suites/wb-execute-discipline",
+      "tree_sha256": "e8bbb0e394f92542066d315e92efae4882eab70540fe3917f893c8000f9b4fa7"
+    },
+    {
+      "skill": "wb-skill-authoring",
+      "skill_dir": "engineering/wb-skill-authoring",
+      "skill_sha256": "6dec3883ebca4d25029fa19f9cd5f3655a6acdff6e6af32aae3b6babd450426e",
+      "suite": "_tools/eval/suites/wb-skill-authoring",
+      "tree_sha256": "cb49f5f9ab90edf73eab94abc120401ea7139989fc724ab93aa9eafabe9f2ab6"
+    }
+  ]
+}

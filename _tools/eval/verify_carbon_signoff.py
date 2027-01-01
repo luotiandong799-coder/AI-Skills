@@ -24,6 +24,7 @@ REQUIRED_TOP_KEYS = {
     "violations",
     "blocking_items",
     "signed_at",
+    "protected_skill_checks",
 }
 
 ALLOWED_VIOLATION_CODES = {
@@ -43,6 +44,133 @@ MIN_FROZEN_HASHES = 23
 
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _load_swap_runner():
+    import swap_runner
+    return swap_runner
+
+
+
+def _safe_repo_relative_path(value: str) -> bool:
+    raw = str(value or "").replace(chr(92), "/")
+    p = Path(raw)
+    return bool(raw) and not p.is_absolute() and ".." not in p.parts and ":" not in raw
+
+
+def build_protected_skill_checks(repo_root: Path, baseline_path: str) -> dict:
+    """Build a Carbon evidence block from a versioned protected-skills baseline."""
+    root = Path(repo_root).resolve()
+    rel = str(baseline_path).replace(chr(92), "/")
+    if not _safe_repo_relative_path(rel):
+        raise ValueError("protected baseline path must be repo-relative and traversal-free")
+    baseline_file = (root / rel).resolve()
+    if not baseline_file.is_file() or not baseline_file.is_relative_to(root):
+        raise FileNotFoundError(f"protected baseline missing or outside repo: {rel}")
+    baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
+    if not isinstance(baseline, dict):
+        raise ValueError("protected baseline root must be an object")
+    if baseline.get("schema") != "wb.rsi.protected_tasks.v2":
+        raise ValueError("protected baseline schema must be wb.rsi.protected_tasks.v2")
+    tasks = baseline.get("tasks") if isinstance(baseline, dict) else None
+    if not isinstance(tasks, list) or not tasks:
+        raise ValueError("protected baseline tasks must be a non-empty list")
+    live = _load_swap_runner().verify_protected(root, baseline_file)
+    live_by_dir = {str(x.get("skill_dir") or "").replace(chr(92), "/"): x for x in live.get("tasks", [])}
+    checks = []
+    for task in tasks:
+        sd = str(task.get("skill_dir") or "").replace(chr(92), "/")
+        actual = live_by_dir.get(sd, {})
+        checks.append({
+            "skill": task.get("skill"),
+            "skill_dir": sd,
+            "expected_skill_sha256": task.get("skill_sha256"),
+            "actual_skill_sha256": actual.get("actual"),
+            "expected_tree_sha256": task.get("tree_sha256"),
+            "actual_tree_sha256": actual.get("actual_tree"),
+            "matched": actual.get("ok") is True,
+        })
+    return {
+        "baseline_id": baseline.get("baseline_id"),
+        "baseline_path": rel,
+        "baseline_sha256": sha256_file(baseline_file),
+        "baseline_tasks": checks,
+    }
+
+
+def validate_protected_skill_checks(checks: dict, repo_root: Path | None, verify_disk: bool = True) -> list[str]:
+    errors = []
+    if not isinstance(checks, dict):
+        return ["protected_skill_checks must be an object"]
+    for key in ("baseline_id", "baseline_path", "baseline_sha256", "baseline_tasks"):
+        if key not in checks:
+            errors.append(f"protected_skill_checks missing {key}")
+    rel = str(checks.get("baseline_path") or "").replace(chr(92), "/")
+    if not _safe_repo_relative_path(rel):
+        return errors + ["protected_skill_checks.baseline_path must be safe repo-relative path"]
+    if repo_root is None:
+        return errors + ["repo_root required for protected skill integrity validation"]
+    root = Path(repo_root).resolve()
+    baseline_file = (root / rel).resolve()
+    if not baseline_file.is_relative_to(root) or not baseline_file.is_file():
+        return errors + [f"protected baseline missing/outside repo: {rel}"]
+    if sha256_file(baseline_file) != checks.get("baseline_sha256"):
+        errors.append(f"protected baseline SHA mismatch: {rel}")
+    try:
+        baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return errors + [f"protected baseline unreadable: {exc}"]
+    if not isinstance(baseline, dict):
+        return errors + ["protected baseline root must be an object"]
+    if baseline.get("schema") != "wb.rsi.protected_tasks.v2":
+        errors.append("protected baseline schema must be wb.rsi.protected_tasks.v2")
+    if baseline.get("baseline_id") != checks.get("baseline_id"):
+        errors.append("protected baseline_id mismatch")
+    baseline_tasks = baseline.get("tasks")
+    observed = checks.get("baseline_tasks")
+    if not isinstance(baseline_tasks, list) or not baseline_tasks:
+        errors.append("protected baseline tasks must be a non-empty list")
+        return errors
+    if not isinstance(observed, list) or len(observed) != len(baseline_tasks):
+        errors.append("protected skill check count differs from baseline")
+        return errors
+    seen = set()
+    for idx, (item, expected) in enumerate(zip(observed, baseline_tasks)):
+        if not isinstance(item, dict):
+            errors.append(f"protected_skill_checks.baseline_tasks[{idx}] must be object")
+            continue
+        sd = str(item.get("skill_dir") or "").replace(chr(92), "/")
+        skill = str(item.get("skill") or "")
+        if not _safe_repo_relative_path(sd):
+            errors.append(f"unsafe protected skill_dir:{sd}")
+            continue
+        if (skill, sd) in seen:
+            errors.append(f"duplicate protected skill entry: {skill}/{sd}")
+        seen.add((skill, sd))
+        if skill != str(expected.get("skill") or "") or sd != str(expected.get("skill_dir") or "").replace(chr(92), "/"):
+            errors.append(f"protected skill identity mismatch at index {idx}")
+        if item.get("expected_skill_sha256") != expected.get("skill_sha256"):
+            errors.append(f"protected expected SKILL.md SHA differs from baseline: {skill}")
+        if item.get("expected_tree_sha256") != expected.get("tree_sha256"):
+            errors.append(f"protected expected tree SHA differs from baseline: {skill}")
+        if item.get("matched") is not True:
+            errors.append(f"protected skill check marked unmatched: {skill}")
+        if item.get("actual_skill_sha256") != item.get("expected_skill_sha256"):
+            errors.append(f"protected SKILL.md expected/actual mismatch: {skill}")
+        if item.get("actual_tree_sha256") != item.get("expected_tree_sha256"):
+            errors.append(f"protected tree expected/actual mismatch: {skill}")
+    if verify_disk:
+        live = _load_swap_runner().verify_protected(root, baseline_file)
+        if live.get("ok") is not True:
+            for item in live.get("tasks", []):
+                if item.get("ok") is not True:
+                    errors.append(
+                        f"PROTECTED_SKILL_DRIFT: {item.get('skill')}  "
+                        f"reasons={item.get('reasons')} "
+                        f"skill={str(item.get('actual') or '')[:12]} "
+                        f"tree={str(item.get('actual_tree') or '')[:12]}"
+                    )
+    return errors
 
 
 def collect_required_frozen_paths(repo_root: Path = REPO_ROOT) -> list[str]:
@@ -123,7 +251,7 @@ def validate_signoff(
             for k in ("path", "expected_sha256", "actual_sha256", "matched"):
                 if k not in h:
                     errors.append(f"checked_hashes[{i}] missing {k}")
-            rel = str(h.get("path") or "").replace("\\", "/")
+            rel = str(h.get("path") or "").replace(chr(92), "/")
             if rel:
                 checked_by_path[rel] = h
             if h.get("matched") is not True:
@@ -148,6 +276,10 @@ def validate_signoff(
                 errors.append(
                     f"missing required frozen files in checked_hashes ({len(missing_frozen)}): {missing_frozen[:5]}"
                 )
+
+    errors.extend(validate_protected_skill_checks(
+        data.get("protected_skill_checks"), repo_root=repo_root, verify_disk=verify_disk
+    ))
 
     chain = data.get("chain_check")
     if not isinstance(chain, dict):
