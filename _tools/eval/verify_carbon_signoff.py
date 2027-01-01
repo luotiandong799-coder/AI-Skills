@@ -40,6 +40,12 @@ ALLOWED_VIOLATION_CODES = {
 
 ALLOWED_BLOCKING_ITEMS = {"d4-2", "d2-2", "d3-1"}
 MIN_FROZEN_HASHES = 23
+DEFAULT_PROTECTED_BASELINE_REL = "_tools/eval/protected_tasks_post_r1655.json"
+REQUIRED_PROTECTED_SKILLS = frozenset({
+    "wb-artifact-verification",
+    "wb-execute-discipline",
+    "wb-skill-authoring",
+})
 
 
 def sha256_file(path: Path) -> str:
@@ -108,6 +114,10 @@ def validate_protected_skill_checks(checks: dict, repo_root: Path | None, verify
     rel = str(checks.get("baseline_path") or "").replace(chr(92), "/")
     if not _safe_repo_relative_path(rel):
         return errors + ["protected_skill_checks.baseline_path must be safe repo-relative path"]
+    if rel != DEFAULT_PROTECTED_BASELINE_REL:
+        errors.append(
+            f"protected_skill_checks.baseline_path must be {DEFAULT_PROTECTED_BASELINE_REL} (got {rel})"
+        )
     if repo_root is None:
         return errors + ["repo_root required for protected skill integrity validation"]
     root = Path(repo_root).resolve()
@@ -134,6 +144,10 @@ def validate_protected_skill_checks(checks: dict, repo_root: Path | None, verify
     if not isinstance(observed, list) or len(observed) != len(baseline_tasks):
         errors.append("protected skill check count differs from baseline")
         return errors
+    baseline_skill_names = {str(t.get("skill") or "") for t in baseline_tasks if isinstance(t, dict)}
+    missing_required = sorted(REQUIRED_PROTECTED_SKILLS - baseline_skill_names)
+    if missing_required:
+        errors.append(f"protected baseline missing required skills: {missing_required}")
     seen = set()
     for idx, (item, expected) in enumerate(zip(observed, baseline_tasks)):
         if not isinstance(item, dict):

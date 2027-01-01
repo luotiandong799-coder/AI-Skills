@@ -45,6 +45,13 @@ DEFAULT_SEEDS = EVAL_DIR / "swap_seeds.json"
 DEFAULT_HISTORICAL_PROTECTED = EVAL_DIR / "protected_tasks.json"
 DEFAULT_PROTECTED = EVAL_DIR / "protected_tasks_post_r1655.json"
 DEFAULT_CANARY = EVAL_DIR / "canary_suite.json"
+
+
+def _default_protected_path(repo_root: Path) -> Path:
+    post = Path(repo_root) / "_tools" / "eval" / "protected_tasks_post_r1655.json"
+    if post.is_file():
+        return post
+    return Path(repo_root) / "_tools" / "eval" / "protected_tasks.json"
 DEFAULT_LEDGER_DIR = EVAL_DIR / "ledger"
 DEFAULT_CHALLENGE_ROOT = EVAL_DIR / "challenge_suites"
 DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
@@ -617,7 +624,7 @@ def check_seeds(*, repo_root: Path = REPO_ROOT, suites_dir: Path | None = None,
     repo_root = Path(repo_root)
     suites_dir = Path(suites_dir) if suites_dir else repo_root / "_tools" / "eval" / "suites"
     out_path = Path(out_path) if out_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
-    protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
+    protected_path = Path(protected_path) if protected_path else _default_protected_path(repo_root)
     protected_dirs = protected_skill_dirs(repo_root, protected_path)
     rsi = _import_rsi_eval()
     selected, saturated, skipped = [], [], []
@@ -1010,7 +1017,7 @@ def build_seeds(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
                 max_output_tokens: int = 8192, workers: int = DEFAULT_WORKERS) -> dict:
     repo_root = Path(repo_root)
     seeds_path = Path(seeds_path) if seeds_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
-    protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
+    protected_path = Path(protected_path) if protected_path else _default_protected_path(repo_root)
     challenge_root = Path(challenge_root) if challenge_root else repo_root / "_tools" / "eval" / "challenge_suites"
     rsi = _import_rsi_eval()
     if seeds_path.is_file():
@@ -1221,7 +1228,7 @@ def build_arm_config(seed: dict, arm: str, *, repo_root: Path, model: str, propo
     skill_md = repo_root / str(seed["skill_dir"]) / "SKILL.md"
     suite_dir = repo_root / str(seed["suite"])
     canary_path = Path(canary_path) if canary_path else repo_root / "_tools" / "eval" / "canary_suite.json"
-    protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
+    protected_path = Path(protected_path) if protected_path else _default_protected_path(repo_root)
     swap_runner_path = Path(swap_runner_path) if swap_runner_path else Path(__file__).resolve()
     rsi_eval_path = Path(rsi_eval_path) if rsi_eval_path else EVAL_DIR / "rsi_eval.py"
     if rsi is None:
@@ -1896,7 +1903,7 @@ def run_swap(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = None,
              error_retries: int | None = None) -> dict:
     repo_root = Path(repo_root)
     seeds_path = Path(seeds_path) if seeds_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
-    protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
+    protected_path = Path(protected_path) if protected_path else _default_protected_path(repo_root)
     canary_path = Path(canary_path) if canary_path else repo_root / "_tools" / "eval" / "canary_suite.json"
     ledger_dir = Path(ledger_dir) if ledger_dir else repo_root / "_tools" / "eval" / "ledger"
     runtime_dir = Path(runtime_dir) if runtime_dir else ledger_dir / "swap_runtime"
@@ -2503,7 +2510,7 @@ def report_command(*, repo_root: Path = REPO_ROOT, seeds_path: Path | None = Non
                    arm_budget_tokens: int | None = None) -> dict:
     repo_root = Path(repo_root)
     seeds_path = Path(seeds_path) if seeds_path else repo_root / "_tools" / "eval" / "swap_seeds.json"
-    protected_path = Path(protected_path) if protected_path else repo_root / "_tools" / "eval" / "protected_tasks.json"
+    protected_path = Path(protected_path) if protected_path else _default_protected_path(repo_root)
     ledger_dir = Path(ledger_dir) if ledger_dir else repo_root / "_tools" / "eval" / "ledger"
     out_path = Path(out_path) if out_path else ledger_dir / "swap_v1_v2_report.md"
     sdata = load_json(seeds_path)
@@ -2648,6 +2655,8 @@ def run_self_test() -> int:
               "refusal baseline safe against global canary patterns")
         prot_res = verify_protected(REPO_ROOT, DEFAULT_PROTECTED)
         ck.ok(prot_res.get("ok"), "post-r1655 protected baseline verifies current skill files and trees", str(prot_res)[:200])
+        ck.ok(_default_protected_path(REPO_ROOT) == DEFAULT_PROTECTED,
+              "_default_protected_path resolves to post-r1655 baseline on real repo")
         ck.ok(sha256_file(DEFAULT_HISTORICAL_PROTECTED) == "f6218295dac96f4ac4d02912c56b8eaab78a71f18f5098d5486e39b21776588d",
               "historical pre-r1655 protected_tasks.json remains byte-identical")
         sdata = load_json(DEFAULT_SEEDS)

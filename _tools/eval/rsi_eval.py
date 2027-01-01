@@ -1432,21 +1432,27 @@ def append_jsonl(path: Path, obj: dict) -> None:
 
 
 def _load_base_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
-    """读实验账本：优先本地 experiments.jsonl（gitignored 运行账本）；缺失/为空时回退到已提交的
-    ledger/proposals/*/metrics.json 的 experiment_summary 重建同一时间序列。
-    目的：fresh clone / 云主机没有本地 experiments.jsonl 时，已提交的毕业链仍可复现，不改任何门禁口径。
+    """读实验账本：合并本地 experiments.jsonl（gitignored 运行账本，含全部未提交失败/breaker）与已提交的
+    ledger/proposals/*/metrics.json 的 experiment_summary（按 experiment_id 去重，本地优先），
+    保证本地与 fresh clone / 云主机视角一致且不削弱 fail-closed。
     """
     ld = Path(ledger_dir) if ledger_dir is not None else LEDGER_DIR
-    entries: list[dict] = []
+    local_entries: list[dict] = []
+    local_eids: set[str] = set()
     exp_file = ld / "experiments.jsonl"
     if exp_file.exists():
         for ln in exp_file.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
-                entries.append(json.loads(ln))
+                obj = json.loads(ln)
             except Exception:
                 continue
-    if entries:
-        return entries
+            if isinstance(obj, dict):
+                local_entries.append(obj)
+                eid = obj.get("experiment_id")
+                if isinstance(eid, str) and eid:
+                    local_eids.add(eid)
+    proposal_entries: list[dict] = []
+    seen_prop_eids: set[str] = set()
     for mf in sorted((ld / "proposals").glob("*/metrics.json")):
         try:
             m = json.loads(mf.read_text(encoding="utf-8", errors="replace"))
@@ -1455,11 +1461,16 @@ def _load_base_experiment_entries(ledger_dir: Path | None = None) -> list[dict]:
         s = m.get("experiment_summary")
         if not isinstance(s, dict) or not s:
             continue
+        eid = s.get("experiment_id")
+        if isinstance(eid, str) and eid:
+            if eid in local_eids or eid in seen_prop_eids:
+                continue
+            seen_prop_eids.add(eid)
         e = dict(s)
         if not e.get("decision"):
             e["decision"] = m.get("decision", "")
-        entries.append(e)
-    return entries
+        proposal_entries.append(e)
+    return proposal_entries + local_entries
 
 
 _V2_BREAKER_PREFIXES = ("ROLLED_BACK", "REJECTED", "STOP", "BLOCKED", "ABORT", "CAS")

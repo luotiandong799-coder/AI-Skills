@@ -118,6 +118,7 @@ def build_neon_bundle(
     # 1. Git & frozen file hashes (23 frozen baseline + integrity_v4.json = 24)
     branch = _run_git(repo_root, ["rev-parse", "--abbrev-ref", "HEAD"])
     head_sha = _run_git(repo_root, ["rev-parse", "HEAD"])
+    frozen_paths = verify_carbon_signoff.collect_required_frozen_paths(repo_root)
     frozen_diff = _run_git(
         repo_root,
         [
@@ -126,10 +127,7 @@ def build_neon_bundle(
             "4f84be242",
             "HEAD",
             "--",
-            "_tools/eval/suites",
-            "_tools/eval/swap_seeds.json",
-            "_tools/eval/protected_tasks.json",
-            "_tools/eval/canary_suite.json",
+            *frozen_paths,
         ],
     )
     frozen_entries = verify_carbon_signoff.compute_frozen_hash_entries(repo_root)

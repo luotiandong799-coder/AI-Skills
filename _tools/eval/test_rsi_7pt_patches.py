@@ -326,6 +326,9 @@ class TestRsi7PtPatches(unittest.TestCase):
             "verdict": "PASS",
             "mode": "online_release_audit",
             "checked_hashes": frozen_hashes,
+            "protected_skill_checks": verify_carbon_signoff.build_protected_skill_checks(
+                REPO_ROOT, verify_carbon_signoff.DEFAULT_PROTECTED_BASELINE_REL
+            ),
             "chain_check": {
                 "graduated": True,
                 "consecutive_independent_passes": 3,
@@ -492,6 +495,9 @@ class TestRsi7PtPatches(unittest.TestCase):
                         "verdict": "PASS",
                         "mode": "online_release_audit",
                         "checked_hashes": verify_carbon_signoff.compute_frozen_hash_entries(REPO_ROOT),
+                        "protected_skill_checks": verify_carbon_signoff.build_protected_skill_checks(
+                            REPO_ROOT, verify_carbon_signoff.DEFAULT_PROTECTED_BASELINE_REL
+                        ),
                         "chain_check": {
                             "graduated": True,
                             "consecutive_independent_passes": 3,
