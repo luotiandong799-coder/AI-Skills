@@ -1,11 +1,11 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.3.0
+version: 1.5.0
 agent_created: true
-description: 执行 Windows 桌面操控：windows-mcp→UIA/pywinauto→OCR→坐标逐级降级，移动/点击/拖拽/键盘/切窗/截图/OCR 定位，中文走剪贴板+Ctrl+V。适用：操作电脑软件或点开软件、驱动微信/QQ 等登录态桌面软件、自动化 GUI/控件定位/选引擎、DPI/主题变化、跨应用交互、确认四步循环/Esc 急停/高危单独执行。不适用：命令行（转 powershell-windows-cli）、浏览器网页（转 browser-automation）。
+description: 执行 Windows 桌面操控并沉淀操作经验（合并 computer-use-windows）：按命令行→windows-mcp/UIA→剪贴板快捷键→OCR→坐标择优降级，驱动微信/QQ 等桌面软件，按价值门记录成功率/易错规避及崩溃循环恢复。适用：操作电脑软件、自动化 GUI/控件定位、跨应用交互、确认四步循环/Esc 急停及查记 Windows 踩坑经验。不适用：纯命令行批处理（转 powershell-windows-cli）或浏览器网页操作（转 browser-automation）。
 module: PI
-modules: PI,OI
+modules: PI,OI,SI
 ---
 
 # Windows 桌面操控（引擎路由 + 通用操控 + 常用应用配方）
@@ -64,7 +64,7 @@ modules: PI,OI
 | 快捷键 | `Shortcut` |
 | 中文/复杂文本 | `Clipboard` set → `Ctrl+V` |
 
-- **中文输入不走 `Type`**（SendKeys 不支持非 ASCII）→ 先 `Clipboard` 设值，再 `Ctrl+V`（实证：`Type` 对中文常报 Typed 但没进框，win-native-app-automation@1.3.2 L56）。
+- **中文输入不走 `Type`**（SendKeys 不支持非 ASCII）→ 先 `Clipboard` 设值，再 `Ctrl+V`（实证：`Type` 对中文常报 Typed 但没进框，computer-use-windows@1.3.2 L56）。
 - 坐标换算用 `Snapshot` 返回的 `Screenshot Coordinate Scale`；**优先用 UI 树元素坐标，不目测**。
 
 ## 五、窗口管理
@@ -109,7 +109,9 @@ modules: PI,OI
 - 执行前等控件就绪（`expect`）；用区域限定（`target.within`）区分不同区域的同名按钮。
 - 中断后先看哪些步骤已完成、哪些没做，再继续，不盲目重放。
 - 操作经验「说了才学」：只学脱敏后的经验，写入受审批闸；本机无该插件时按「用户说学才把操作细节写进长期记忆」执行。
-- 不迁（原生绑定）：`batch`/`expectEffect`/`wait_for` 工具参数协议、takeover 独立进程 Esc 监听、浏览器扩展三档权限、工作流录制/受控回放引擎绑定 dsh-computer-use-win 插件运行时；未装该插件时用 windows-mcp 原语按同一纪律执行；全文见 `references/2026-12-29_并入_dsh-computer-use-win.md`。
+- 插件已于 2026-12-31 退役（DSH 0.4.0-rc.2 官方 Computer Use 默认启用且与 CUWin 互斥，实跑官方 `cua_run_code` 被拒 `WCU_ENGINE_WINCU_ACTIVE`）→ 桌面操控改走官方 Computer Use 工具；不迁（原生绑定）：`batch`/`expectEffect`/`wait_for` 参数协议、takeover 独立进程 Esc 监听、浏览器扩展三档权限、录制/回放引擎——按本技能同一纪律用官方原语执行。
+- 可复用站点配方（7 个只读：arXiv/GitHub/HuggingFace/MDN/npm/PyPI/Wikipedia，含参数槽位、URL 模板、等待选择器、提取字段、失效条件）与 v2 工作流草稿沉淀法（不含输入明文、`$artifact:` 参数槽位、只读步自愈、写操作遇变化立即停）已归档 `assets/cuwin-site-recipes/` 与 `references/2026-12-31_CUWin_工作流配方与运行经验.md`；无 CUWin 时用官方 cua_run_code / browser-automation / web_fetch 按同一模板执行。
+- 运行经验留存：本机 CUWin 已学经验为空（`experience/calls.jsonl` 0 字节），保留的工程与实跑经验（never 策略自动拒绝、懒加载工具协议、`launch_app` plan 数组、`shell:AppsFolder` 启动豆包并 `GetForegroundWindow` 复验）见 `references/2026-12-31_CUWin_工作流配方与运行经验.md`。
 
 
 ## r1129C · 点击"没反应"的六个底层原因：准入、完整性、边框、DPI、绘制、搜索
@@ -148,50 +150,11 @@ modules: PI,OI
 - **★移动/点击先回答坐标属于哪个坐标系**（屏幕绝对 / 窗口相对 / 元素相对）；移动类动作只接受**桌面截图**读出的屏幕绝对坐标（或 UI 树给的屏幕坐标），窗口相对坐标一律拒绝、不自动换算——窗口位置在截图到执行之间可能已变，误点比报错贵得多。
 - 坐标入参强制带 `frame: screen|window|element`；移动动作遇 `window` 或缺 `frame` 直接拒绝。全文见 `references/knowledge-base.md`。
 
-## r1615C-2 · 桌面操控 Agent 的默认拒绝边界（macOS 本地参考实现）：不可逆词必确认、权限被拒留降级路径、推理只回环
+## r1615C-2 · 桌面操控 Agent 的默认拒绝边界（macOS 本地参考实现）：不可逆词必确认、权限被拒留降级路径、推理只回环（全文见 references/knowledge-base.md）
 
-- 确认闸由**不可逆词**触发而非置信度（`delete`/`submit`/`empty trash` 即 `needs_confirmation`，级联只报告、从不自动执行，用户物理点击确认）；本机推理只 loopback/进程内；下载物按 SHA-256 锁校验；权限被拒只停依赖它的那条路径（降级矩阵可诊断）。全文见 `references/knowledge-base.md`。
-## 常用应用专项：QQ / 微信 / 通用原生 GUI 操作法（合并自 win-native-app-automation@1.3.2）
+## 常用应用专项：QQ / 微信 / 通用原生 GUI 操作法（合并自 win-native-app-automation@1.3.2）（全文见 references/knowledge-base.md）
 
-**微信联系人发送通道（剪贴板注入、Enter 发送键本机配置、登录凭证复用等发送细节）→ 转 `system/wechat-send`（2026-12-29 由另一 agent 并入），本技能只收通用操作法、不抄发送细节。**
+## Windows 方式择优与经验进化闭环（合并自 system/windows-ops-experience v1.0.2）
 
-### 入口与 30 秒自检（合并自 win-native-app-automation@1.3.2 L14-23、L25-38）
-
-- 网页/浏览器标签页 → `browser-automation`（bsk 碰不到原生窗口，别试；血泪教训：先试 bsk 只拿到空列表）；**原生桌面应用**（微信电脑版、QQ、桌面软件）→ **windows-mcp**。
-- 探活：`Process(mode="list", limit=5)`（进程表）；看屏：`Snapshot(use_vision=true, use_ui_tree=true, use_annotation=false)`（显示信息 + 坐标缩放 + 前台窗口含 Handle + UI 树 + 截图）。
-- `Snapshot` 的 Opened Windows 可能报 No windows found 但 UI Tree 里有窗口 → 以 UI Tree 为准。
-- windows-mcp 的文件类工具在本环境已从受限代理移除 → 文件读写一律走宿主原生 Read/Write/Edit/Glob/Grep。
-
-### 标准操作流程（微信/QQ 等对话类应用，合并自 win-native-app-automation@1.3.2 L39-50）
-
-1. **看屏+还原**：`Snapshot(use_vision=true, use_ui_tree=false)` 确认前台窗口；目标最小化时 Click 任务栏按钮还原（见 §五）。
-2. **确认目标（不可逆动作必做）**：截图肉眼确认当前会话/联系人，读第一条聊天记录时间戳佐证；发送不可撤销，选错人代价大。
-3. **输入**：纯 ASCII 用 `Type`；中文走剪贴板 + Ctrl+V（见 §四）。
-4. **发送**：优先键盘发送键，不找发送按钮坐标（最易翻车）；盲发前先点进输入框并确认文字在框内——焦点不在输入框时按键落到别的控件（实证：误拨视频通话）。微信发送键本机配置等发送细节转 `system/wechat-send`。
-5. **验证成功**：再 `Snapshot(use_vision=true)` 确认真实状态——对话类：输入框已清空 且 气泡出现在记录里，二者缺一不可。
-
-### 焦点与输入坑（合并自 win-native-app-automation@1.3.2 L51-59、L60-85、L209-218）
-
-- 把 Force→点输入框→粘贴→发送 写进**同一个 PowerShell 脚本连续执行**，别跨工具调用分步——每次调用间隔都足以被第三方进程（Edge 授权页、ChatGPT 桌面版等）抢走前台。
-- `ui_tree` 里应用窗口下没有子节点是常态（微信/QQ 不暴露 UIA），别当窗口异常。
-- 内联 `Add-Type` 被内置 PowerShell 工具硬拦（`dangerouslyDisableSandbox=true` 也拦不掉），但 `-File 脚本.ps1` 里的照常执行 → P/Invoke 与 `Add-Type -AssemblyName` 一律写进 .ps1 文件，命令串只允许 `Set-ExecutionPolicy` + 调脚本 + 重定向。
-
-### 降级通道：windows-mcp 不在场（合并自 win-native-app-automation@1.3.2 L165-180）
-
-`ToolSearch` 查 `mcp__windows-mcp__*` 返回空=本会话未接线，不卡在 MCP 上，直接切内置 PowerShell + .ps1：
-
-| 障碍 | 解法 |
-|---|---|
-| 内置 PowerShell 不返回 stdout | 输出 `Out-File` 到文件再 Read |
-| 禁止运行脚本（ExecutionPolicy） | 每次调用首行 `Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force`（仅当前进程） |
-| 新 .ps1 里中文字面量乱码 | PowerShell 5.1 按 ANSI 读无 BOM 脚本 → 脚本内禁硬编码中文路径/默认参数，改为从调用方传参 |
-
-其余坑（`-match` 遇换行失配、Bitmap GDI+ 异常、Bash 里 powershell.exe 被拦别绕、GUI 子进程跨调用回收、Git Bash 缺 coreutils、确保脚本模式）见 `references/2026-12-29_并入_win-native-app-automation.md` §4。
-
-### 收尾与验收（合并自 win-native-app-automation@1.3.2 L148-164）
-
-- 交付后清理本次临时文件（截图/脚本，走回收站，只删自己本次创建的）；验收=前台窗口是目标应用（`GetForegroundWindow` 核对句柄）+目标会话/联系人正确（截图读标题）+文案确在输入框内（截图）+关键步截图确认状态+临时文件已清理。
-
-### 深挖细节指针（逐字下沉至 references/2026-12-29_并入_win-native-app-automation.md）
-
-- 微信 4.x 会话列表滚动（唯一可行=给 MMUIRenderSubWindowHW 子窗 SendMessage WM_MOUSEWHEEL，源 L181-193）、未读角标 `#FA5151` 判据与两类假阳性（源 L194-208）、全量未读枚举省 token 流程与两坑（源 L209-253）→ §5/§6/§7；`Read` 直接读 PNG 截图与跨调用保活（源 kb L24-27 通用段）、DPI 坐标虚拟化三节（源 kb L49-68）、工具失败分流 r1533B-2（源 kb L1-11）→ §8/§9/§10。
+- **五档方式择优**：批量/可重复走 `powershell-windows-cli` → 有稳定 `AutomationId`/`Name` 走 UIA 控件级 → 非密码中文输入走剪贴板+`Ctrl+V` → 自绘无控件 UI 走 Vision/OCR → 固定低风险单点才用坐标点击。
+- **价值门经验沉淀与崩溃恢复**：普通成功不记流水账，仅遇「新方法/新坑/用户纠正/明显更快更稳」且经实测验证后才更新 `references/windows-ops-experience/experience.md`（先更新旧条不无限新建）；桌面应用删问题组件后仍反复开进同一报错属会话存储持久化损坏，按「备份 → 完全退出进程 → 删根因 → 清 `Local Storage`/`IndexedDB` 与 `%TEMP%` → 重启」恢复（详见 `references/windows-ops-experience/original-SKILL.md` 及 KB `r1558C-3`/`r1559C-3`）。

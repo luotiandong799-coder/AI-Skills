@@ -7,7 +7,7 @@ modules: SI
 ---
 # SI · 全局安全治理（Safety/Security Intelligence）
 
-> 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`ph_arya5zv3jf9y\ph_l0vl0pnxomz3\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/skills-security-check`、`system/windows-migrate-to-d-via-junction`、`system/windows-ops-experience`。
+> 本技能是 13 模块中 **SI（安全智能）** 的载体。完整经验日志在 D 盘：`ph_arya5zv3jf9y\ph_l0vl0pnxomz3\module-memory\SI\MEMORY.md`。关联子技能：`system/local-file-dedup`、`system/skills-security-check`、`system/windows-agent-workstation`、`system/computer-use-windows`。
 
 ## 一、个人文件红线（最高优先，任何会话不可降级）
 - 桌面 / 下载 / 文档 / Home / 系统目录：**禁**递归删除 / 清空；扫描 = 只读；模糊请求先澄清目录与标准；破坏性动作前加粗警告 + 列全路径 + 确认；先备份（`robocopy /E /COPYALL`）并告知备份位置；用回收站而非 `rm`/`del`；单批 ≤10 文件、逐批校验、失败即停。

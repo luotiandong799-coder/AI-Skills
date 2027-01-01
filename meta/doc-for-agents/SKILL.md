@@ -15,7 +15,7 @@ description: 按「会被切片检索、只取一节、只引一句」原则写 
 - **★分块由标题层级决定，不由字数决定**：检索器按 `##`/`###` 切片、一次只取一节。所以"一节讲完一件事"是硬约束，不是文风偏好。
 - **★两端都有惩罚**：页面太长 → 截断，后半段拿不到；**页或节太小 → 被并到无关邻居里**，答案被串味；**同一主题拆成很多小页 → 回答质量可测量地下降**。判据：拆页的理由必须是"它是另一件事"，不是"页面太长"。
 - **★自包含替代"如上所述"**：每节必须自带前提，因为调用方可能**只拿到一节、甚至只拿到一个标题**。判据：把本节单独贴出去，读者还能不能照做。
-- **★分工+提升层**：与 `meta/knowledge-governance` 的分块条目同域但不同面——那条管知识库摄取，本条管**产出侧的切分与自包含**。**提升层：可复用 Skill（切分判据）／工作流（写文档即校验）**。触发词：chunk on ## headings、one section at a time、too small gets merged。
+- **★分工+提升层**：与 `meta/skill-hardline-and-curator` 的分块条目同域但不同面——那条管知识库摄取，本条管**产出侧的切分与自包含**。**提升层：可复用 Skill（切分判据）／工作流（写文档即校验）**。触发词：chunk on ## headings、one section at a time、too small gets merged。
 
 ## r1388A-2 · 版本/套餐这类"适用范围事实"必须放在它真正作用的那一层：整页提示、行内一句、或表格单元格——只看片段的读者才不会拿到错上下文 · 同页；逐串命中 `A fact that depends on an n8n version or plan is placed at the scope it applies to: a hint for a whole page or section, an inline mention in passing, or a table cell for a table row` / `an agent that retrieves only a fragment of a page still sees the correct context`；全库 `feature availability` 0、`适用范围层级` 0
 

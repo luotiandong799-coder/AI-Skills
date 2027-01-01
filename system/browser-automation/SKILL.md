@@ -1,7 +1,7 @@
 ---
 name: browser-automation
-description: 浏览器与网页自动化统一路由：内置 agent-browser → 持久登录 profile → 反检测脚本 → bsk 真实登录桥接 → 云端代理。适用：打开网页、填表、测试站点、登录复用或处理反爬。不适用：无登录静态抓取（转 web-scrape）或纯 bsk 源码构建排障（转 bsk-drive-logged-in-browser）。
-version: 2.9.10
+description: 浏览器与网页自动化统一路由（合并 browser-automation 与 playwright-cli 参考）：按内置 agent-browser → 持久 profile → 反检测/Playwright CLI → bsk 真实已登录浏览器桥接（含 WXT 构建与 daemon/52800 排障）→ 云端代理逐级路由。适用：打开交互网页、填表测试、复用真实登录态、固定标签操作或处理反爬。不适用：无登录静态网页正文抓取（转 web-scrape）。
+version: 3.0.0
 agent_created: true
 sources:
 - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -34,7 +34,7 @@ modules: OI,PI
 **相邻技能**：
 - 要的是「媒体内容本体」（反爬短链里的视频/图片、逐帧取证、无字幕视频）而不是页面文本 → 转 `wb-media-forensics`（Edge 无头取播放地址 + PyAV 抽帧 + 联络表多模态读图）。本技能只负责把页面打开、把 DOM/数据拿到；拿到播放地址之后的抽帧读图不在这里做。
 - 走五（bsk 本地桥接）时需要该 CLI 的完整命令参考 → 读 `system/bsk-drive-logged-in-browser/references/bsk-official-semantics.md`（bsk 官方语义分册，2026-12-02 由原 `system/browser-skill` 技能无损并入）。
-- **从源码构建扩展、打通 daemon↔Edge 连接**（WXT 构建 exit 0 但 dist 缺 html、daemon 起不来、浏览器掉线、扩展侧载）→ 读 `bsk-drive-logged-in-browser（含 local-build-and-connect.md）`（2026-09-19 实战沉淀：根因是 pnpm hoisted linker + 需清 `.wxt`；daemon/Edge 进程需脱离任务树防回收）。
+- **从源码构建扩展、打通 daemon↔Edge 连接**（WXT 构建 exit 0 但 dist 缺 html、daemon 起不来、浏览器掉线、扩展侧载）→ 读 `browser-automation（含 local-build-and-connect.md）`（2026-09-19 实战沉淀：根因是 pnpm hoisted linker + 需清 `.wxt`；daemon/Edge 进程需脱离任务树防回收）。
 - 只要页面正文转 Markdown / 批量列表页结构化字段，且不需要交互 → 转 `web-scrape`（本地抓取引擎，三档难度 + `--fields`）。
 
 **升级顺序不可跳级**：遇到失败先怀疑选择器 / 等待时机 / 会话态，再考虑上反检测，最后才上云端。
@@ -77,15 +77,7 @@ python scripts/stealth_session.py -u "https://target.com" -s sitename --load
 3. **超时与重试**——单页默认 30 秒，失败自动重试 3 次；每 50 项落一次进度
 4. **顽固 Cloudflare** 可上 FlareSolverr 容器（`localhost:8191`）
 
-## 四、任务粒度：给目标，不给步骤
-
-无论走哪条通道，指令粒度决定成功率：
-
-- ✅ 好：「在 LinkedIn 找 5 个 Amazon 的 SDE，返回主页链接」「查 iPhone 17 在 Amazon 的价格」
-- ❌ 太细：「点搜索按钮」——过度指挥，把决策权收走了
-- ❌ 太粗：「找适合我们公司的软件工程师」——这是目标不是任务，需自己先拆成可执行子任务
-
-**结构化输出**：需要可解析结果时给 schema，而不是让它写一段话。纯取数且已在正确页面时用 `extract`（不走 agent 步数，更省更快）；需要先导航/交互再用 `run`。
+## 四、任务粒度：给目标，不给步骤（全文见 references/knowledge-base.md）
 
 ## 五、复用真实登录态（本地浏览器桥接，bsk / BrowserSkill）
 
@@ -123,58 +115,11 @@ python scripts/stealth_session.py -u "https://target.com" -s sitename --load
 - **本机实测（2026-09-19）：`tab borrow` 报 `confirmation_ui_unavailable`**（「没有用户标签页能显示借用确认框」）。已知触发场景：用户窗口不在前台、或用户标签是 Edge 重启后**恢复的旧标签**（内容脚本未注入，弹不出确认）。已验证无效的绕法：重试、`session start --no-focus` 后重试、`reload --tab-id <用户标签>`（后者直接报 `agent_window_scope`：只能操作 Agent Window 内标签，形成死锁）。**该确认是安全护栏，绝不用改设置/参数绕过**（extension 的 hint 虽然建议「关掉 Automation 设置」，但那是降护栏，不做）。未验证的候选解法：让用户在**被借标签页所在窗口**做一次交互（点该窗口 / 刷新该标签页让内容脚本注入）后重试。
 - **重要观察（2026-09-19）**：**Agent Window 的登录态不保证等于用户标签页的登录态**。实测 `navigate mail.163.com` 与 `navigate mail.163.com/js6/main.jsp`（后者被重定向回登录页）均显示**未登录**，而用户自己那个标签页标题/URL 是已登录的读信页。假设（未验证）：用户标签是 Edge 重启后恢复的**冻结快照**，看着像已登录、实际会话可能已失效；也可能是多 profile 所致。结论：**别假定「用户登录过 → Agent Window 就能访问」**，先实测一次登录态再下结论。
 
-## 六、云端通道（smooth.sh，可选）
+## 六、云端通道（smooth.sh，可选）（全文见 references/knowledge-base.md）
 
-仅当 `smooth` CLI 已安装且账号有余量时使用；提供 `create-profile` / `start-session --url` / `run --metadata --response-model` / `extract` / `evaluate-js` / `live-view` / `close-session` 等命令，支持 `--json`。
-**若未安装或余额不足 → 直接用上面的本地通道，不要为了用它去装依赖。**
+## 七、反模式（全文见 references/knowledge-base.md）
 
-## 七、反模式
-- 简单取页面却启动重通道（云端付费 / 反检测脚本），费钱且慢
-- 命中反爬先换 IP / 上代理，却没检查是否是选择器或等待时机写错
-- 一个会话塞多个不相关任务，状态互相污染
-- 任务指令写到"点第几个按钮"这种粒度，或反过来只说一个宏大目标
-- 登录态不保存，每次都重新登录（还触发风控）
-- 会话不关，留着僵尸会话占额度、状态不落盘
-- **碰用户已开的浏览器不先借标签、用完不还，或编造 tab ID**（见 5.1）
-- **试图用参数 / 改浏览器设置绕过确认开关，或在用户拒绝后重复请求人助**（见 5.2 / 5.3）
-- **导航完就宣布任务完成**，或失败后换后端绕限制、在同种失败上死循环（见 5.3）
-
-## 八、站点专用适配器模式（site adapter · 来自 bb-browser/bb-sites 的方法论，非照搬）
-
-**何时写适配器**：通用抓取（web-scrape / agent-browser）能稳定拿到结构化数据 → 不写；只有「某站点高频、需复用登录态、要 JSON 而非 Markdown、且通用通道常被反爬/反解」时才值得沉淀一个**站点专用适配器**。
-
-**一个适配器 = 一个 JS/py 函数，在真实浏览器页内 `eval` 执行，返回结构化 JSON**（不返原始 HTML）。元信息 `@meta` 规范（直接复用 bb-sites 约定）：
-
-```javascript
-/* @meta
-{
-  "name": "platform/command",
-  "description": "一句话",
-  "domain": "www.example.com",
-  "args": {"q": {"required": true, "description": "查询词"}},
-  "capabilities": ["network"],
-  "readOnly": true,
-  "example": "bsk eval '<adapter>'"
-}
-*/
-async function(args){ if(!args.q) return {error:'Missing arg: q'};
-  const r = await fetch('/api/x?q='+encodeURIComponent(args.q), {credentials:'include'});
-  return r.ok ? await r.json() : {error:'HTTP '+r.status, hint:'登录态失效?'}; }
-```
-
-**复杂度分档（自动选方案，依站点 API 复杂度）**：
-
-| Tier | 认证方式 | 做法 | 例 |
-|---|---|---|---|
-| 1 | 仅 Cookie | 页内 `fetch()` 直调 `credentials:include` | Reddit/GitHub/V2EX |
-| 2 | Bearer + CSRF | `eval` 里从 `document.cookie` 取 token 手动拼 header | Twitter/Zhihu |
-| 3 | 请求签名（X-s 等） | 调页内 Pinia/Vuex store action，或拦截 XHR 抓 response | 小红书 |
-
-**决策树**：`fetch` 直调能拿数据 → T1；复制 network 抓到的 header 后能拿 → T2；都不行但站点 Vue+Pinia → T3；全不行 → 退回 UI 操作（click/scroll）+ 读结果，**不做 adapter**。
-
-**执行位**：适配器在真实浏览器页内跑 → 用五（bsk）的 `bsk evaluate` 执行（见 bsk 技能 §11）。headless 通道（agent-browser）也能 eval 但**无登录态**，只适合 T1 公开 API。
-
-**私有适配器收纳**：放 `~/.workbuddy/browser-adapters/<platform>/<command>.js`，同名覆盖社区版，不入仓（含登录态/私有站点）。
+## 八、站点专用适配器模式（site adapter · 来自 bb-browser/bb-sites 的方法论，非照搬）（全文见 references/knowledge-base.md）
 
 ## 九、站点任务自动路由（统一执行顺序）（全文见 references/knowledge-base.md）
 ## 十、执行前检查（含 Windows CDP / Profile 兼容性检测）（全文见 references/knowledge-base.md）
@@ -213,3 +158,8 @@ async function(args){ if(!args.q) return {error:'Missing arg: q'};
 ## r1549C-2 · 浏览器里的凭证：默认不给、受限策略强制关掉、审批闸也不管浏览器工具（全文见 references/knowledge-base.md）
 ## r1550A-2 · 浏览器自动化的取权限粒度在"标签组"，不在 profile（全文见 references/knowledge-base.md）
 ## r1552A-3 · 点击超时但元素在快照里＝新标签页视口零尺寸，resize 后再点（全文见 references/knowledge-base.md）
+
+## bsk 已登录浏览器实操排障与 Playwright CLI 补充（合并自 bsk-drive-logged-in-browser v1.4.0 及 playwright-cli）
+
+- **bsk（BrowserSkill）真实登录桥接要点**：daemon 必须常驻后台（端口 `52800`），同轮连续操作合并链式调用；借用标签必先显式查询编号（禁凭记忆猜 tab ID），任务结束（含中途失败）显式 `session stop` 并归还借出标签；React 受控输入（如收件人框）按原生事件注入；WXT 扩展本地构建、掉线重连与缺 HTML 排障全量手册见 `references/bsk/original-SKILL.md` 与 `references/bsk/bsk-official-semantics.md`。
+- **Playwright CLI 快照与进阶参考**：调用 `playwright-cli snapshot` 默认落盘 `.playwright-cli/page-*.yml`（非 stdout，须读最新文件或传 `--filename`）；请求拦截 Mock、登录态 `storage-state`、Trace 追踪与录屏配方见 `references/playwright-cli/`。

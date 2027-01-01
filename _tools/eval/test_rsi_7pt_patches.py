@@ -427,13 +427,14 @@ class TestRsi7PtPatches(unittest.TestCase):
                 self.assertEqual(cfg["apiKey"], "ph_fake_resolved_val")
 
     def test_pack_neon_review_bundle_offline_blocked_and_online_ready(self):
-        # 1) Offline state on current repo must report 24 hashes & ready_for_neon_pass=False
+        # 1) Offline state (simulated pre-graduation d2-2) must report 24 hashes & ready_for_neon_pass=False
         off_bundle = pack_neon_review_v4.build_neon_bundle(
             repo_root=REPO_ROOT,
             live_seeds_path=Path(r"D:\rsi_rt_v4\__nonexistent_seeds__.json"),
             swap_report_path=Path(r"D:\rsi_rt_v4\__nonexistent_report__.md"),
             swap_ledger_dir=Path(r"D:\rsi_rt_v4\__nonexistent_ledger__"),
             carbon_signoff_path=Path(r"D:\rsi_rt_v4\__nonexistent_signoff__.json"),
+            live_v2_status={"graduated": False, "independent_pass_chain": []},
         )
         self.assertEqual(off_bundle["hash_count"], 24)
         self.assertTrue(off_bundle["git"]["frozen_baseline_clean"])

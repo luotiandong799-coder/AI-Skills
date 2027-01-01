@@ -112,3 +112,24 @@
 - 「仅记录压缩失败」记录明确的摘要拒绝：CONTENT_REFUSED 和供应商返回的 content_filter；超时、限流和普通网络故障不计入；诊断不生成摘要、不代替原生重试或切换会话。
 - 记录存 $DSH_HOME/dsh-purge/compaction-guard.json：最多 64 条，含匿名会话标识、失败类别、时间、次数、回合及消息结构计数，不含正文和原始错误；后续压缩成功会清除该会话记录，也可手动清除单条；关闭功能不会删除已有文件。
 
+## r1387A-3 · AI 可写的常驻规则要"三问齐全"：写入带复核表单、来源标到人、撤销权按写入者划分 · 来源：n8n《Preferences》`https://docs.n8n.io/build/agentic-context-management/preferences.md`（18,044 B，2026-12-17 r1387A 实拉；逐串命中 `If your MCP client supports MCP elicitation, n8n shows you a review form after save_user_preference saves a preference` / `Change the scope to Everyone on this n8n instance` / `Decline the form to remove the preference` / `Closing the form without answering keeps the preference as saved` / `followed by its origin in parentheses when an AI tool saved it, for example "Jane Doe (MCP)"` / `undo_user_preference can't remove a preference you wrote in settings` / `set Save preferences from chat to Allow or Block` / `Length of one preference 2,000 characters` / `Preferences in one scope 50` / `n8n refuses a preference whose text matches one already saved in the same scope`；全库 `save_user_preference` 0、`来源标注 (MCP)` 0）
+- **★常驻层是可写状态，不是只读配置**：会话里说一句"以后都这样"，工具就能把它写成偏好，作用域默认"只你·所有项目"——**一次会话能改以后每个任务的默认**。
+- **★三问齐全才算治理住**：**谁能写**（实例管理员可把"从聊天保存"设 Block，但已存的偏好照旧生效）／**写了算谁的**（`Created by` 带来源后缀 `(MCP)`、`(n8n assistant)`，人工建的无后缀）／**谁能撤**（AI 只能撤自己写的 `undo_user_preference`；人工在设置里建的在设置界面删，AI 撤不掉）。
+- **★写入必经复核表单，且"不说话≠撤销"**：支持 MCP elicitation 的客户端在保存后弹表单——可改文本、可提作用域（仅实例管理员能提到全员）、可拒绝（拒绝即删除）；**关掉表单不给答案＝按已保存保留**。
+- **★限额挡规则膨胀**：单条 2,000 字符／单作用域 50 条／同作用域重复文本拒收；满额先删再加。→ 判据：**常驻层不是记事本**，超限就是把本该进技能的东西堆成了偏好。
+- **★分工+提升层**：与 r1260C-3（`wb-max-token-saver` 偏好/技能/提示词三层）分工——那条管"什么该进常驻层"，本条管"常驻层可写时怎么不失控"，重叠约 35%。**提升层：工具（持久规则写入面）／工作流（写入→复核→来源登记）／可复用 Skill（常驻层三问检查表）**。触发词：preference elicitation、来源标注 (MCP)、undo 权限按写入者、Save preferences from chat Block、单作用域 50 条。
+
+## r1414A-1 · 指令文件装入口径是"白名单 + 工作区内 + 三档体积上限 + 子代理最小集"（来源：https://docs.openclaw.ai/automation/hooks/bundled-hooks.md，9,033B，2026-12-18 r1414A 实拉；逐串命中 `Only these basenames load` / `Paths resolve relative to the event's workspace and must remain inside it, including after symlink resolution` / `Injection defaults to 20,000 characters per file and 60,000 total` / `USER.md` has a separate 4,000-character cap / `Subagents retain only AGENTS.md` / `` `paths` is preferred. If it is empty, the handler tries `patterns`, then `files` ``；全库 `basename` 白名单式表述 0）
+- **★只认白名单文件名**：`AGENTS.md / SOUL.md / IDENTITY.md / USER.md / BOOTSTRAP.md / MEMORY.md`，其余名字（如 `TOOLS.md`）**不是运行期入口**，会被静默跳过（每个进程只告警一次），需要时合并进 `AGENTS.md`。
+- **★路径必须落在工作区内（含符号链接解析后）**：越界即跳过，避免"用软链把外部文件塞进提示"。
+- **★三档预算**：单文件读取 ≤2 MiB、单文件注入 ≤20,000 字符、总量 ≤60,000 字符；`USER.md` 另有 4,000 字符独立上限。重复路径先去重。
+- **★按角色收缩可见面**：子代理**只保留 `AGENTS.md`**；定时任务与非私密会话再叠隐私/上下文过滤。
+- **★三种配置键互斥且有优先级**：`paths` 优先，为空才看 `patterns`，再退到 `files`——**不合并**；两者都没配等于该钩子不做任何事。
+- **判据**：往提示里塞文件前先答四问——名字在不在白名单、路径是不是真在工作区、撞哪个上限、这个角色该不该看见。
+- **提升层**：工具（提示装配面）／可复用 Skill（指令文件装载检查表）。
+- 触发词：指令文件、AGENTS.md、bootstrap 文件、注入上限、子代理最小集、软链越界。
+
+## r1434A-4 · 修复环境的轮次必须隔离环境里的指令：零项目文档预算 + 抑制 AGENTS.md 载体 + 单工具白名单
+- **自举修复的入口条件**：宿主激活系统代理权限、只给一个工具（`["openclaw"]`）、工具面走受限版、指令由宿主自撰。
+- **三层隔离**：项目文档预算归零、`AGENTS.md` 开发者指令载体被抑制、环境里的工作区指令一律不进这一轮——坏环境不能把坏指令带进修复。
+- **判据**：看到"先修配置再继续"的流程，先问它的指令来源是不是宿主自撰；靠读取项目文件来修项目，等于让故障内容参与决策。

@@ -2,8 +2,8 @@
 name: windows-agent-workstation
 display_name: Windows AI Agent 工作站优化
 display_name_en: Windows AI Agent Workstation Optimization
-description: 为 Windows 10/11 配置 AI Coding Agent 开发工作站并体检补全（Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck 脚本）。适用：环境初始化、乱码修复或配工作站。不适用：日常 GUI/CLI 操控（转 computer-use-windows / powershell-windows-cli）。
-version: 1.2.3
+description: 配置与体检 Windows 10/11 AI Agent 工作站并执行 C 盘目录迁 D 盘 NTFS Junction 无感换盘：覆盖 Scoop/Everything/UTF-8/长路径/WSL2/Dev Drive/gapcheck、同卷原子改名与沙箱边界绕法。适用：配工作站、修编码/长路径、C 盘数据搬 D 盘建 Junction。不适用：仅扫磁盘占比（转 wb-storage-audit）或 GUI 点击操控（转 computer-use-windows）。
+version: 2.0.0
 agent_created: true
 module: OI
 modules: OI,SI
@@ -21,8 +21,8 @@ modules: OI,SI
 | 只是执行 PowerShell / CMD 命令、进程/服务/注册表 | `system/powershell-windows-cli` |
 | 桌面点击 / 截图 / 输入 | `system/computer-use-windows` |
 | UIA 控件识别 / 多引擎路由 / 原生应用（微信等） | `system/computer-use-windows` |
-| 把目录迁到 D 盘（junction） | `system/windows-migrate-to-d-via-junction` |
-| 记录本次 Windows 操作教训 | `system/windows-ops-experience` |
+| 把目录迁到 D 盘（junction） | `system/windows-agent-workstation` |
+| 记录本次 Windows 操作教训 | `system/computer-use-windows` |
 
 ## 二、上游核查结论（真伪与边界）
 
@@ -129,3 +129,8 @@ modules: OI,SI
 
 ## r1556C-3 · Windows 本机装 Agent 是"三选一"，不是一条安装路：本机（全文见 references/knowledge-base.md）
 ## r1562C-2 · 残留进程回收要 fail-closed：查不动就不起新进程，而（全文见 references/knowledge-base.md）
+
+## C 盘应用数据迁 D 盘 NTFS Junction 标准流程（合并自 windows-migrate-to-d-via-junction v1.0.0）
+
+1. **前置核查与原子搬迁红线**：先查官方换盘环境变量；只能用目录级 `Junction`（非管理员跨盘透明可用，单文件无法跨盘软链故须迁整个数据父目录）。**严禁对占用风险目录用 `Move-Item`**（失败会退化为逐文件搬运导致配置分裂），同卷改名必须用 `[System.IO.Directory]::Move($src, $dest)`，跨盘镜像用 `robocopy /E /XJ` 跳过内层重解析点。
+2. **八步可回滚交换**：建 D 盘目录并 `robocopy /E /XJ` → 核对文件数/体积/关键文件 → 完全退出目标应用（含托盘与子进程；沙箱禁自启键时生成纯 ASCII `.cmd` 交用户资源管理器双击，结尾 `pause`、禁在 `echo` 写裸 `>`）→ 原目录瞬时改名 `.old-时间戳` → `New-Item -ItemType Junction`（或 Python `_winapi.CreateJunction(目标, 链接位)`，删链接只用 `os.rmdir` 禁递归 `rmtree`）→ 经**原路径**探针校验透传 → 重启应用确认日志写入正常后再清 `.old`（遇 `Deny Delete` ACL 属主为自身时先断开继承赋权再删）。完整沙箱能力矩阵与排坑细则见 `references/migrate-to-d-junction/original-SKILL.md`。

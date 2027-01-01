@@ -157,4 +157,4 @@ Turnitin 官方列出的五类误报（全是结构、没有词汇），修复�
 
 - **本技能**＝学术论文（中英）AI 痕迹诊断与 AIGC 降率的唯一入口：中文标红抽骨主流程 + 双轨评分报告子流程 + 英文四检测器轨。
 - 已吸收并替代：writing/academic-humanizer-zh（S1–S9/C1–C3 双轨评分与对照报告）与 writing/aigc-reduce（英文轨 + fact_gate_en + 替换表），2026-12-29 起不再作为独立技能。
-- 相邻保留：writing/humanizer-zh＝通用中文文案去 AI 味（非学术）；writing/defensive-writing-audit＝防御性写作审计；writing/thesis-logic＝论文逻辑链/章节衔接/精确表达。
+- 相邻保留：writing/humanizer-zh＝通用中文文案去 AI 味（非学术）；writing/thesis-logic＝防御性写作审计；writing/thesis-logic＝论文逻辑链/章节衔接/精确表达。

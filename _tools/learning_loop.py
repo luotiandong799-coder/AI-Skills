@@ -823,6 +823,9 @@ def submit_candidate(args) -> dict:
             "claims_gain": manifest.get("claims_gain", (manifest.get("change_kind") or args.change_kind) == "behavior_rule"),
             "module_memory_entries": manifest.get("module_memory_entries") or [],
             "co_learn_body": manifest.get("co_learn_body") or "",
+            # 2026-12-31 补：新建 SKILL.md 硬门（validate L2）要读这两个字段，submit 必须原样保留，否则新技能候选必被误拒
+            "gh_similar_checked": manifest.get("gh_similar_checked") or "",
+            "merge_decision": manifest.get("merge_decision") or "",
             "test_status": "pending", "merge_status": "unmerged",
         }
         if final_m["change_kind"] not in CHANGE_KINDS:
@@ -1090,8 +1093,22 @@ def validate_candidate(args) -> dict:
                 max_sim, dup_target = sim, s[:60]
     # 知识/规则冲突粗检：同一 problem_id 已有未回滚 DEPLOYED 且 patch 修改同一行段由 git apply 兜底
     conflict_dup = 1.0 if max_sim >= 1.0 else max_sim
-    l2_pass = prob_ok and conflict_dup < 0.999
-    layers["L2_problem_and_dedup"] = {"pass": l2_pass, "problem_id_exists": prob_ok, "verbatim_added_line_dup": conflict_dup}
+    # 2026-12-31 永久入库硬门：凡候选 patch 新建 */SKILL.md，manifest 必填 gh_similar_checked 与 merge_decision（证明重叠 <=50% 无法合并入既有技能）
+    patch_txt_decoded = patch_bytes.decode("utf-8", errors="replace")
+    creates_new_skill = bool(re.search(r"new file mode \d+\n(?:index [^\n]+\n)?--- /dev/null\n\+\+\+ b/(?:agent|defaults|engineering|media|meta|research|system|writing)/[^/]+/SKILL\.md", patch_txt_decoded))
+    new_skill_gate_ok = True
+    if creates_new_skill and m.get("source_type") != "rescue":
+        gh_chk = str(m.get("gh_similar_checked") or "").strip()
+        mg_dec = str(m.get("merge_decision") or "").strip()
+        new_skill_gate_ok = bool(gh_chk) and len(mg_dec) >= 10
+    l2_pass = prob_ok and conflict_dup < 0.999 and new_skill_gate_ok
+    layers["L2_problem_and_dedup"] = {
+        "pass": l2_pass,
+        "problem_id_exists": prob_ok,
+        "verbatim_added_line_dup": conflict_dup,
+        "creates_new_skill": creates_new_skill,
+        "new_skill_gate_ok": new_skill_gate_ok,
+    }
 
     # 无证据 → NEEDS_EVIDENCE；重复 → REJECTED
     if not l1_pass:
@@ -1366,6 +1383,10 @@ def integrate_one(args, state_dir: Path, repo: Path, cid: str) -> dict:
                 src_mm = (mm_real / mod / "MEMORY.md") if mm_real else None
                 if src_mm and src_mm.exists():
                     shutil.copyfile(src_mm, dst_mm)
+                elif (wt / "module-memory" / mod / "MEMORY.md").exists():
+                    # 防覆盖（2026-12-31 r1652 事故）：真身目录不可达（如在临时 worktree 里跑脚本）时，
+                    # 以 origin/main 基线为准追加，绝不从空文件重建把旧记忆抹掉
+                    shutil.copyfile(wt / "module-memory" / mod / "MEMORY.md", dst_mm)
                 else:
                     dst_mm.write_text(f"# 模块记忆｜{mod}\n\n## 规则与经验\n", encoding="utf-8", newline="\n")
                 apply_module_memory_entries(es, mm_stage_tmp)
@@ -3823,6 +3844,32 @@ def selftest() -> int:
            bool(ing_cid) and im.get("source_branch") == "learn/cloud-test1" and bool(im.get("source_branch_tip"))
            and "_learning_manifest.json" not in (im.get("target_files") or []) and "_learning_manifest.json" not in (cand_dir(state, ing_cid) / "changes.patch").read_text(encoding="utf-8"),
            json.dumps({"ing": ing_r, "im_src": im.get("source_branch"), "files": im.get("target_files")}, ensure_ascii=False))
+
+        # 10a-2) 新技能硬门字段保留：分支 manifest 的 gh_similar_checked / merge_decision 必须原样进候选 manifest
+        wt_br2 = t / "wt_br2"
+        git(repo, "worktree", "add", "--detach", str(wt_br2), br_base)
+        (wt_br2 / "meta" / "demo-skill" / "SKILL.md").write_text(
+            (wt_br2 / "meta" / "demo-skill" / "SKILL.md").read_text(encoding="utf-8") + "\n<!-- gh-gate-marker -->\n",
+            encoding="utf-8", newline="\n")
+        atomic_write_json(wt_br2 / "_learning_manifest.json", {
+            "run_id": "br-run-002", "insight_id": "br-ins-002", "insight_count": 1, "problem_id": prob_id,
+            "change_kind": "doc_only", "claims_gain": False, "title": "新技能硬门字段保留测试", "source_host": "doubao-cloud",
+            "evidence_refs": ["https://example.com/br2"],
+            "evidence_text": "验证候选 manifest 的 gh_similar_checked 与 merge_decision 经 submit 后仍保留，供 validate L2 新技能硬门读取。",
+            "gh_similar_checked": "本地 0 同类 + GitHub 外部 0 同类",
+            "merge_decision": "与既有技能重叠低于 50%，不合并，新建",
+            "base_commit_sha": br_base})
+        git(wt_br2, "add", "--", "meta/demo-skill/SKILL.md", "_learning_manifest.json")
+        git(wt_br2, "-c", "core.hooksPath=", "commit", "-m", "candidate br2")
+        git(wt_br2, "push", "origin", "HEAD:refs/heads/learn/cloud-test2")
+        git(repo, "worktree", "remove", "--force", str(wt_br2))
+        ing_r2 = ingest_branch(state, repo, "learn/cloud-test2")
+        ing_cid2 = ing_r2.get("candidate_id")
+        im2 = read_json(cand_dir(state, ing_cid2) / "manifest.json", {}) if ing_cid2 else {}
+        ck("submit_keeps_gh_similar_checked_and_merge_decision",
+           bool(ing_r2.get("accepted")) and im2.get("gh_similar_checked") == "本地 0 同类 + GitHub 外部 0 同类"
+           and im2.get("merge_decision") == "与既有技能重叠低于 50%，不合并，新建",
+           json.dumps({"ing2": ing_r2, "im2": {k: im2.get(k) for k in ("gh_similar_checked", "merge_decision")}}, ensure_ascii=False))
 
         # 10b) 主要学习薄弱点扫描：13 模块统计齐全、梯队排序、来源权重正确
         wk = scan_weakness(state, repo, top_n=20)

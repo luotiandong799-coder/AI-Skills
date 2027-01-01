@@ -233,3 +233,44 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节�
 - **r1593C-5** scratch notes 保存=全文替换：太长放不进 prompt 时先用 scratch_get 读全再替换（来源：openclaw releases 2026.12.15 §Automations and Scheduling（PR #206848 / #219257）；逐串命中 `When a scheduled job’s scratch notes are too long for the prompt, the agent now gets instructions to read them in full with `scratch_get` before replacing them / Saving scratch notes replaces all their text, so include any existing notes you want to keep`）→ 全文见 `references/knowledge-base.md` §r1593C-5；本行仅留路由。
 - **r1596A-3** 记忆更新：改最新匹配的事实而非另存第二条；匹配不唯一先问是哪条（来源：openclaw releases 2026.12.18 §Memory（PR #225646）；逐串命中 `update the latest matching fact instead of saving a second answer / ask which record you mean if the match is unclear`）→ 全文见 `references/knowledge-base.md` §r1596A-3；本行仅留路由。
 - **r1599B-5** 慢速记忆保存不得吞掉回复：保存与回复解耦，完成或超时后回复照常继续（来源：openclaw releases 2026.12.12 §Memory（PR #214672）；逐串命中 `Fixes replies disappearing in long chats when a slow local model takes several minutes to save memories.` / `The reply can continue after the save finishes or times out.`）→ 全文见 `references/knowledge-base.md` §r1599B-5；本行仅留路由。
+
+## 三、触发与协作
+
+- 何时加载：要固化一条长期规则 / 纪律前；跨会话需要回忆既往决策或经验前；用户说"记住…"时；判断某信息该进哪一层记忆时。
+- 与 AI（自适应）：记忆是策略优化的输入；与 KI（知识）：知识组织与记忆治理交接在"什么该沉淀为可检索知识"。
+
+## 六、定时触发机制：定时调度 + 差异驱动（自 knowledge-governance 并入）
+> 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
+部署为**定时任务**（每日固定时刻 cron/调度器），到点自动运行，不依赖对话触发：
+
+| 场景 | 动作 |
+|:--|:--|
+| 首日（无昨日快照） | 建基线；已 ≥85% 黄线 → 存量治理一次（消化存量） |
+| 当日净增 ≥ 阈值（如 300 字符） | LLM 整文件治理 |
+| 占用 ≥ 90% 红线 | 无论差异强制治理（慢速积累兜底） |
+| 差异小且未触红线 | **静默**（不打扰），快照更新，下次再看 |
+
+治理顺序按占用率降序：⛔ 99%+ 熔断优先 → ≥90% 红线档 → 85-90% 黄线档。
+
+## 七、用户与环境背景（写入记忆前先核对）
+
+- 用户：供应链本科（西安欧亚）；Agent 名称 yt；真实 AI 应用仅 WorkBuddy + 豆包；不装全局技能。
+- 学习轮不碰已删 4 类：重构 / 拆单 / 多媒体取证 / 扩展构建。
+- 全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现缺失就补 workspace 级。
+- 技能入库偏好：拒"太专业 / 过小众"，以实用常用能落地为准。
+
+## 八、共享记忆页必须单写者（r1196A）
+
+- **共享页多写者会静默丢事实**：同一份共享记忆/进度页被多个 run 同时改写时，后写覆盖先写且不报错。实证：多个 Agent 同写一个共享页面，57 条合同事实只留下 41 条（72%）；改成每份合同一页、每页只有一个写者后，57 条全部保留。→ 判据：记忆与进度按“一个任务一个文件、一个写者”切分；共享页只做索引，不承载可丢的事实。需要合并时走显式 merge，不靠并发写同一页。
+- **提升层**：工作流（记忆写入拓扑）/ 可复用 Skill（记忆分页与单写者规则）。触发词：共享页丢事实、57 条只剩 41 条、每任务一页、单写者、后写覆盖。
+
+## 十、写入五问：防新增膨胀（自 knowledge-governance 并入）
+> 并入说明：本节逐字移自 meta/knowledge-governance（2026-12-29 G9 方案 A，记忆治理全量归 mi-memory）。
+写新记忆前自问：
+1. 与已有条目同主题？→ 合并更新，不新增
+2. 新说法覆盖旧说法？→ 替换旧的，不并存
+3. 操作细节/步骤/命令？→ 进技能，不进记忆
+4. 临时状态/进行中？→ 不写记忆（用会话/任务清单）
+5. 核心偏好/身份定义？→ 画像层；环境事实 → 记忆层
+- [`kb/011.md`](kb/011.md)：sunk_mi_0, sunk_mi_1, sunk_mi_2, sunk_mi_3, sunk_mi_4
+- [`kb/012.md`](kb/012.md)：sunk_mi_0, sunk_mi_1, sunk_mi_2, sunk_mi_3, sunk_mi_4

@@ -1,17 +1,17 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.15.19
+version: 2.0.0
 modules: KI,MI
 agent_created: true
 module: KI
-description: 核查技能发布硬线（60 字索引描述、原生工具命名、平台门控对齐 import、脚本三分目录）与自动清理/pin 边界（发布门与 pin 边界归本技能，膨胀治理与合并/删除动作转 knowledge-governance）。适用：发新技能、评审技能 PR 或配置自动生命周期。不适用：安装前第三方安全扫描（转 skills-security-check）、单文件正文写作（转 wb-skill-authoring）或技能库膨胀治理与合并/删除动作（转 knowledge-governance）。
+description: 治理技能库全生命周期、发布硬线与去重合并：覆盖 60 字索引描述、原生工具命名、平台门控对齐、脚本三分目录、pin 自动清理边界，以及膨胀与功能重叠超 50% 的五类处置（KEEP/MERGE/COMPRESS/TO-SKILL/TO-ARCHIVE）及 P0-P2 护栏。适用：发新技能、评审技能 PR、清理技能重叠膨胀或周期体检。不适用：长期记忆治理（转 mi-memory）、单文件写法体检（转 wb-skill-authoring）或第三方安全扫描（转 skills-security-check）。
 ---
 
 # 技能硬线与生命周期
 
 **一句话结论：技能的"能不能用"取决于四件容易被跳过的事——描述放不进列表就当没写、正文指名裸 shell 就把模型从工具层赶走、平台门控与 import 不一致就装到一半才炸、非平凡逻辑留在正文里就每次都重写一遍；而自动生命周期的边界是"只碰它能读能写的"，pin 挡的是删除不是改进。**
-**边界**：发布门与 pin 边界归本技能；技能库膨胀治理与合并/删除动作归 `meta/knowledge-governance`（转）。
+**边界**：发布门与 pin 边界归本技能；技能库膨胀治理与合并/删除动作归 `meta/skill-hardline-and-curator`（转）。
 
 ## r1345C-1 · 描述要在索引宽度内说完能力：60 字符一句话、写能力不写实现、不重复名字与分类（来源：GitHub `NousResearch/hermes-agent`·`skills/AGENTS.md`，SHA `75dfce6fbc0db57a208532e2e6f1884ba7d477e3`，2026-12-15 r1345C 经 GitHub MCP 实拉全文；逐串命中 `description ≤ 60 chars, one sentence, ends with a period` / `60 is the width the index shows by default (SKILL_PROMPT_DESC_LIMIT)` / `State the capability, not the implementation; no marketing words ("powerful", "comprehensive", "seamless", "advanced"); don't repeat the name or the category name` / `a user's skills.index_desc_limit widens their own index and skill_manage budget, never this standard`）
 - **★60 的来源是显示宽度，不是审美**：技能索引默认只显示 60 字符，超出的部分在列表里直接被吃掉——所以"描述写全"没有意义，**前 60 字符必须是一句完整的能力句**（一句话、句号收尾）。
@@ -109,3 +109,8 @@ description: 核查技能发布硬线（60 字索引描述、原生工具命名�
 ## r1572C-4 · 升级要照顾"正在跑的活（全文见 references/knowledge-base.md）
 ## r1573A-1 · 升级先体检后替换：不安全候选拒装但旧版仍可跑、dry-run（全文见 references/knowledge-base.md）
 ## r1579B-4 · 技能合并的否决条件：合并会丢“可复用的示例或依赖”时，不合并（全文见 references/knowledge-base.md）
+
+## 技能库膨胀治理与 >50% 重叠五动作（合并自 meta/knowledge-governance v1.22.14）
+
+- **自动与人工三级边界**：P0 自动（只读体检/漂移检测/冗余标记，零人工）→ P1 累积（合并/归档候选入待决清单）→ P2 人工确认（合并删除/改名等生命周期不可逆动作，经授权后同轮合并且删旧）。
+- **技能侧五类处置词汇**：`KEEP`（活跃或被 pin 技能原样保留）· `MERGE`（功能重叠超过 50% 的同域技能整包合并为一个更强技能，脚本/`references/`/`rXXXX` 零丢失迁移并同轮删旧、四维顺移引用）· `COMPRESS`（去冗余叙事保留全部事实与阈值）· `TO-SKILL`（长资料外置 `references/`、确定性逻辑外置 `scripts/`）· `TO-ARCHIVE`（停用技能归档留指针）。完整细则与历轮沉淀见 `references/knowledge-governance/original-SKILL.md` 及本技能 `references/knowledge-base.md`。

@@ -1,6 +1,6 @@
 ---
 name: wechat-send
-description: 发送文本、图片、文件到微信联系人或群聊并验证送达。三通道：自动化结果推送走 WorkBuddy Claw 机器人，手动交互走 windows-mcp 键盘流，桌面批量兜底走 pywinauto。适用：发微信、微信推送、给某人发微信、给好友发消息、给群聊发图片文件、微信发送、通过微信发给、打开微信发消息。不适用：回什么内容与按谁风格回（转 smart-message-autoreply）；微信以外桌面应用驱动（转 win-native-app-automation）。
+description: 发送文本、图片、文件到微信联系人或群聊并验证送达。三通道：自动化结果推送走 WorkBuddy Claw 机器人，手动交互走 windows-mcp 键盘流，桌面批量兜底走 pywinauto。适用：发微信、微信推送、给某人发微信、给好友发消息、给群聊发图片文件、微信发送、通过微信发给、打开微信发消息。不适用：回什么内容与按谁风格回（转 smart-message-autoreply）；微信以外桌面应用驱动（转 computer-use-windows）。
 version: 1.0.1
 agent_created: true
 module: OI
@@ -87,5 +87,5 @@ modules: OI,PI
 
 ## 来源与许可
 
-- 本技能由三个同功能位技能合并：system/workbuddy-claw-wechat-send v1.0.2、system/wechat-desktop-claw-automatic-control v1.1.2、system/win-native-app-automation v1.3.2（只取微信发送与应用交互通道；引擎路由与控件识别部分仍归 win-native-app-automation）。
+- 本技能由三个同功能位技能合并：system/workbuddy-claw-wechat-send v1.0.2、system/wechat-desktop-claw-automatic-control v1.1.2、system/win-native-app-automation v1.3.2（只取微信发送与应用交互通道；引擎路由与控件识别部分仍归 computer-use-windows）。
 - 通道三 scripts/wechat_send.py 源自 SkillHub 开源技能，Apache-2.0，作者 微光浮影；其余内容为本地 agent_created。
