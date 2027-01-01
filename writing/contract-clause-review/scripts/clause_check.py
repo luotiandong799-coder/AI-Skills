@@ -73,6 +73,26 @@ def split_clauses(text):
     return clauses
 
 
+# 英文词干保留前缀匹配（indemn/terminat 等需命中 indemnify/terminated 等派生词）；
+# 其余英文关键词要求词边界，避免 nda 命中 standard、fee 命中 coffee/feedback。
+_PREFIX_STEMS = {
+    "indemn", "terminat", "confidential", "expir", "assign", "warrant",
+    "guarantee", "dispute", "transfer", "subcontract", "survive",
+    "invoice", "patent", "trademark", "payment", "representation",
+}
+_KEYWORD_RES = {}
+
+
+def _keyword_present(kw_l, text):
+    if not re.search(r"[a-z]", kw_l) or kw_l in _PREFIX_STEMS:
+        return kw_l in text
+    pat = _KEYWORD_RES.get(kw_l)
+    if pat is None:
+        pat = re.compile(r"(?<![a-z0-9])" + re.escape(kw_l) + r"(?:s|es)?(?![a-z0-9])")
+        _KEYWORD_RES[kw_l] = pat
+    return pat.search(text) is not None
+
+
 def map_key(clause):
     title, body = clause["title"].lower(), clause["body"].lower()
     best, best_score = None, 0
@@ -80,9 +100,9 @@ def map_key(clause):
         score = 0
         for kw in PLAYBOOK[KEY_CAT[key]][key]:
                 kw_l = kw.lower()
-                if kw_l in title:
+                if _keyword_present(kw_l, title):
                     score += 2
-                if kw_l in body:
+                if _keyword_present(kw_l, body):
                     score += 1
         if score > best_score:
             best, best_score = key, score

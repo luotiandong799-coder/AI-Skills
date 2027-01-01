@@ -1,7 +1,7 @@
 ---
 name: contract-clause-review
 display_name: 合同条款审查
-version: 1.0.0
+version: 1.0.1
 module: KI
 modules: KI,VI
 agent_created: true
@@ -86,3 +86,14 @@ tags:
 - 终端 Markdown 摘要（issues 按 规则/位置/发现/期望/建议 五列 + skipped 清单 + 免责声明）。
 - `--json` 导出结构化结果：每条 issue 含 id、ruleId、severity、locator（行/栏）、found、expected、fix。
 - 未决清单（谈判用）：missing 键 + warn 级 issues 汇总成一页，交谈判责任人逐条补。
+
+
+## 2027-01-01 回归硬规则：英文关键词按词边界匹配，短词不得在单词内部命中
+
+- 根因：`map_key` 原先用子串包含判断全部关键词，英文 `nda` 会在 `standard` 内命中、`fee` 会在 `coffee` / `feedback` 内命中，使 AUDIT、SERVICE FEEDBACK 等无关条款被误映射为 confidentiality / payment_terms，既虚增 12 键覆盖率又漏报 unresolved。
+- 硬规则：英文关键词必须满足词边界（前不接字母数字、后按 `(?:s|es)?` 允许复数后不接字母数字）；仅 `indemn`、`terminat`、`confidential`、`expir`、`assign`、`warrant`、`guarantee`、`dispute`、`transfer`、`subcontract`、`survive`、`invoice`、`patent`、`trademark`、`payment`、`representation` 这些词干保留前缀匹配；中文关键词仍按子串匹配，标题权重 2、正文权重 1 与 key 归属顺序不变。
+- 回归命令（仓库根目录）：
+
+```bash
+python3 writing/contract-clause-review/scripts/test_clause_check.py
+```
