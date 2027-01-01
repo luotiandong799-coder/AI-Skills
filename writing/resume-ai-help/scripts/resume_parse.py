@@ -114,7 +114,12 @@ def normalize_month(raw: str, start_year: str = "") -> str:
         s = f"{start_year}-{s}"
     m = re.match(r"^(\d{4})\s*[年\-./]?\s*(\d{1,2})\s*月?$", s)
     if m:
-        return f"{m.group(1)}-{int(m.group(2)):02d}"
+        month = int(m.group(2))
+        # 月份必须在 1-12；OCR/手填笔误（如 2023.13、2023-00）按解析失败丢弃，
+        # 不得输出 "2023-13" 这类伪 yyyy-MM 污染 finalized.json。
+        if not 1 <= month <= 12:
+            return ""
+        return f"{m.group(1)}-{month:02d}"
     return ""
 
 
