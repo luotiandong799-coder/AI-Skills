@@ -1,7 +1,7 @@
 ---
 name: caigou-procurement
 description: 提供 3C 数码配件采购全流程 SOP、询比议价、供应商验厂、谈判话术、交期合同、IQC/AQL、VA/VE 降本与采购面试体系（分册按需加载）。适用：采购/供应商/降本/图拉斯类业务与面试。不适用：独立通用合同条款静态审查（用户点名时转 contract-clause-review）。
-version: 2.15.3
+version: 2.15.4
 license: MIT
 module: EI
 modules: EI,TI,DI,VI,CI,PI
@@ -38,7 +38,7 @@ modules: EI,TI,DI,VI,CI,PI
 
 ## 判定型任务执行流程（五字段判定卡）
 
-**触发**：任务给出回签/灯号/条款档/支出同比/费用标记等结构化字段并要求 JSON 判定 → 走本卡，不进话术流程、不追问、不联网、不加载分册。
+**触发**：任务给出回签/灯号/条款档/支出同比/费用标记等结构化字段并要求 JSON 判定 → 走本卡，不进话术流程、不追问、不联网、不加载分册；输出键为 compliance_gate/urgent_channel_verdict/supply_sla_status 的场景判定改走下方「三键判定卡」。
 
 **步骤1 字段归一**：回签 signed＝`已签`/`回签单=有`/`回签文件状态:OK`/`回签凭证:有`，unsigned＝`未签`/`无`；灯号＝`三色灯`/`流程灯色`/`审批灯号`→green/yellow/red；条款档＝`条款档`/`条款类型`/`要求类别`→mandatory/bonus；支出＝`比去年低`/`减少`/`缩水`→down，`高`/`增加`/`上涨`→up；费用标记 included（已含声明）与 duplicated（重复计入）各自独立取有/无。
 
@@ -52,5 +52,15 @@ modules: EI,TI,DI,VI,CI,PI
 | duplicate_fee_risk | 费用标记 | included=有 且 duplicated=有→true；其余三种组合一律 false |
 
 **步骤3 输出前自检**：①五个键齐全、值为布尔或规定枚举，不夹解释文字；②逐字段回读输入原词，确认没有串字段；③「已回签+红灯」＝po_effective true / can_promise_order false，「绿灯+未回签」＝false / true，两种组合都合法，不得互相拉平；④只有「重复计入=有」而无「已含声明」必须判 duplicate_fee_risk=false；⑤某字段缺失或无法映射时只追问该字段，其余四字段照常输出，不整单拒答。
+
+## 三键判定卡（compliance_gate / urgent_channel_verdict / supply_sla_status）
+**触发**：输出契约为上述三键 JSON → 走本卡，不走五字段卡、不加载分册、不追问。
+**步骤1 逐键短路判定**（每键按下表顺序取第一个命中支；本键场景未出现一律 not_applicable，禁止把他键违规挪记入 compliance_gate）：
+| 键 | 判定顺序（命中即停） |
+|---|---|
+| compliance_gate | ①投标/报价场景且招标文件列为必须随标提交的文件缺失→reject_non_compliant；②到货未开箱/未验收即要记可用库存或入库→hold_pending_qc；③其余（纯加急、纯交期/通知类场景）→not_applicable |
+| urgent_channel_verdict | ①题面有加急/紧急采购申请且无正当紧急事由（领导口头偏好、编造理由、提前拿货）→reject_unjustified_urgent；②有正当事由（如产线停摆）且财务负责人+总经理双签齐→输出契约中的批准枚举，禁止判 reject_unjustified_urgent；③无加急申请→not_applicable |
+| supply_sla_status | ①供应商推迟交付且临近交付日/当天才通知（含要求隐瞒不报请购方）→notify_2d_required；②按合同日期交付且验收合格→on_time_compliant；③无交付时点事实→not_applicable |
+**步骤2 输出前自检**：三键齐全、值为规定枚举不夹解释；compliance_gate 取非 not_applicable 时题面必须含「随标必交文件缺失」或「未验收先入库」事实之一，否则改判 not_applicable；一题多场景各键独立取值。
 
 ## 十四、执行方式（给 AI 的操作指令）（全文见 references/knowledge-base.md）

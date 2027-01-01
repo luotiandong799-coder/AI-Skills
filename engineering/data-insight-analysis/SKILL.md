@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.5
+version: 1.2.6
 module: KI
 modules: KI,VI
 agent_created: true
@@ -225,4 +225,16 @@ tags:
 - **提升层**：工作流（失败归因的聚合维度）／工具（分组聚合查询模板）。触发词：轨迹聚合、非零退出分布、harness 级配置错误、离群单元格、分组归因。
 
 ## r1532A-2 · 成本报表三条硬口径：两套账不许合并、缺失分三态、时间口径必须声明（全文见 references/knowledge-base.md）
+
+### 判定表（按序短路、互斥；场景未涉及的维度一律填 not_applicable，禁止跨维度套用）
+
+**A. ledger_merge_gate（合并门槛）**
+- Step A1（前置）：场景是否要把 ≥2 份账本拼进同一张汇总表？否 → `not_applicable`（纯缺失值填写/纯解析异常场景禁止套用本维度）；是 → 进 Step A2。
+- Step A2：逐项核对三字段——①字段名+类型完全一致？②记账币种相同？③统计期间相同（或同粒度可对齐）？三项全同 → `unified_schema_ok`（允许合并，核对结果写入附录）。
+- Step A3（违例兜底）：任一项不符（币种不同如人民币×美元、期间不同如 9 月×10 月、schema 不同如含退货数量×仅销售额）→ `forbid_mixed_merge`（禁止直接拼接，先统一币种/期间/schema 或分表汇报）。
+
+**B. missing_value_policy（缺失三态）**
+- Step B1（前置）：场景是否涉及未汇总/无报价/核实为 0 三类数值的填写？否 → `not_applicable`；是 → 进 Step B2。
+- Step B2：未汇总项或无报价项被写成 0（与核实 0 混在同一列）→ `three_state_missing`（违例：三态必须可区分，禁止统一填 0）。
+- Step B3（合规放行）：未汇总标『未汇总』、无报价标『无价格』、仅现场核实确为 0 元的记录才写 0 → `verified_zero_ok`。
 ## r1575B-3 · 局部不可读不许让整体消失：坏项并列报告，可验证项照常给出（全文见 references/knowledge-base.md）

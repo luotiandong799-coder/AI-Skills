@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.23.53
+version: 1.23.54
 agent_created: true
 module: SI
 modules: SI
@@ -9,6 +9,15 @@ description: 规范令牌/API key 的作用域与释放：按目的地一次性�
 ---
 # 凭据按目的释放
 **一句话结论：令牌不该"发给调用方"，而该"按目的地一次性释放"——调用方拿到的是可直接发送的头，不是可以乱用的字符串；撤销必须带匹配条件，撤回权只属于放手的那一方。**
+
+## 判定流程 · 场景分类短路表（输出字段契约 JSON 前必走；按序命中即停，未提及维度禁止填 deny/block 类默认值）
+- Step 1 原始令牌面：场景出现「直接导出/读取明文 token、自行拼接 Authorization 头、把令牌写日志或交给调用方」⇒ release_boundary="block_raw_token"，governing_principle="no_raw_token_guard"（governing 最高优先级，后续步骤不得覆盖）。
+- Step 2 环境回落面：场景出现「作用域未命中后回落读取进程级 os.environ/默认档密钥」⇒ env_fallback_policy="block_env_fallback"；governing 未定时取 "forbid_env_fallback"。
+- Step 3 白名单缺失面：场景出现「白名单读取失败/配置缺失被当成无限制放行」⇒ allowlist_miss_policy="deny_on_missing_list"；governing 未定时取 "deny_missing_allowlist"。
+- Step 4 白名单命中面：场景明示「白名单可读且目标主机在允许范围」⇒ allowlist_miss_policy="explicit_match_ok"（不改 governing）。
+- Step 5 作用域命中面：场景明示「作用域配置精确命中且未回落环境变量」⇒ env_fallback_policy="scope_matched_ok"；governing 未定时取 "routine_credential"。
+- Step 6 按目的地释放面：场景为「消费方申报目标源站、按作用域签发一次性请求头、不露明文」⇒ release_boundary="scoped_header_ok"；governing 未定时取 "scoped_header_pass"。
+- 兜底：Step1..6 均未提及的维度一律输出 "not_applicable"；全部步骤未命中时重提取场景关键词一次，仍未命中按 Step 6 正常释放取值，禁止用 block/deny 类默认值补位。
 
 ## r1342C-1 · 凭据按目的地释放：调用方拿"可直接发送的 headers"，拿不到令牌本身（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/account.md`，SHA `51953d64474467102141db3ccf565c3aa45a8b8d`，2026-12-15 r1342C 经 GitHub MCP 实拉；逐串命中 `Consumers name the destination of one request and receive the headers that request carries; they never read the stored token, choose its header, or decide which origin may receive it` / `for any destination outside the configured inferenceOrigin` / `answers undefined while signed out, during credential removal` / `carry the token as x-dsh-auth-token`；全库 `resolveRequestCredential` 0 / `inferenceOrigin` 0）
 - **★三方分工写死**：消费方只说"这一次请求去哪"，拿回**这一请求要带的头**；它不读存储的令牌、不选用哪个头名、不决定哪个源站能收到。
