@@ -40,7 +40,7 @@ def _safe_name(url, index):
     return f"{index:03d}_{name}"
 
 
-def _run_one(url, args, out_dir):
+def _run_one(url, args, out_dir, index=0):
     cmd = [sys.executable, SCRAPE, url,
            "--strategy", args.strategy,
            "--format", args.format]
@@ -52,8 +52,6 @@ def _run_one(url, args, out_dir):
         cmd += ["--selector", args.selector]
     if args.fields:
         cmd += ["--fields", args.fields]
-    if args.delay:
-        cmd += ["--wait", str(args.delay)]
     if args.timeout:
         cmd += ["--timeout", str(args.timeout)]
     if args.no_cache:
@@ -68,7 +66,7 @@ def _run_one(url, args, out_dir):
             meta = body.splitlines()[0] if body.startswith("# ok") else ""
             content = "\n".join(body.splitlines()[2:]) if meta else body
             ext = EXT.get(args.format, "md")
-            fname = _safe_name(url, 0) + "." + ext
+            fname = _safe_name(url, index) + "." + ext
             path = os.path.join(out_dir, fname)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
@@ -86,7 +84,7 @@ def main():
     ap.add_argument("urls", nargs="*")
     ap.add_argument("--file", default=None, help="URL 列表文件（每行一个，# 注释）")
     ap.add_argument("--out-dir", default="./out")
-    ap.add_argument("--delay", type=float, default=1.5, help="礼貌间隔秒数/页")
+    ap.add_argument("--delay", type=float, default=1.5, help="批间礼貌间隔秒数（仅在两页之间 sleep，不透传单页 --wait）")
     ap.add_argument("--format", choices=["markdown", "text", "html"], default="markdown")
     ap.add_argument("--tier", choices=["easy", "medium", "hard"], default=None)
     ap.add_argument("--strategy", choices=["adaptive", "ascending", "descending"], default="adaptive")
@@ -105,7 +103,7 @@ def main():
     results = []
     for i, url in enumerate(urls):
         print(f"[{i+1}/{len(urls)}] {url}")
-        res = _run_one(url, args, args.out_dir)
+        res = _run_one(url, args, args.out_dir, i)
         results.append(res)
         status = "ok" if res["ok"] else "FAIL"
         print(f"  -> {status} | {res.get('meta','')} | {res['elapsed']}s"

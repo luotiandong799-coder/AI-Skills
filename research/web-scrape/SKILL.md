@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取公开网页并清洗为 Markdown、纯文本、HTML 或结构化 JSON，支持列表字段提取与批量采集。适用：读取/抓下指定 URL 或公开站点内容。不适用：需登录/付费墙/验证码页面（转 browser-automation）或社媒平台全网调研（转 agent-reach）。
 module: KI
 modules: KI,OI
-version: 1.1.13
+version: 1.1.14
 ---
 
 # 网页抓取
@@ -97,6 +97,15 @@ python scripts/batch.py --file urls.txt --out-dir ./out --strategy descending --
 ```
 
 产出：每个页面一个文件（扩展名随 `--format` 变）+ `_report.md` 汇总（成功/失败、字符数、引擎、档位、耗时、失败原因）。
+
+- 文件命名：按输入顺序编号 `000_<host>.<ext>`、`001_<host>.<ext>`……同域名多页也各占独立文件，不得共用 `000_` 前缀互相覆盖；`_report.md` 列出每行真实文件名。
+- 礼貌延迟：`--delay` 只在批循环两页之间 sleep 一次，**禁止**透传成单页 `scrape.py --wait`——`--wait` 是 JS 渲染页的加载等待参数，透传会让每档抓取前白等一次，实际间隔叠加成 2–4 倍。
+
+离线回归（mock 子进程，不联网；同时锁住命名去重、delay 只 sleep 一次、单页失败不中断）：
+
+```
+python3 scripts/test_batch.py
+```
 
 特性：失败不中断、礼貌间隔（默认 1.5s/页）、auto 档自动升档、支持 `--format`。
 
