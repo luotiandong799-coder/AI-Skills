@@ -102,8 +102,8 @@ def smart_login(url, session_name, account=None, password=None):
         print('无有效session')
     except Exception as e:
         print(f'静默尝试失败: {e}')
-    finally:
-        page.quit()
+    # 仅失败/未复用时关闭；成功 return 的 page 必须保持存活交给调用方
+    page.quit()
     
     # 第二步：如果有账号密码，尝试静默登录
     if account and password:
@@ -153,8 +153,8 @@ def smart_login(url, session_name, account=None, password=None):
                     print('可能需要验证码，切换到显示模式')
         except Exception as e:
             print(f'静默登录失败: {e}')
-        finally:
-            page.quit()
+        # 仅失败/未登录成功时关闭；成功 return 的 page 交由调用方继续使用
+        page.quit()
     
     # 第三步：显示窗口让用户手动操作
     print('3. 打开浏览器窗口，请手动登录...')

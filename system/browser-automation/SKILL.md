@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一路由（合并 browser-automation 与 playwright-cli 参考）：按内置 agent-browser → 持久 profile → 反检测/Playwright CLI → bsk 真实已登录浏览器桥接（含 WXT 构建与 daemon/52800 排障）→ 云端代理逐级路由。适用：打开交互网页、填表测试、复用真实登录态、固定标签操作或处理反爬。不适用：无登录静态网页正文抓取（转 web-scrape）。
-version: 3.0.0
+version: 3.0.1
 agent_created: true
 sources:
 - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -163,3 +163,12 @@ python scripts/stealth_session.py -u "https://target.com" -s sitename --load
 
 - **bsk（BrowserSkill）真实登录桥接要点**：daemon 必须常驻后台（端口 `52800`），同轮连续操作合并链式调用；借用标签必先显式查询编号（禁凭记忆猜 tab ID），任务结束（含中途失败）显式 `session stop` 并归还借出标签；React 受控输入（如收件人框）按原生事件注入；WXT 扩展本地构建、掉线重连与缺 HTML 排障全量手册见 `references/bsk/original-SKILL.md` 与 `references/bsk/bsk-official-semantics.md`。
 - **Playwright CLI 快照与进阶参考**：调用 `playwright-cli snapshot` 默认落盘 `.playwright-cli/page-*.yml`（非 stdout，须读最新文件或传 `--filename`）；请求拦截 Mock、登录态 `storage-state`、Trace 追踪与录屏配方见 `references/playwright-cli/`。
+
+## 2027-01-02 回归 · 交还给调用方的浏览器句柄不得在 finally 里先 quit（smart_login 静默登录返回死 page）
+
+- **硬规则**：`smart_login()` 这类要把浏览器实例交还给调用方继续使用的函数，成功 `return page` 时必须跳过关闭；`page.quit()` 只放在失败或未复用分支（try/except 之后显式关闭，或用 keep 标志控制），禁止 `try: ... return page; finally: page.quit()`。调用方拿到句柄后仍必须能读 `page.url` / `page.title` 并继续操作。
+- **根因**：Python 的 `finally` 在 `return` 求值后、返回前必然执行；原 Step 1「复用已有 session」与 Step 2「静默自动登录」两条成功路径都会先 `quit()` 掉 headless 浏览器再把已关闭的 page 交出去，调用方随即访问页面即报错，而 attempts.json 却已记为 success。回归：`scripts/test_smart_login.py` 用 DrissionPage stub 断言成功返回的 page `quit_count == 0`、失败/异常路径仍各关闭 1 次（成功路径通过只证明句柄仍存活）。
+
+```bash
+python3 system/browser-automation/scripts/test_smart_login.py
+```
