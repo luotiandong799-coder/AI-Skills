@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 规范多 Agent 委派准入、主控复杂度分诊（L0-L2）、执行拓扑、六要素任务书、团队档案（Roster）编译核对与群策公告板编队：主控定边界按三层验收并守 3 次运行预算，子代理交结构化证据。适用：并行子任务委派、写任务书、建多 Agent 团队档案、公告板群策与验收重派。不适用：单线快速任务（主代理直接做）、8 岗领域角色路由（转 personal-ai-employees）或静态拆工单（转 to-tickets）。
-version: 3.0.0
+version: 3.0.1
 agent_created: true
 module: OI
 modules: OI
@@ -139,3 +139,5 @@ modules: OI
 ## 持久化团队档案编译与事后核对（合并自 agent/dsh-agent-roster v1.0.1）
 
 - 需长期复用多 Agent 团队人设、模型路由、工具边界与机器可执行验收门（`verify` 必带 `command` + `expectExit`）时，按 v2 空间格式（`shared-roles/<name>/AGENT.md` + `rosters/<id>/roster.yaml` → 编译 `dist/<id>-<version>.json`）落盘；事后核对**只读运行时真实存下的值**（读不到记「无法核对」禁冒充一致），细则与模板见 `references/dsh-agent-roster/guide-full.md` 及 `templates/`。
+
+## 2027-01-01 · 跨厂商 AI 盲答会诊：CLI 胶水四步接线 + 开会三律（清己见题单 / 上短下全 / 80-10 配额）（全文见 references/2027-01-01_跨厂商AI盲答会诊_CLI胶水与开会三律.md）

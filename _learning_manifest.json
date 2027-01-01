@@ -1,0 +1,46 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "fe5a88a5-2e1b-48b3-a76c-43d1a88c5152",
+  "insight_id": "cross-vendor-blind-consult-20270101",
+  "insight_count": 1,
+  "problem_id": "",
+  "provisional_round": "prov-fe5a88a5",
+  "source_host": "doubao-cloud",
+  "base_commit_sha": "18e9698cc7da810121fcb0efab315dceddc1fc29",
+  "target_branch": "main",
+  "target_files": [
+    "engineering/wb-subagent-delegation/SKILL.md",
+    "engineering/wb-subagent-delegation/references/2027-01-01_跨厂商AI盲答会诊_CLI胶水与开会三律.md"
+  ],
+  "change_kind": "doc_only",
+  "source_type": "external_research",
+  "title": "跨厂商 AI 盲答会诊：CLI 胶水四步接线（只读扫描→最小连通性测试→统一胶水脚本→端到端验收）+ 开会三律（先存卷再发清己见题单 / 上短下全汇总 / 80-10 配额）",
+  "summary": "按抖音「老刘学AI笔记」《一句话连通三个AI，后台背靠背会诊》（v.douyin.com/KzPWlLzXIkk → 作品 7715098284645453066 不可抓取，取同标题同源作品 7715840565161594153，157s，ASR + 14 帧）线索学习。核心=用各家 CLI 入口把不同厂商的桌面 AI 接成「背靠背会诊」：① 接线四步——只读扫描本机已装 AI CLI（让常用 AI 自己扫、自己写胶水脚本）→ 逐个最小只读连通性测试 → 生成统一胶水脚本（.ps1/.sh）→ 真跑一次端到端验收；一句触发词（如「拉三方会诊」）→ 当前 AI 打包背景 → 后台叫醒另两家 → 回收汇总。② 开会三律——独立盲答严禁抄作业（发起方先写完答卷存盘；发给别人的题单清空自己的结论、不带诱导句）；前情求全、汇总上短下全（背景+文件绝对路径给全；给人看的十来行=共识/亮眼实招/待拍板分歧+原稿链接）；管好频率别乱烧额度（作者口径 80% 明确小活单干、约 10% 拿不准的大方案/重构/上线前挑刺才三方会诊）。网页版也能用「清空观点、背靠背盲答」思路。作者自述案例（50 万字规则砍到 <1 万字、第二轮揪出 7 个真坑）为单机轶事，未独立核实。落 engineering/wb-subagent-delegation：新增 references/2027-01-01_跨厂商AI盲答会诊_CLI胶水与开会三律.md，SKILL.md 3.0.0→3.0.1 末尾追加一行路由。",
+  "evidence_refs": [
+    "https://v.douyin.com/KzPWlLzXIkk/",
+    "https://www.iesdouyin.com/share/video/7715840565161594153",
+    "https://github.com/igorsaevets/ai-second-opinion",
+    "https://github.com/salutaris91/llm-council-mcp-server"
+  ],
+  "evidence_text": "2027-01-01 抖音短链 v.douyin.com/KzPWlLzXIkk → 302 到 iesdouyin/share/video/7715098284645453066，extract_video 返回「Because of the content provider's settings, this Douyin content is currently not available」（作者设置不可看）；video_search 以标题「一句话连通三个AI 后台背靠背会诊」命中同标题同源作品 https://www.iesdouyin.com/share/video/7715840565161594153（2026-12-05 发布），extract_video 成功：duration 157.014s，640x360，14 帧，完整 ASR。ASR 逐字要点：「只要能从命令行调起，就能互相叫醒」；四步=「扫描本机已安装的 AI CLI 工具」→「逐个做最小只读连通性测试」→「生成一份统一胶水脚本」→「真跑一次端到端验收」；触发一句「拉三方会诊」，当前 AI 打包背景、后台同时叫醒另两家；三律=「独立盲答，严禁抄作业：发起方先写完答卷存盘，发给另两家的题单里必须清空自己的结论、不带诱导句」「前情求全，汇总上短下全：背景与文件路径打包全；汇总十几行说清共识、亮眼实招、待拍板的分歧，细节链接原稿」「管好频率，别乱烧额度：80% 明确小活直接找最擅长的单干，只有 10% 拿不准的大方案/项目重构/上线前挑刺才拉三方会诊」；文末称整理脱敏通用起步包（01-CLI 探测与脚本提示词、02-三方圆桌会诊规则模板）。案例（作者自述，未独立核实）：50 多万字规则老项目体检 → 砍到 <1 万字，第二轮交叉验收揪出 7 个真坑。开源旁证（GitHub 实搜 2027-01-01）：igorsaevets/ai-second-opinion（MIT，3★，2026-07-31 创建，description：multi-model review / llm council / one report shows where they disagree, an UNASKED section and which cited links are real）、salutaris91/llm-council-mcp-server（9★）、frescodicredito/rasputin（0★）；无单一权威上游（非某大厂项目，属社区实践）。",
+  "root_cause": "库内「独立起草/先各自定稿再汇总/互审」只覆盖方法论层（wb-agent-evaluation kb006、wb-subagent-delegation kb/012、wb-context-compressor kb054），没有跨厂商 harness 的接线做法与会议纪律：全库 grep `盲答会诊 / 背靠背盲 / 上短下全 / 只读扫描本机 CLI / 胶水脚本 / 清空观点 / 三方会诊 / 能互相叫醒` 均 0 命中。",
+  "proposed_solution": "在 engineering/wb-subagent-delegation 新增 references/2027-01-01_跨厂商AI盲答会诊_CLI胶水与开会三律.md：§一接线四步表（步/做什么/验收判定）+ 触发形态 + 网页版退路；§二开会三律；§三与库内既有做法的分工 + GitHub 开源旁证；§四在本库怎么用（跨厂商才走会诊、发起方先落盘答卷、四段式汇总）。SKILL.md version 3.0.0→3.0.1 并在末尾追加一行路由标题（全文见 references/…）。",
+  "change_scope_note": "仅改 engineering/wb-subagent-delegation/SKILL.md（版本号 + 末尾一行标题）并新增参考文件 1 个；不动 _tools/、module-memory/、根部 00_ 索引。",
+  "validation_method": "learning_loop validate 独立验收（L1 证据 / L2 4-gram 逐字重复检查 / L3 clean worktree 跑 skill_gap_audit、two_layer_audit --staged、audit_skill_budget、module_classify --check、verify_skill_index）；doc_only 声明 claims_gain=false，非跑分增益。",
+  "test_command": "",
+  "eval_suite": "",
+  "claims_gain": false,
+  "module_memory_entries": [
+    {
+      "module": "OI",
+      "source_skill": "wb-subagent-delegation",
+      "conclusion": "跨厂商 AI 盲答会诊：用各家 CLI 入口把多个桌面 AI 接成背靠背会诊——接线四步=只读扫描本机 AI CLI→逐个最小只读连通性测试→统一胶水脚本（.ps1/.sh）→端到端验收，一句触发词叫醒另两家；开会三律=独立盲答（发起方先存卷、题单清己见且不带诱导句）、上短下全（背景+路径给全，汇总十来行=共识/亮眼实招/待拍板分歧+原稿链接）、80-10 频率配额（明确小活单干，拿不准的大方案/重构/上线前挑刺才开会）。",
+      "evidence": "wb-subagent-delegation references/2027-01-01_跨厂商AI盲答会诊_CLI胶水与开会三律.md §一/§二（抖音「老刘学AI笔记」157s ASR + 14 帧，2027-01-01 实取）+ GitHub ai-second-opinion 旁证"
+    }
+  ],
+  "co_learn_body": "",
+  "gh_similar_checked": "2027-01-01 实查：GitHub 搜 `llm council multi model second opinion` 共 3 仓（igorsaevets/ai-second-opinion 3★ MIT、salutaris91/llm-council-mcp-server 9★、frescodicredito/rasputin 0★），均为小星社区项目；本地 119 技能 grep 跨厂商会诊/上短下全/胶水脚本 0 命中 → 非重复收录，属未覆盖的新工作流。",
+  "merge_decision": "并入现有 engineering/wb-subagent-delegation（OI 模块，多 Agent 委派/编排的宿主），不新建技能：与库内独立起草/互审条目重叠约 30–40%，独有增量（跨厂商 CLI 接线四步 + 会诊三律）>60%。",
+  "test_status": "pending",
+  "merge_status": "unmerged"
+}
