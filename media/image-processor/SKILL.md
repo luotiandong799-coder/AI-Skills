@@ -6,7 +6,7 @@ description: 在本地离线对图片做确定性编辑：压缩、缩放、转�
 description_zh: 处理用户上传的图片，压缩、缩放、格式转换、裁剪、旋转、翻转、灰度、文字水印、圆角；全程离线，不联网、不付费、无需密钥
 description_en: Process images, compress, resize, convert, crop, rotate, flip, grayscale, watermark, rounded corners. Fully local and offline, no cloud service, no API key.
 category: tool
-version: 1.1.0
+version: 1.1.1
 author: unknown
 allowed-tools: Bash, Read, Write
 module: PI
@@ -42,6 +42,18 @@ modules: PI
 - 脚本会自动探测环境里可用的图片引擎（Pillow / ffmpeg / ImageMagick / System.Drawing），挑一个能用的执行，无需用户指定。
 - 全程本地离线，不联网、不付费、不需要 API Key。
 - 若环境没有任何可用引擎，脚本会给出清晰的安装提示（`pip install pillow` 等），不会崩溃报错。
+
+## 2027-01-01 回归硬规则：`--convert` 必须决定实际交付格式与缺省后缀
+
+- **未给 `--output` 时，输出后缀与文件编码都必须由 `--convert` 决定**：旧版 Pillow 分支忽略 `--convert`，实测 `--convert webp` 仍产出 `a_processed.png`（PNG 字节），把文件名改成 `.webp` 也只是假格式，下游按后缀读取必翻车。缺省后缀规则：`--convert` 指定值 → 引擎默认（Pillow/ImageMagick 为 png，ffmpeg/System.Drawing 为 jpg）。
+- **显式 `--output` 的后缀优先**：同时传 `--convert webp --output custom.webp` 时按输出路径后缀写；若用户只改后缀就按该后缀编码。
+- **前置校验**：`--convert` 仅接受 `png / jpg / jpeg / webp / bmp`（大小写不敏感），非法值立即退出码 2 并报错，不得静默回退到其他格式。
+- **圆角透明通道分格式处理**：`--round` 输出 PNG/WebP 保留 alpha；目标为 JPEG/BMP（无透明通道）时先铺白底再按目标格式保存，禁止把 PNG 字节写进 `.jpg`。
+- 修改后必须在仓库根目录跑离线回归：
+
+```bash
+python3 media/image-processor/scripts/test_process_image.py
+```
 
 ## r1126C · 图像处理的四个隐式变换：体积、颜色、方向、格式（来源：Pillow《Image file formats》`pillow.readthedocs.io/en/stable/handbook/image-file-formats.html`、ImageMagick《Thumbnails》《Resize》、ExifTool FAQ、MDN《Image file type and format guide》，2026-12-06 r1126C 实拉；逐串命中 `Values above 95 should be avoided` / `the image will be saved with no profile attached` / `-thumbnail ... strips any and all profile and comment information` / `PNG is also the fallback for any image needing transparency` / `-sample simply deletes rows and columns`）
 

@@ -26,6 +26,8 @@
 """
 import os, sys, shutil, subprocess
 
+SUPPORTED_CONVERT = ("png", "jpg", "jpeg", "webp", "bmp")
+
 # ============================================================
 # 第一步：自动探测环境里有哪些图片引擎（完全自动，无需人工）
 # ============================================================
@@ -129,17 +131,32 @@ def handle_pillow(args):
         d.rounded_rectangle([0, 0, im.size[0], im.size[1]], radius=r, fill=255)
         im = Image.composite(im, Image.new("RGBA", im.size, (0, 0, 0, 0)), mask)
 
-    # 保存/输出
-    out = args.output or _default_output(args.input, "png")
+    # 保存/输出（未指定 --output 时，后缀由 --convert 决定；显式 --output 的后缀优先）
+    out = args.output or _default_output(args.input, args.convert or "png")
     fmt = _out_format(out)
     save_kwargs = {}
     if fmt in ("JPEG", "JPG"):
         save_kwargs["quality"] = args.compress if args.compress else 85
         save_kwargs["optimize"] = True
+    elif fmt == "WEBP":
+        save_kwargs["quality"] = args.compress if args.compress else 85
+    if fmt == "BMP":
+        im = im.convert("RGB")
     if args.round is not None:
-        im.save(out, "PNG")          # 圆角/透明 建议输出 png
+        im = im.convert("RGBA")
+        if fmt in ("JPEG", "JPG", "BMP"):
+            # JPEG/BMP 不支持透明通道：透明角铺白底后再按目标格式保存，避免把 PNG 字节写进 .jpg
+            bg = Image.new("RGB", im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[3])
+            bg.save(out, "JPEG" if fmt in ("JPEG", "JPG") else "BMP", **save_kwargs)
+        else:
+            im.save(out, fmt)
+    elif fmt == "PNG":
+        im.save(out, "PNG")
+    elif fmt == "WEBP":
+        im.convert("RGBA" if "A" in im.getbands() else "RGB").save(out, "WEBP", **save_kwargs)
     else:
-        im.convert("RGB").save(out, fmt, **save_kwargs) if fmt != "PNG" else im.save(out, "PNG")
+        im.convert("RGB").save(out, fmt, **save_kwargs)
     return out
 
 
@@ -162,7 +179,7 @@ def handle_ffmpeg(args):
         vf.append("vflip")
     if args.grayscale:
         vf.append("format=gray")
-    out = args.output or _default_output(args.input, "jpg")
+    out = args.output or _default_output(args.input, args.convert or "jpg")
     cmd = [exe, "-y", "-i", args.input]
     if vf:
         cmd += ["-vf", ",".join(vf)]
@@ -177,7 +194,7 @@ def handle_ffmpeg(args):
 # ============================================================
 def handle_imagemagick(args):
     exe = args.engine_handle
-    out = args.output or _default_output(args.input, "png" if args.round else "png")
+    out = args.output or _default_output(args.input, args.convert or "png")
     cmd = [exe, args.input]
     if args.crop:
         x, y, w, h = [int(v) for v in args.crop.split(":")]
@@ -250,6 +267,12 @@ def main():
     if not args.input:
         print("用法: python process-image.py <输入图片> [--compress 85 --resize 800x600 --convert webp ...]")
         sys.exit(1)
+    if args.convert:
+        fmt_in = args.convert.lower().lstrip(".")
+        if fmt_in not in SUPPORTED_CONVERT:
+            print(f"图片处理失败：--convert 仅支持 {' / '.join(SUPPORTED_CONVERT)}，收到 {args.convert!r}")
+            sys.exit(2)
+        args.convert = fmt_in
 
     engine, handle = detect_engine()
     args.engine_handle = handle
