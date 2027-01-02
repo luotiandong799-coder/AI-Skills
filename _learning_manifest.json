@@ -1,0 +1,31 @@
+{
+  "run_id": "dd78cb44-172d-4be4-b5b4-68de52cf8e24",
+  "insight_id": "freefall-stream-cu-20270102",
+  "insight_count": 1,
+  "base_commit_sha": "28191af703ca1d416bb0ee383485d60884b293f3",
+  "change_kind": "reference_only",
+  "claims_gain": false,
+  "source_host": "doubao-cloud",
+  "title": "流式 computer-use 管线（Freefall）：门控屏幕帧流 × 逐行下发 StreamGuard × 快判模型五问 × 风险门与流并行",
+  "evidence_refs": [
+    "system/computer-use-windows/SKILL.md",
+    "https://github.com/walidboulanouar/freefall/blob/HEAD/README.md",
+    "https://github.com/walidboulanouar/freefall/blob/HEAD/src/freefall/brain/stream_guard.py",
+    "https://github.com/walidboulanouar/freefall/blob/HEAD/src/freefall/decide/base.py"
+  ],
+  "evidence_text": "2027-01-02 实读 walidboulanouar/freefall HEAD（48,957★/7,935 forks/MIT/Python，建库 2026-12-15）：README.md 63,513B（blob d7f736c9）How it works 图写 Screen stream (change-gated, timestamped) → Planner one command per line → Safety gate → Executor → 新帧回流，Why it feels fast 四条含「5 个 typed judgment 736 ms vs 2,619 ms 首 token」；src/freefall/brain/stream_guard.py 5,235B（blob 8a2cc5c1）实现 Delta(offset,attempt) 去重、等洞 _pending 上限 256、新 attempt 必须与已跑文本前缀一致否则 diverged 停本轮；src/freefall/decide/base.py 9,440B（blob 26de0a00）定义五问 addressed_to_agent/target/step_done/risk(5)/needs_replan 与 settle 三问及 MalformedDecision fail-closed。全库 grep StreamGuard/needs_replan/addressed_to_agent/change-gated/逐行下发 均 0 命中；computer-use-windows 现有「执行确认四步循环」「急停」不讲流式位置对账与快判五问。线索：微信视频号「柚子Ai情报局」12 月飙升月榜第 03「开源语音屏控代理 +46,675」（仅封面+描述可取，视频正文未取到）。",
+  "root_cause": "computer-use-windows 只覆盖单步确认四步循环与 Esc 急停，缺「边生成边执行」的流式管线：屏幕帧流门控、逐行下发幂等（StreamGuard 位置对账/diverged）、快判模型问题清单（五问+settle 三问）、风险五档只把四类不可逆判 High、decider 不可用即 fail-closed 问人——连续 loop / 官方 Computer Use 场景无据可依。",
+  "proposed_solution": "新增参考文件 system/computer-use-windows/references/2027-01-02_流式computer-use管线_Freefall_逐行执行与快判模型.md（六节：管线总览 / 快判契约五问+settle+fail-closed / StreamGuard 逐行 exactly-once / 安全门与打断 / 验收口径 / 判重与在本库怎么用），SKILL.md 末尾挂 2027-01-02 小节一行指向并升版 1.5.0→1.5.1；不改脚本、不写新行为规则。",
+  "target_files": [
+    "system/computer-use-windows/SKILL.md",
+    "system/computer-use-windows/references/2027-01-02_流式computer-use管线_Freefall_逐行执行与快判模型.md"
+  ],
+  "module_memory_entries": [
+    {
+      "module": "PI",
+      "source_skill": "computer-use-windows",
+      "conclusion": "流式 computer-use 管线（Freefall）：门控屏幕帧流 × 逐行下发 StreamGuard（offset+attempt 位置对账、diverged 停本轮）× 快判五问 addressed_to_agent/target/step_done/risk/needs_replan + settle 三问；risk 只把发送/删除/付款/凭据判 High；decider 不可用即 fail-closed 问人",
+      "evidence": "references/2027-01-02_流式computer-use管线_Freefall_逐行执行与快判模型.md"
+    }
+  ]
+}

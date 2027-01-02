@@ -1,7 +1,7 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.5.0
+version: 1.5.1
 agent_created: true
 description: 执行 Windows 桌面操控并沉淀操作经验（合并 computer-use-windows）：按命令行→windows-mcp/UIA→剪贴板快捷键→OCR→坐标择优降级，驱动微信/QQ 等桌面软件，按价值门记录成功率/易错规避及崩溃循环恢复。适用：操作电脑软件、自动化 GUI/控件定位、跨应用交互、确认四步循环/Esc 急停及查记 Windows 踩坑经验。不适用：纯命令行批处理（转 powershell-windows-cli）或浏览器网页操作（转 browser-automation）。
 module: PI
@@ -158,3 +158,5 @@ modules: PI,OI,SI
 
 - **五档方式择优**：批量/可重复走 `powershell-windows-cli` → 有稳定 `AutomationId`/`Name` 走 UIA 控件级 → 非密码中文输入走剪贴板+`Ctrl+V` → 自绘无控件 UI 走 Vision/OCR → 固定低风险单点才用坐标点击。
 - **价值门经验沉淀与崩溃恢复**：普通成功不记流水账，仅遇「新方法/新坑/用户纠正/明显更快更稳」且经实测验证后才更新 `references/windows-ops-experience/experience.md`（先更新旧条不无限新建）；桌面应用删问题组件后仍反复开进同一报错属会话存储持久化损坏，按「备份 → 完全退出进程 → 删根因 → 清 `Local Storage`/`IndexedDB` 与 `%TEMP%` → 重启」恢复（详见 `references/windows-ops-experience/original-SKILL.md` 及 KB `r1558C-3`/`r1559C-3`）。
+
+## 2027-01-02 · 流式 computer-use 管线（Freefall）：门控屏幕帧流 × 逐行下发（StreamGuard 每条已执行行只跑一次）× 快判模型五问 × 风险门与流并行（全文见 references/2027-01-02_流式computer-use管线_Freefall_逐行执行与快判模型.md）
