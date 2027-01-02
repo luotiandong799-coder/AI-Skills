@@ -241,7 +241,13 @@ def strip_latex(raw: str) -> list[str]:
         "lstlisting",
         "verbatim",
         "minted",
+        "figure",
+        "figure*",
+        "table",
+        "table*",
+        "longtable",
         "tabular",
+        "tabular*",
     ):
         body = re.sub(
             rf"\\begin\{{{re.escape(env)}\}}.*?\\end\{{{re.escape(env)}\}}",
@@ -252,6 +258,7 @@ def strip_latex(raw: str) -> list[str]:
     body = re.sub(r"\$\$.*?\$\$", " ", body, flags=re.S)
     body = re.sub(r"\\\[.*?\\\]", " ", body, flags=re.S)
     body = re.sub(r"\$[^$\n]+\$", " X ", body)
+    body = re.sub(r"\\\(.*?\\\)", " X ", body, flags=re.S)
     # 章节标题保留为标记行
     body = re.sub(
         r"\\(?:chapter|section|subsection|subsubsection)\*?\{([^}]+)\}",
@@ -287,24 +294,79 @@ def load_raw_paragraphs(path: Path) -> tuple[list[str], str]:
         paras = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
         return paras, "\n".join(paras)
 
-    raw = path.read_text(encoding="utf-8")
+    raw = path.read_text(encoding="utf-8-sig")
     if suffix == ".tex":
         return strip_latex(raw), raw
 
-    # .md / .txt：过滤 fenced code block 与 HTML 注释
-    lines: list[str] = []
+    # .md / .txt：过滤 fenced code block（反引号/波浪线）与已闭合 HTML 注释（跳过行内反引号代码）
+    raw_lines = raw.splitlines()
+    # 先移除 fenced code block，再在非代码内容上仅剥离存在配对 --> 的 HTML 注释
+    non_code_lines: list[str] = []
     in_code = False
-    for line in raw.splitlines():
+    fence_char = ""
+    fence_len = 0
+    for line in raw_lines:
         s = line.strip()
-        if s.startswith("```"):
-            in_code = not in_code
+        if in_code:
+            close = re.match(r"^(`+|~+)\s*$", s)
+            if close and close.group(1)[0] == fence_char and len(close.group(1)) >= fence_len:
+                in_code = False
             continue
-        if in_code or not s:
+        fence = re.match(r"^(`{3,}|~{3,})(.*)$", s)
+        if fence and not (fence.group(1)[0] == "`" and "`" in fence.group(2)):
+            in_code = True
+            fence_char = fence.group(1)[0]
+            fence_len = len(fence.group(1))
             continue
-        if s.startswith("<!--") and s.endswith("-->"):
-            continue
-        lines.append(s)
+        non_code_lines.append(line)
+
+    # 在非代码文本上做行内代码感知的 HTML 注释剥离（未闭合 <!-- 保留后续文本防失明）
+    joined = "\n".join(non_code_lines)
+    out_chunks: list[str] = []
+    pos = 0
+    n = len(joined)
+    while pos < n:
+        ch = joined[pos]
+        if ch == "`":
+            run_end = pos
+            while run_end < n and joined[run_end] == "`":
+                run_end += 1
+            tick = joined[pos:run_end]
+            close_tick = joined.find(tick, run_end)
+            if close_tick >= 0:
+                out_chunks.append(joined[pos:close_tick + len(tick)])
+                pos = close_tick + len(tick)
+                continue
+        if joined.startswith("<!--", pos):
+            end_c = joined.find("-->", pos + 4)
+            if end_c >= 0:
+                pos = end_c + 3
+                continue
+        out_chunks.append(ch)
+        pos += 1
+    lines = [ln.strip() for ln in "".join(out_chunks).splitlines() if ln.strip()]
     return lines, raw
+
+
+def _is_references_heading(title: str, exact: bool = False) -> bool:
+    t = title.lstrip("#").strip()
+    if exact:
+        return bool(
+            re.match(
+                r"^(?:参考文献|(?:\d+(?:\.\d+)*[.、]?\s*)?(?:references?|bibliography|works\s+cited|literature\s+cited))\s*[:：]?$",
+                t,
+                re.IGNORECASE,
+            )
+        )
+    if "参考文献" in t:
+        return True
+    return bool(
+        re.match(
+            r"^(?:\d+(?:\.\d+)*[.、]?\s*)?(?:references?|bibliography|works\s+cited|literature\s+cited)(?:\s*[:：].*|\s*\(.*\))?$",
+            t,
+            re.IGNORECASE,
+        )
+    )
 
 
 def filter_body_paragraphs(paragraphs: list[str], skip_refs: bool) -> list[ParagraphItem]:
@@ -318,21 +380,26 @@ def filter_body_paragraphs(paragraphs: list[str], skip_refs: bool) -> list[Parag
             continue
         if p.startswith("【栏位"):
             section = p.split("】")[0] + "】"
-            in_refs = "参考文献" in p
+            in_refs = _is_references_heading(p)
             continue
         if re.match(r"^[一二三四五六七八九十]、", p):
             section = p
-            in_refs = "参考文献" in p
+            in_refs = _is_references_heading(p)
             continue
         if re.match(r"^（[一二三四五六七八九十]）", p):
             section = p
+            in_refs = _is_references_heading(p)
             continue
         if p.startswith("#"):
             title = p.lstrip("#").strip()
             section = title or section
-            in_refs = "参考文献" in title
+            in_refs = _is_references_heading(title)
             continue
         if p.startswith("|") or p.startswith(">"):
+            continue
+        if _is_references_heading(p, exact=True):
+            section = p
+            in_refs = True
             continue
         if skip_refs and (in_refs or re.match(r"^\[\d+\]\s+", p)):
             continue
@@ -687,8 +754,18 @@ def extract_fact_tokens(path: Path, skip_refs: bool = True) -> tuple[set[str], s
     # 排除引用方括号内的纯数字
     body_no_cites = re.sub(r"\[\d+(?:[,，\-—]\s*\d+)*\]", "", body_no_list_num)
     nums: set[str] = set()
-    for m in re.finditer(r"\d+(?:\.\d+)?(?:%|°[NSEW]?|°C)?", body_no_cites):
-        val = m.group(0)
+    num_re = (
+        r"(?<![\d.])(?:(?<![\w])[-+−])?"
+        r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+        r"(?:[eE][-+]?\d+)?"
+        r"(?:[ \t]*\\?%|°C|°[NSEW]?)?"
+    )
+    for m in re.finditer(num_re, body_no_cites):
+        val = (
+            re.sub(r"[ \t]+", "", m.group(0))
+            .replace("\\%", "%")
+            .replace("−", "-")
+        )
         # 跳过极短的常规技术名版本号如 Vue 3 / Python 3 以外可保留；这里全部保留以防漏检
         nums.add(val)
     return cites, nums

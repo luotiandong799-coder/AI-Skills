@@ -39,18 +39,45 @@ PLAYBOOK = {
         "intellectual_property": ["知识产权", "专利", "商标", "著作权", "版权", "intellectual property", "patent", "trademark", "copyright"],
     },
     "performance": {
-        "warranty": ["保证", "担保", "承诺", "质量", "陈述与保证", "warrant", "guarantee", "as is", "representation"],
+        "warranty": ["保证", "担保", "质保", "保修", "承诺", "质量", "现状提供", "陈述与保证", "warrant", "guarantee", "as is", "representation"],
         "data_protection": ["数据保护", "个人信息", "隐私", "数据安全", "data protection", "personal data", "privacy", "gdpr", "pii"],
     },
 }
 ALL_KEYS = [k for cat in PLAYBOOK.values() for k in cat]
 KEY_CAT = {k: cat for cat, keys in PLAYBOOK.items() for k in keys}
 
-NUM_RE = re.compile(r"^\s*(\d+(?:\.\d+){0,3})\s*[.、)）]\s*(.*)$")
+NUM_RE = re.compile(
+    r"^\s*(?:"
+    r"第\s*(\d+|[零〇一二三四五六七八九十百千万两]+)\s*条\s*[.、:：]?\s*(.*)"
+    r"|[(（]\s*(\d+|[零〇一二三四五六七八九十百千万两]+)\s*[)）]\s*[.、]?\s*(.*)"
+    r"|(\d+(?:\.\d+){1,3})(?:\s*[.、)）:：]\s*|\s+|$)(.*)"
+    r"|(\d+)\s*[.、)）:：]\s*(.*)"
+    r")$"
+)
+
+CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4,
+             "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+CN_UNITS = {"十": 10, "百": 100, "千": 1000}
+
+
+def normalize_no(raw):
+    if re.fullmatch(r"\d+(?:\.\d+)*", raw):
+        return raw
+    total, section, number = 0, 0, 0
+    for ch in raw:
+        if ch in CN_DIGITS:
+            number = CN_DIGITS[ch]
+        elif ch in CN_UNITS:
+            section += (number or 1) * CN_UNITS[ch]
+            number = 0
+        elif ch == "万":
+            total += (section + number) * 10000
+            section, number = 0, 0
+    return str(total + section + number)
 
 
 def read_text(path):
-    for enc in ("utf-8", "gb18030"):
+    for enc in ("utf-8-sig", "gb18030"):
         try:
             with open(path, encoding=enc) as f:
                 return f.read()
@@ -61,10 +88,27 @@ def read_text(path):
 
 def split_clauses(text):
     clauses, cur = [], None
+    top_no = None
     for line in text.splitlines():
         m = NUM_RE.match(line)
         if m:
-            cur = {"no": m.group(1), "title": m.group(2).strip(), "body_lines": []}
+            if m.group(1) is not None:
+                no = normalize_no(m.group(1))
+                title = m.group(2)
+                top_no = no
+            elif m.group(3) is not None:
+                sub = normalize_no(m.group(3))
+                title = m.group(4)
+                # Nest parenthetical items beneath an active top-level clause to avoid false collisions
+                no = f"{top_no}.{sub}" if top_no is not None else sub
+            elif m.group(5) is not None:
+                no = m.group(5)
+                title = m.group(6)
+            else:
+                no = m.group(7)
+                title = m.group(8)
+                top_no = no
+            cur = {"no": no, "title": title.strip(), "body_lines": []}
             clauses.append(cur)
         elif cur is not None and line.strip():
             cur["body_lines"].append(line.strip())
@@ -163,20 +207,46 @@ def norm_col(name):
     return re.sub(r"[\s_\-]", "", str(name)).lower()
 
 
+FIELD_ALIASES = {
+    "条款号": ["no", "clauseNo", "clauseNumber", "clauseId", "articleNo"],
+    "条款主题": ["topic", "clauseTopic", "subject", "title"],
+    "条款原文": ["text", "clauseText", "originalText", "clauseContent", "content"],
+    "本方立场": ["stance", "ourStance", "position", "ourPosition"],
+    "风险等级": ["riskLevel", "risk"],
+    "风险说明": ["riskNote", "riskDescription", "riskRemark"],
+    "退让底线": ["fallback", "bottomLine", "fallbackPosition"],
+    "是否必保": ["mustKeep", "required", "isRequired"],
+    "谈判责任人": ["owner", "negotiator", "responsiblePerson"],
+}
+
+
 def get_field(row, cn_name):
-    target = norm_col(cn_name)
+    canonical = CS_FIELDS.get(cn_name)
+    if canonical is None:
+        for cn, en in CS_FIELDS.items():
+            if norm_col(cn) == norm_col(cn_name) or norm_col(en) == norm_col(cn_name):
+                cn_name, canonical = cn, en
+                break
+    targets = {norm_col(cn_name)}
+    if canonical:
+        targets.add(norm_col(canonical))
+    for alias in FIELD_ALIASES.get(cn_name, ()):
+        targets.add(norm_col(alias))
     for k, v in row.items():
-        if norm_col(k) == target or norm_col(CS_FIELDS.get(k, k)) == target:
+        if norm_col(k) in targets:
+            return v
+        mapped = CS_FIELDS.get(k)
+        if mapped and norm_col(mapped) in targets:
             return v
     return None
 
 
 def run_ledger(path, config_path, json_out):
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         ledger = json.load(f)
     cfg = {}
     if config_path:
-        with open(config_path, encoding="utf-8") as f:
+        with open(config_path, encoding="utf-8-sig") as f:
             cfg = json.load(f)
     stance_values = cfg.get("stanceValues", [])
     risk_levels = cfg.get("riskLevels", [])

@@ -37,11 +37,16 @@ DOI_PATTERN = re.compile(
 )
 REFERENCE_HEADING = re.compile(
     r"^\s{0,3}(?:#{1,6}\s*)?(?:\*\*)?\s*"
+    r"(?:(?:\d+(?:\.\d+)*|[零〇一二三四五六七八九十]+)(?:[.、]\s*|\s+))?"
     r"(?:参考文献|参考资料|文献列表|References|Bibliography)"
     r"\s*(?:\*\*)?\s*[:：]?\s*$",
     re.I | re.M,
 )
-NUMERIC_CITATION = re.compile(r"\[\s*(\d+(?:\s*[,，;；—–-]\s*\d+)*)\s*\]")
+NUMERIC_CITATION = re.compile(
+    r"(?:\[\s*(\d+(?:\s*[,，;；~～〜—–－\-]\s*\d+)*)\s*\]"
+    r"|［\s*(\d+(?:\s*[,，;；~～〜—–－\-]\s*\d+)*)\s*］"
+    r"|【\s*(\d+(?:\s*[,，;；~～〜—–－\-]\s*\d+)*)\s*】)"
+)
 W_TEXT = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t"
 M_TEXT = "{http://schemas.openxmlformats.org/officeDocument/2006/math}t"
 W_PARAGRAPH = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p"
@@ -62,6 +67,8 @@ def normalize_doi(value: Any) -> str:
         if (parsed.hostname or "").lower() in {"doi.org", "www.doi.org", "dx.doi.org"}:
             text = urllib.parse.unquote(parsed.path).lstrip("/")
     else:
+        # Split literal query/fragment BEFORE unquoting so percent-encoded %3F inside a DOI survives
+        text = re.split(r"[?#]", text, maxsplit=1)[0]
         text = urllib.parse.unquote(text)
     match = DOI_PATTERN.search(text)
     if not match:
@@ -179,12 +186,107 @@ def structured_references(value: Any) -> list[dict[str, str]]:
     return records
 
 
+def _strip_bib_comments(text: str) -> str:
+    return "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("%"))
+
+
+def _extract_bib_title_top_level(text: str) -> list[str]:
+    cleaned = _strip_bib_comments(text)
+    titles: list[str] = []
+    n = len(cleaned)
+    pos = 0
+    field_like_re = re.compile(r"(?im)^\s*(?:year|author|journal|volume|number|pages|doi|publisher|booktitle|month|note|abstract)\s*=")
+    while pos < n:
+        at = cleaned.find("@", pos)
+        if at < 0:
+            break
+        brace = cleaned.find("{", at)
+        if brace < 0:
+            break
+        # Find entry key comma
+        comma = cleaned.find(",", brace + 1)
+        if comma < 0:
+            pos = brace + 1
+            continue
+        i = comma + 1
+        entry_closed = False
+        while i < n:
+            while i < n and cleaned[i] in " \t\r\n,":
+                i += 1
+            if i >= n:
+                break
+            if cleaned[i] == "}":
+                entry_closed = True
+                i += 1
+                break
+            m_fld = re.match(r"([A-Za-z][A-Za-z0-9_\-]*)\s*=\s*", cleaned[i:])
+            if not m_fld:
+                # Skip to next comma or entry end
+                while i < n and cleaned[i] not in ",}":
+                    i += 1
+                continue
+            fld_name = m_fld.group(1).lower()
+            vstart = i + m_fld.end()
+            if vstart >= n:
+                break
+            opener = cleaned[vstart]
+            val = None
+            if opener == "{":
+                depth = 0
+                j = vstart
+                while j < n:
+                    ch = cleaned[j]
+                    if ch == "\\":
+                        j += 2
+                        continue
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    j += 1
+                if depth == 0 and j < n:
+                    raw_val = cleaned[vstart + 1:j]
+                    # Reject unclosed title that swallowed a sibling BibTeX field line
+                    if not (fld_name == "title" and field_like_re.search(raw_val)):
+                        val = raw_val
+                    i = j + 1
+                else:
+                    i = n
+            elif opener == '"':
+                j = vstart + 1
+                esc = False
+                while j < n:
+                    ch = cleaned[j]
+                    if ch == '"' and not esc:
+                        break
+                    esc = (ch == "\\" and not esc)
+                    j += 1
+                if j < n and cleaned[j] == '"':
+                    val = cleaned[vstart + 1:j]
+                    i = j + 1
+                else:
+                    i = n
+            else:
+                j = vstart
+                while j < n and cleaned[j] not in ",}\n":
+                    j += 1
+                val = cleaned[vstart:j]
+                i = j
+            if fld_name == "title" and val is not None:
+                # Strip protective BibTeX inner braces while keeping escaped braces
+                unbraced = re.sub(r"(?<!\\)[{}]", "", val)
+                t = title_string(unbraced)
+                if t:
+                    titles.append(t)
+        pos = i if entry_closed else n
+    return titles
+
+
 def bibliography_titles(text: str, suffix: str) -> list[str]:
     if suffix == ".bib":
-        return [
-            title_string(value)
-            for value in re.findall(r"(?is)\btitle\s*=\s*[\{\"]([^\n]+?)[\}\"]\s*,?\s*(?:\n|$)", text)
-        ]
+        return _extract_bib_title_top_level(text)
     if suffix == ".ris":
         return [title_string(value) for value in re.findall(r"(?m)^(?:TI|T1)\s{2}-\s*(.+)$", text)]
     return []
@@ -436,11 +538,13 @@ def bibliographic_gaps(reference: dict[str, Any], doi: str) -> list[str]:
         gaps.append("authors_or_issuing_body")
     if not (doi or reference.get("pmid") or reference.get("isbn") or reference.get("identifier") or public_url(reference.get("source_url"))):
         gaps.append("resolvable_or_local_source_identifier")
-    kind = str(reference.get("source_type", reference.get("publication_type", "journal_article"))).lower().replace("-", "_")
+    source_type = reference.get("source_type") or reference.get("publication_type") or "journal_article"
+    kind = re.sub(r"[\s-]+", "_", str(source_type).strip().lower())
+    status = re.sub(r"[\s-]+", "_", str(reference.get("publication_status", "")).strip().lower())
     if kind in {"journal_article", "article", "review", "article_journal"}:
         if not reference.get("journal"):
             gaps.append("journal")
-        if reference.get("publication_status") not in {"online_first", "early_access"}:
+        if status not in {"online_first", "early_access"}:
             if not reference.get("volume"):
                 gaps.append("volume")
             if not (reference.get("pages") or reference.get("page") or reference.get("article_number")):
@@ -457,8 +561,10 @@ def bibliographic_gaps(reference: dict[str, Any], doi: str) -> list[str]:
 def numeric_citations(body: str) -> set[int]:
     result = set()
     for match in NUMERIC_CITATION.finditer(body):
-        for group in re.split(r"[,，;；]", match.group(1)):
-            bounds = re.split(r"\s*[—–-]\s*", group.strip())
+        raw_grp = next((g for g in match.groups() if g is not None), "")
+        content = unicodedata.normalize("NFKC", raw_grp).replace("～", "~").replace("〜", "~")
+        for group in re.split(r"[,，;；]", content):
+            bounds = re.split(r"\s*[~—–\-]\s*", group.strip())
             if len(bounds) == 1:
                 result.add(int(bounds[0]))
             elif len(bounds) == 2:

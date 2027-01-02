@@ -27,15 +27,15 @@ tags:
 
 | 输入 | 路径 | 命令 |
 |---|---|---|
-| 合同纯文本（.txt，每条款一行、行首编号 `1.` / `1.2` / `1)`） | A 条款树 | `python scripts/clause_check.py tree <合同.txt> [--json 输出.json]` |
-| 立场台账（JSON，「表头 + 每条款一行」） | B 台账核对 | `python scripts/clause_check.py ledger <台账.json> [--config 机构口径.json]` |
+| 合同纯文本（.txt，每条款一行、行首编号 `1.` / `1.2` / `1)` / `（1）` / `(1)` / `第X条`，兼容 UTF-8 BOM `utf-8-sig`） | A 条款树 | `python scripts/clause_check.py tree <合同.txt> [--json 输出.json]` |
+| 立场台账（JSON，「表头 + 每条款一行」，兼容中英字段别名与 UTF-8 BOM） | B 台账核对 | `python scripts/clause_check.py ledger <台账.json> [--config 机构口径.json]` |
 | Word / PDF / 扫描件原件 | 先转文本 | 用 office 技能（docx→text）转出纯文本，再走 A；扫描件需 OCR，如实告知局限 |
 
 本机 python：`C:\Users\ph_y0xtmyr96oiu\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`（脚本零依赖，任意 python3 均可跑）。
 
 ## 路径 A：条款树 + 12 键 playbook
 
-1. **拆树**：按行首阿拉伯数字编号切分，续行并入上一条；一个编号都没有 → 报错（fail-closed），不猜。
+1. **拆树**：按行首编号（`1.` / `1.2` / `1.2:` / `1)` / `（1）` / `(1)` / 中文 `第X条`）切分并保留父子层级（嵌套括号项自动归挂为子编号防撞号），忽略裸年份/金额等无标点整数行，续行并入上一条；一个编号都没有 → 报错（fail-closed），不猜。
 2. **12 键映射**：标题命中权重 2、正文命中权重 1，取最高分键；匹配不上显式标 `unresolved`，不隐藏不丢弃。
 
 | 类别 | 键 | 中文关键词（节选，全表在脚本内） |
