@@ -1,7 +1,7 @@
 ---
 name: visio-image-rebuilder
 description: 规划、生成与复刻可编辑图表：Visio（.vsdx）流程图/架构图复刻与样式迁移、JSON spec、多格式导出，加 draw.io MCP 交互作图（增量编辑、截图自查、版本回退）。适用：画架构图、流程图、时序图、技术路线图；截图复刻 .vsdx；draw.io 画图。不适用：本机无 Visio 直接出可编辑图（转 image-to-editable-pptx）；期刊科研图与专题地图（转 scientific-figure-plotting）。
-version: 1.3.0
+version: 1.3.1
 license: MIT
 module: PI
 modules: PI
@@ -179,3 +179,13 @@ Use `scripts/visio_page_tools.ps1` for common inspection, backup, preview export
 - **★三段流水 + 双批评者**：Parse（结构）→ Style（样式）→ Layout（布局），每段由主 agent 产方案，**critic 同时做确定性约束检查与 VLM 视觉反馈**，连通性被显式校验、不允许"看起来对"；产物是**可编辑的 mxGraph XML**（draw.io 能打开），不是一张新图。
 - **★成绩与判据**：内容保真 **68.6%**，对照方法 **11.2–41.4%**。判据：① 改比例后逐条核对连接关系，不只看整体像不像；② 交付可编辑源文件而不是重绘位图；③ 极端比例要单独测，正常比例通过不代表 9:16 能用。
 - **提升层**：工作流（跨画布复用）／工具（mxGraph 产出与连通性校验）。触发词：flowchart relayout、画布比例、连接关系、mxGraph、draw.io、critic。
+
+## 2027-01-02 回归 · --dry-run 是唯一能在无 Visio 机器上跑的闸门，必须校验渲染器真正读取的样式与几何字段（render_visio.py）
+
+- **硬规则**：`--dry-run` 通过 ≠ spec 可渲染。`validate_spec` 必须与 `render_visio` 实际读取的分支对齐：`fill`/`line`/`text_color` 只收 `#RRGGBB` 六位十六进制；`page`、节点、注释的 `width_mm`/`height_mm` 必须大于 0；`line_width_pt`/`font_size_pt` 必须大于 0；`corner_radius_mm` 不得为负；`arrow` 只收 `none`/`end`/`both`；数值拒绝 bool/NaN/Infinity；`style` 出现时必须是对象。
+- **根因**：旧版只查字段类型（`isinstance(value, (int, float))` 连 bool 也放过），不查颜色格式与正数约束；渲染器却在 `int(fill[1:3], 16)` 处切片解析颜色，`"red"`/`"#FFF"` 会抛未捕获的 `ValueError` 中断出图，零/负尺寸会静默生成退化几何，`arrow` 拼错（如 `"strt"`）会被当成无箭头静默通过。
+- **回归**：
+
+```bash
+python3 media/visio-image-rebuilder/scripts/test_render_visio.py
+```

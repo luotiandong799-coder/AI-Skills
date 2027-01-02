@@ -9,11 +9,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 MM_PER_INCH = 25.4
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+ARROW_VALUES = ("none", "end", "both")
 
 SHAPE_MASTERS = {
     "rectangle": "Rectangle",
@@ -40,19 +44,68 @@ def load_spec(path: Path) -> dict[str, Any]:
     return spec
 
 
-def require_number(obj: dict[str, Any], key: str, context: str) -> float:
+def require_number(obj: dict[str, Any], key: str, context: str, *, positive: bool = False, non_negative: bool = False) -> float:
     value = obj.get(key)
-    if not isinstance(value, (int, float)):
-        raise SpecError(f"{context}.{key} must be a number.")
-    return float(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise SpecError(f"{context}.{key} must be a finite number.")
+    number = float(value)
+    if positive and number <= 0:
+        raise SpecError(f"{context}.{key} must be greater than 0.")
+    if non_negative and number < 0:
+        raise SpecError(f"{context}.{key} must be zero or greater.")
+    return number
+
+
+def require_optional_color(obj: dict[str, Any], key: str, context: str) -> None:
+    if key not in obj:
+        return
+    value = obj[key]
+    if not isinstance(value, str) or not HEX_COLOR_RE.fullmatch(value):
+        raise SpecError(f"{context}.{key} must be a #RRGGBB hex color.")
+
+
+def require_optional_number(obj: dict[str, Any], key: str, context: str, *, positive: bool = False, non_negative: bool = False) -> None:
+    if key in obj:
+        require_number(obj, key, context, positive=positive, non_negative=non_negative)
+
+
+def require_optional_font(obj: dict[str, Any], key: str, context: str) -> None:
+    if key in obj and (not isinstance(obj[key], str) or not obj[key].strip()):
+        raise SpecError(f"{context}.{key} must be a non-empty string.")
+
+
+def require_optional_arrow(obj: dict[str, Any], context: str) -> None:
+    if "arrow" in obj and obj["arrow"] not in ARROW_VALUES:
+        raise SpecError(f"{context}.arrow must be one of: {', '.join(ARROW_VALUES)}")
+
+
+def validate_style_fields(obj: dict[str, Any], context: str) -> None:
+    for key in ("fill", "line", "text_color"):
+        require_optional_color(obj, key, context)
+    for key in ("line_width_pt", "font_size_pt"):
+        require_optional_number(obj, key, context, positive=True)
+    require_optional_number(obj, "corner_radius_mm", context, non_negative=True)
+    require_optional_font(obj, "font", context)
+
+
+def validate_line_fields(obj: dict[str, Any], context: str) -> None:
+    require_optional_color(obj, "line", context)
+    require_optional_number(obj, "line_width_pt", context, positive=True)
+    require_optional_arrow(obj, context)
 
 
 def validate_spec(spec: dict[str, Any]) -> None:
     page = spec.get("page")
     if not isinstance(page, dict):
         raise SpecError("page must be an object.")
-    require_number(page, "width_mm", "page")
-    require_number(page, "height_mm", "page")
+    require_number(page, "width_mm", "page", positive=True)
+    require_number(page, "height_mm", "page", positive=True)
+
+    if "style" in spec:
+        style = spec["style"]
+        if not isinstance(style, dict):
+            raise SpecError("style must be an object.")
+        validate_style_fields(style, "style")
 
     nodes = spec.get("nodes")
     if not isinstance(nodes, list) or not nodes:
@@ -70,8 +123,12 @@ def validate_spec(spec: dict[str, Any]) -> None:
         seen.add(node_id)
         if not isinstance(node.get("label", ""), str):
             raise SpecError(f"Node {node_id}.label must be a string.")
-        for key in ("x_mm", "y_mm", "width_mm", "height_mm"):
-            require_number(node, key, f"node {node_id}")
+        context = f"node {node_id}"
+        require_number(node, "x_mm", context)
+        require_number(node, "y_mm", context)
+        require_number(node, "width_mm", context, positive=True)
+        require_number(node, "height_mm", context, positive=True)
+        validate_style_fields(node, context)
         shape = node.get("shape", "rounded_rectangle")
         if shape not in SHAPE_MASTERS:
             allowed = ", ".join(sorted(SHAPE_MASTERS))
@@ -90,6 +147,7 @@ def validate_spec(spec: dict[str, Any]) -> None:
             raise SpecError(f"Edge {edge_id} references missing source node: {source}")
         if target not in seen:
             raise SpecError(f"Edge {edge_id} references missing target node: {target}")
+        validate_line_fields(edge, f"edge {edge_id}")
 
     annotations = spec.get("annotations", [])
     if not isinstance(annotations, list):
@@ -97,8 +155,13 @@ def validate_spec(spec: dict[str, Any]) -> None:
     for index, annotation in enumerate(annotations):
         if not isinstance(annotation, dict):
             raise SpecError(f"annotations[{index}] must be an object.")
-        for key in ("x_mm", "y_mm", "width_mm", "height_mm"):
-            require_number(annotation, key, f"annotation {annotation.get('id', index)}")
+        context = f"annotation {annotation.get('id', index)}"
+        require_number(annotation, "x_mm", context)
+        require_number(annotation, "y_mm", context)
+        require_number(annotation, "width_mm", context, positive=True)
+        require_number(annotation, "height_mm", context, positive=True)
+        require_optional_color(annotation, "text_color", context)
+        require_optional_number(annotation, "font_size_pt", context, positive=True)
 
     lines = spec.get("lines", [])
     if not isinstance(lines, list):
@@ -106,14 +169,16 @@ def validate_spec(spec: dict[str, Any]) -> None:
     for index, line in enumerate(lines):
         if not isinstance(line, dict):
             raise SpecError(f"lines[{index}] must be an object.")
+        context = f"line {line.get('id', index)}"
         points = line.get("points_mm")
         if not isinstance(points, list) or len(points) < 2:
-            raise SpecError(f"line {line.get('id', index)}.points_mm must contain at least two points.")
+            raise SpecError(f"{context}.points_mm must contain at least two points.")
         for point_index, point in enumerate(points):
             if not isinstance(point, dict):
-                raise SpecError(f"line {line.get('id', index)}.points_mm[{point_index}] must be an object.")
-            require_number(point, "x", f"line {line.get('id', index)} point {point_index}")
-            require_number(point, "y", f"line {line.get('id', index)} point {point_index}")
+                raise SpecError(f"{context}.points_mm[{point_index}] must be an object.")
+            require_number(point, "x", f"{context} point {point_index}")
+            require_number(point, "y", f"{context} point {point_index}")
+        validate_line_fields(line, context)
 
 
 def top_left_to_visio(page_height_mm: float, item: dict[str, Any]) -> tuple[float, float, float, float]:
