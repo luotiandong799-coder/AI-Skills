@@ -10,6 +10,8 @@
  *
  * 目录来源：npm 包 dsh-plugin-catalog（awesome-dsh-plugin.com/plugins.json 的镜像版），
  * 走 mirrors.cloud.tencent.com，国内比 GitHub Pages 稳定。
+ *
+ * 退出码契约：0 成功；1 运行期查不到（缓存不存在 / show 未命中）；2 参数非法或用法错误。
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,6 +20,11 @@ import { execFileSync } from 'node:child_process';
 
 const CACHE = path.join(process.env.DSH_MARKET_CACHE || path.join(os.tmpdir(), 'dsh-triage'), 'plugins.json');
 const REGISTRY = 'https://mirrors.cloud.tencent.com/npm/dsh-plugin-catalog';
+
+function fail(msg, code = 2) {
+  console.error(`错误：${msg}`);
+  process.exit(code);
+}
 
 function pull() {
   fs.mkdirSync(path.dirname(CACHE), { recursive: true });
@@ -54,19 +61,55 @@ function riskOf(p) {
   return '低';
 }
 
-function cmdList(opts) {
+// 严格解析：只接受白名单选项，缺值/未知选项/多余位置参数都在查询前报错退出 2。
+function parseArgs(rest, valueOpts, maxPositional = 0) {
+  const opts = {};
+  const positional = [];
+  for (let i = 0; i < rest.length; i++) {
+    const tok = rest[i];
+    if (!tok.startsWith('--')) { positional.push(tok); continue; }
+    let key = tok.slice(2);
+    let val;
+    const eq = key.indexOf('=');
+    if (eq !== -1) { val = key.slice(eq + 1); key = key.slice(0, eq); }
+    if (!valueOpts.includes(key)) fail(`未知选项 --${key}`);
+    if (val === undefined) {
+      if (i + 1 >= rest.length || rest[i + 1].startsWith('--')) fail(`选项 --${key} 缺少取值`);
+      val = rest[++i];
+    }
+    opts[key] = val;
+  }
+  if (positional.length > maxPositional) fail(`多余的参数：${positional.slice(maxPositional).join(' ')}`);
+  return { opts, positional };
+}
+
+function parseIntArg(raw, label, min) {
+  const s = String(raw).trim();
+  if (!/^\d+$/.test(s)) fail(`${label} 必须是 ≥ ${min} 的整数，收到：${raw}`);
+  const n = Number(s);
+  if (!Number.isSafeInteger(n) || n < min) fail(`${label} 必须是 ≥ ${min} 的整数，收到：${raw}`);
+  return n;
+}
+
+function cmdList(rest) {
+  const { opts } = parseArgs(rest, ['stars', 'cat', 'q', 'limit'], 0);
+  const stars = opts.stars === undefined ? null : parseIntArg(opts.stars, '--stars', 0);
+  const limit = opts.limit === undefined ? 20 : parseIntArg(opts.limit, '--limit', 1);
+  if (opts.cat !== undefined && opts.cat.trim() === '') fail('选项 --cat 不能为空');
+  if (opts.q !== undefined && opts.q.trim() === '') fail('选项 --q 不能为空');
+
   const all = load();
   let rows = all;
-  if (opts.stars) rows = rows.filter(p => (p.stars || 0) >= Number(opts.stars));
+  if (stars !== null) rows = rows.filter(p => (p.stars || 0) >= stars);
   if (opts.cat) {
-    const cats = opts.cat.split(',').map(s => s.trim());
+    const cats = opts.cat.split(',').map(s => s.trim()).filter(Boolean);
     rows = rows.filter(p => cats.includes(p.category));
   }
   if (opts.q) {
     const q = opts.q.toLowerCase();
     rows = rows.filter(p => (p.name + ' ' + p.owner + ' ' + zh(p)).toLowerCase().includes(q));
   }
-  rows = rows.sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, Number(opts.limit || 20));
+  rows = rows.sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, limit);
   console.log(`命中 ${rows.length} 条\n`);
   for (const p of rows) {
     console.log(`[${p.stars || 0}★ ${p.category} 风险${riskOf(p)}] ${p.owner}/${p.name}`);
@@ -76,9 +119,15 @@ function cmdList(opts) {
   }
 }
 
-function cmdShow(key) {
+function cmdShow(rest) {
+  const { positional } = parseArgs(rest, [], 1);
+  const key = positional[0];
+  if (!key) fail('用法：show <owner/name[#subpath]>');
   const p = load().find(x => `${x.owner}/${x.name}` === key || `${x.owner}/${x.name}#${x.subpath}` === key || x.name === key);
-  if (!p) return console.error('没找到：' + key);
+  if (!p) {
+    console.error('没找到：' + key);
+    process.exit(1);
+  }
   console.log(JSON.stringify({
     name: `${p.owner}/${p.name}`, category: p.category, stars: p.stars,
     description: zh(p), capabilities: p.capabilities,
@@ -86,7 +135,12 @@ function cmdShow(key) {
   }, null, 2));
 }
 
-function cmdLocalizable() {
+function cmdLocalizable(rest) {
+  const { opts, positional } = parseArgs(rest, ['limit'], 1);
+  if (opts.limit !== undefined && positional.length) fail('数量只能给一个：位置参数或 --limit');
+  const raw = opts.limit !== undefined ? opts.limit : positional[0];
+  const count = raw === undefined ? 25 : parseIntArg(raw, '数量', 1);
+
   const safe = new Set(['fs-read']);
   const rows = load()
     .filter(p => {
@@ -95,7 +149,7 @@ function cmdLocalizable() {
     })
     .filter(p => (p.stars || 0) >= 20)
     .sort((a, b) => (b.stars || 0) - (a.stars || 0))
-    .slice(0, Number(process.argv[3] || 25));
+    .slice(0, count);
   console.log(`可本地复刻（无 shell/网络/凭证能力）${rows.length} 条\n`);
   for (const p of rows) {
     console.log(`[${p.stars}★ ${p.category}] ${p.owner}/${p.name}`);
@@ -104,14 +158,13 @@ function cmdLocalizable() {
 }
 
 const [action, ...rest] = process.argv.slice(2);
-const opts = {};
-for (let i = 0; i < rest.length; i++) {
-  if (rest[i].startsWith('--')) { opts[rest[i].slice(2)] = rest[i + 1] && !rest[i + 1].startsWith('--') ? rest[++i] : true; }
-}
-if (action === 'pull') pull();
-else if (action === 'list') cmdList(opts);
-else if (action === 'show') cmdShow(rest[0]);
-else if (action === 'localizable') cmdLocalizable();
+if (action === 'pull') {
+  if (rest.length) fail('pull 不接受参数');
+  pull();
+} else if (action === 'list') cmdList(rest);
+else if (action === 'show') cmdShow(rest);
+else if (action === 'localizable') cmdLocalizable(rest);
 else {
-  console.log('用法: pull | list [--stars N] [--cat a,b] [--q kw] [--limit N] | show owner/name | localizable [N]');
+  console.error('用法: pull | list [--stars N] [--cat a,b] [--q kw] [--limit N] | show owner/name | localizable [N | --limit N]');
+  process.exit(2);
 }

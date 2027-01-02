@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.19.0
+version: 1.19.1
 agent_created: true
 module: SI
 modules: SI
@@ -178,3 +178,14 @@ node ...\triage.mjs localizable 25
 
 - 排查外部社区是否有可借鉴的现成 Skill 时，除**必查自有主技能仓库与 GitHub 代码搜索（GH 找同类最高优先）**外，可辅助查询公开语义索引 `https://lightmake.site/api/v1/search?q=<URL编码关键词>&limit=10`（过滤 `score >= 0.05`）。
 - **准入铁律不变**：外部搜到的任何候选不得盲目直装为外部插件——必须先过本技能五类危险能力评级与 `skills-security-check`，可复用的方法一律按最高法则转为本地 8 类 + 13 模块 + AFSS v1.0 技能并与主库重叠 >50% 的同类合并。
+
+## 2027-01-02 回归 · CLI 的失败必须走退出码与参数前置校验：查不到不能退 0，数值参数不能静默变 0 命中（triage.mjs）
+
+- **硬规则（退出码契约）**：triage.mjs 退出码 0=成功、1=运行期查不到（无缓存 / show 未命中）、2=参数非法或用法错误。show 没找到必须 stderr 报「没找到」并退 1，绝不能退 0；无子命令或未知子命令也退 2，不再当成成功。
+- **硬规则（参数前置校验）**：--stars / --limit / localizable 数量必须是整数（stars≥0、limit 与数量≥1），缺值、非数字、负数、小数、未知选项、多余位置参数、--cat 与 --q 空值一律在读缓存前报错退 2；localizable 同时接受位置参数 N 与 --limit N，但不得同时给。
+- **根因**：旧脚本用无校验的 Number(opts.stars) 和 rest[i+1] && !startsWith('--') 兜底：--stars abc / --limit abc 得到 NaN 被 slice(0, NaN) 变成「命中 0 条」，--limit 缺值解析成 true 变成 1，localizable --limit 30 取 process.argv[3] 拿到 --limit 变 NaN 输出 0 条，show 未命中只 console.error 后以 0 退出——自动化把失败当成功。
+- **回归命令**（仓库根目录，离线，DSH_MARKET_CACHE 指向测试夹具）：
+
+```bash
+python3 system/plugin-market-triage/scripts/test_triage.py
+```
