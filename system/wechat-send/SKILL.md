@@ -1,7 +1,7 @@
 ---
 name: wechat-send
 description: 发送文本、图片、文件到微信联系人或群聊并验证送达。三通道：自动化结果推送走 WorkBuddy Claw 机器人，手动交互走 windows-mcp 键盘流，桌面批量兜底走 pywinauto。适用：发微信、微信推送、给某人发微信、给好友发消息、给群聊发图片文件、微信发送、通过微信发给、打开微信发消息。不适用：回什么内容与按谁风格回（转 smart-message-autoreply）；微信以外桌面应用驱动（转 computer-use-windows）。
-version: 1.0.1
+version: 1.0.2
 agent_created: true
 module: OI
 modules: OI,PI
@@ -46,6 +46,7 @@ modules: OI,PI
 - 其他坑：token 含 @ 和 : 两个字符时要原样当 Bearer 用、不额外编码；item_list 里文本 type=1、外层 message_type 和 message_state=2；context_token 可省略（桌面端机器人发起推送不带）；通道被禁用或 token 失效时 API 返回非 0，脚本 stderr 打 API_ERR 并 exit 2。〔system/workbuddy-claw-wechat-send/SKILL.md:80-84〕
 - 脚本锚点：load_creds() 遇 $wbEncrypted 加密 token 直接报错退出（加密后无法裸发 Bearer）；warmup() 尽力而为，失败打 WARMUP_WARN 并返回 False、仍尝试发一次；CLI 无参数 exit 1、SendError exit 2。〔system/workbuddy-claw-wechat-send/scripts/send_wx.py:27-46, 86-106, 138-146〕
 - 自测：python scripts/send_wx.py --selftest 跑 7 个离线送达契约测试（非零 ret 等于失败 / -14 超时热身重试恰一次 / 热身失败仍尝试发送 / 加密 token 快速失败 / CLI exit 2 / CLI exit 0 / 缺 message_id 即使 ret=0 也 exit 2），前六个移自原 workbuddy-claw-wechat-send 的 test_send_wx.py，第七个为合并后补验真。
+- 自测补充（2027-01-02）：CLI 前置校验、USERPROFILE 路径解析与凭证文件缺失/损坏的可读报错见文末回归节与 scripts/test_send_wx_cli.py。
 
 ## 通道二：windows-mcp 手动交互（手动通道首选）
 
@@ -89,3 +90,14 @@ modules: OI,PI
 
 - 本技能由三个同功能位技能合并：system/workbuddy-claw-wechat-send v1.0.2、system/wechat-desktop-claw-automatic-control v1.1.2、system/win-native-app-automation v1.3.2（只取微信发送与应用交互通道；引擎路由与控件识别部分仍归 computer-use-windows）。
 - 通道三 scripts/wechat_send.py 源自 SkillHub 开源技能，Apache-2.0，作者 微光浮影；其余内容为本地 agent_created。
+
+## 2027-01-02 回归 · CLI 用法错必须在发请求前拒掉，凭证路径不靠 %USERPROFILE% 平台展开（send_wx.py）
+
+- 根因：旧版 CLI 只取 sys.argv[1]，`--contact`/`--help` 等未知选项、多余参数与空串都会被当消息原文真发给 Claw 机器人并 exit 0（把通道三的参数语法误用到通道一，用户会收到字面量 `--contact`）；SETTINGS_PATH 用 os.path.expandvars("%USERPROFILE%/...")，该 %VAR% 语法只在 Windows 展开，非 Windows 主机上 `--selftest` 的 3 个 CLI 子进程用例因 FileNotFoundError 失败，且会忽略 USERPROFILE 覆盖、按 cwd 相对路径读到别的 settings.json；settings.json 缺失/坏 JSON 只抛原始 traceback，未按「1 = 参数错或凭证缺失」给可读错误。
+- 硬规则：① 发请求前校验 argv——只接受恰好 1 条非空消息，或 `--selftest`（不得带额外参数）；未知选项（含 --contact、--help、-h）、多余参数、空串/纯空白一律 stderr 打用法并 exit 1，且不得触发 getupdates/sendmessage；以横线开头的消息必须用 `--` 分隔符传（`send_wx.py -- "-5度提醒"`）。② 凭证路径读 os.environ["USERPROFILE"]，缺省回退 os.path.expanduser("~")，禁止依赖 `%VAR%` 的平台展开。③ settings.json 缺失、不可读、非 JSON、非对象、结构或字段非法（enabled 但 botToken/userId/baseUrl 不可用）→ 可读错误 + exit 1，不打印 traceback。④ exit 2 仍只用于 API 拒绝/网络错/响应 JSON 错/缺 message_id 等投递失败。
+- 验证（仓库根目录）：
+
+```bash
+python3 system/wechat-send/scripts/send_wx.py --selftest
+python3 system/wechat-send/scripts/test_send_wx_cli.py
+```

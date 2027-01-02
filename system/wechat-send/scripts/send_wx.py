@@ -2,9 +2,9 @@
 """Send a text message to the user via the local WorkBuddy Claw WeChat bot.
 
 Reads bot credentials from ~/.workbuddy/settings.json and POSTs to the
-ilinkai weixin bot sendmessage endpoint. Usage: python send_wx.py "message text" | python send_wx.py --selftest (6 offline contract tests)
+ilinkai weixin bot sendmessage endpoint. Usage: python send_wx.py "message text" | python send_wx.py -- "-text starting with dash" | python send_wx.py --selftest (7 offline contract tests)
 Exit codes: 0 = API accepted (ret=0 / errcode=0 and sendmessage has message_id),
-1 = bad usage or credentials, 2 = API rejection / missing message_id / session timeout after warm-up retry.
+1 = bad usage or credentials (validated before any HTTP request), 2 = API rejection / missing message_id / session timeout after warm-up retry.
 """
 import base64
 import json
@@ -15,9 +15,22 @@ import time
 import urllib.error
 import urllib.request
 
-SETTINGS_PATH = os.path.expandvars("%USERPROFILE%/.workbuddy/settings.json")
+def _default_settings_path():
+    """WorkBuddy settings path, resolved from env instead of os.path.expandvars.
+
+    os.path.expandvars only expands %NAME% on Windows. On POSIX hosts the old
+    literal "%USERPROFILE%/.workbuddy/settings.json" stayed unexpanded and
+    resolved relative to cwd (or raised FileNotFoundError), breaking the
+    documented offline selftest and ignoring the USERPROFILE override.
+    """
+    profile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    return os.path.join(profile, ".workbuddy", "settings.json")
+
+
+SETTINGS_PATH = _default_settings_path()
 CHANNEL_VERSION = "cbc-1.0.0"
 TIMEOUT = 20
+USAGE = 'usage: send_wx.py "消息内容" | send_wx.py -- "-以横线开头的消息" | send_wx.py --selftest'
 
 
 class SendError(RuntimeError):
@@ -25,13 +38,25 @@ class SendError(RuntimeError):
 
 
 def load_creds():
-    with open(SETTINGS_PATH, encoding="utf-8") as f:
-        cfg = json.load(f)
-    claw = cfg.get("claw", {})
-    users = claw.get("users", {})
+    try:
+        with open(SETTINGS_PATH, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except FileNotFoundError:
+        raise SystemExit("settings.json not found: " + SETTINGS_PATH)
+    except OSError as e:
+        raise SystemExit("cannot read settings.json: %s: %s" % (SETTINGS_PATH, e))
+    except ValueError as e:
+        raise SystemExit("settings.json is not valid JSON: %s: %s" % (SETTINGS_PATH, e))
+    if not isinstance(cfg, dict):
+        raise SystemExit("settings.json must be a JSON object: " + SETTINGS_PATH)
+    claw = cfg.get("claw")
+    users = claw.get("users") if isinstance(claw, dict) else None
+    if not isinstance(users, dict):
+        users = {}
     for uid, u in users.items():
-        ch = u.get("channels", {}).get("weixinClawBot")
-        if ch and ch.get("enabled"):
+        chans = u.get("channels") if isinstance(u, dict) else None
+        ch = chans.get("weixinClawBot") if isinstance(chans, dict) else None
+        if isinstance(ch, dict) and ch.get("enabled"):
             token = ch.get("botToken")
             to_user = ch.get("userId")
             if isinstance(token, dict) and token.get("$wbEncrypted"):
@@ -39,12 +64,40 @@ def load_creds():
                     "weixinClawBot botToken is encrypted in settings.json; raw Bearer send is unavailable")
             if not isinstance(token, str) or not token.strip() or not isinstance(to_user, str) or not to_user:
                 raise SystemExit("weixinClawBot enabled but botToken/userId invalid in settings.json")
+            base = ch.get("baseUrl", "https://ilinkai.weixin.qq.com")
+            if not isinstance(base, str) or not base.strip():
+                raise SystemExit("weixinClawBot enabled but baseUrl invalid in settings.json")
             return {
                 "token": token,
                 "to_user": to_user,
-                "base": ch.get("baseUrl", "https://ilinkai.weixin.qq.com").rstrip("/"),
+                "base": base.rstrip("/"),
             }
     raise SystemExit("weixinClawBot channel not found/enabled in settings.json")
+
+
+def parse_cli(argv):
+    """Return ("selftest", None) or ("send", text); raise ValueError on bad usage.
+
+    Every usage error must be rejected before load_creds()/warmup()/sendmessage,
+    so an unknown option copied from another channel (for example --contact)
+    can never be delivered as literal message text.
+    """
+    if argv and argv[0] == "--selftest":
+        if len(argv) != 1:
+            raise ValueError("--selftest takes no extra arguments")
+        return "selftest", None
+    if argv and argv[0] == "--":
+        argv = argv[1:]
+    elif argv and argv[0].startswith("-"):
+        raise ValueError("unknown option: " + argv[0])
+    if not argv:
+        raise ValueError("missing message text")
+    if len(argv) != 1:
+        raise ValueError("expected exactly one message argument, got %d" % len(argv))
+    text = argv[0]
+    if not text.strip():
+        raise ValueError("message text must be non-empty")
+    return "send", text
 
 
 def _post(c, endpoint, body):
@@ -307,14 +360,16 @@ def _run_selftests():
         fn()
     print("PASS 7 send_wx delivery-contract behavioral tests")
 if __name__ == "__main__":
-    if len(sys.argv) not in (0, 1) and sys.argv[1] == "--selftest":
+    try:
+        action, message = parse_cli(sys.argv[1:])
+    except ValueError as e:
+        sys.stderr.write(USAGE + "\n" + str(e) + "\n")
+        raise SystemExit(1)
+    if action == "selftest":
         _run_selftests()
         raise SystemExit(0)
-    if len(sys.argv) in (0, 1):
-        print("usage: send_wx.py \"消息内容\" 或 send_wx.py --selftest", file=sys.stderr)
-        raise SystemExit(1)
     try:
-        print(send(sys.argv[1]))
+        print(send(message))
     except SendError as e:
         print(str(e), file=sys.stderr)
         raise SystemExit(2)
