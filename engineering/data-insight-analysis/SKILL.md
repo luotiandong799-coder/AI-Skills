@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.2.7
+version: 1.2.8
 module: KI
 modules: KI,VI
 agent_created: true
@@ -58,7 +58,9 @@ tags:
 
 ### 0.1 识别数据源
 - **CSV 文件**：用户给路径，或在工作区找 `.csv`/`.tsv`。
+- **JSON / NDJSON 文件**：用户给 `.json`/`.ndjson`/`.jsonl` 路径，或粘贴 JSON 数组/对象。必须走下方「数据源接入细则·JSON」规范化为 CSV 并保留探查摘要，**不得让模型凭肉眼逐行读 JSON 或静默把嵌套对象转字符串**。
 - **粘贴表格**：用户直接粘贴的表格文本（含 SQL 查询结果导出）。约定：列用 `|` 或制表符分隔，首行为表头；NULL 写 `NULL`/`null`/空值需说明。
+- **SQL / SQLite 直连**：有 `.db`/`.sqlite` 文件按「本机环境适配」先查 `sqlite_master` 摸 schema；远程库或 Parquet 走下方「数据源接入细则·DuckDB」的只读路径。
 - **DuckDB 直连**：见下方「数据源接入细则·DuckDB」。
 
 ### 0.2 确认口径（缺失就用 ask_user_question 一次问清）
@@ -78,8 +80,9 @@ tags:
 
 ### 1.1 加载与解析
 - CSV：用 `scripts/csv-profile.mjs` 探查（优先），或 read 头几行确认结构。
+- JSON/NDJSON：先跑 `python scripts/json_profile.py <input.json> --out <normalized.csv>` 拿到规范化 CSV 与 JSON 探查摘要（输入形态、行数、列数、每列缺失与类型），再对 `<normalized.csv>` 走 CSV 探查与后续阶段；摘要中的列数/行数须与规范化 CSV 一致。
 - 编码：优先 UTF-8；出现乱码再按 GBK 重读。分隔符：`,` > `\t` > `;` > `|` 依次尝试，以「列数一致且无单列吞并」为准。
-- 记录：文件路径、行数（不含表头）、列数、编码、分隔符。
+- 记录：文件路径、行数（不含表头）、列数、编码、分隔符；JSON 另记输入形态（records/ndjson/wrapper/columnar/single_object）与嵌套扁平化规则。
 
 ### 1.2 探查内容（写入探查记录，供附录引用）
 - **Schema**：列名、每列推断类型（数值/文本/日期/布尔/ID）。
@@ -152,6 +155,11 @@ tags:
 - 优先 `node scripts/csv-profile.mjs <file.csv>` 出探查报告，再按口径计算。
 - 大文件（>2000 行）：先探查，指标计算交给脚本/DuckDB，不要让 LLM 逐行读全文（会爆上下文）。
 
+### JSON / NDJSON
+- 唯一入口：`python scripts/json_profile.py <file.json|file.ndjson|-> --out <normalized.csv>`（纯标准库、离线；失败退出码 2 即视为「输入不合规」，停止后续五阶段并报告原因，不许把非表格 JSON 当空表或字符串表格继续）。
+- 支持五类表格形态：对象数组、NDJSON 逐行对象、`data`/`rows`/`records` 包裹数组、`{"columns":[...],"data":[[...]]}` 列式、单个扁平对象；嵌套字典按 `.` 扁平化，单元格内数组/对象序列化为紧凑 JSON 字符串；列名按首次出现顺序并集，缺失格留空并计入探查摘要。
+- 规范化产出的 CSV 即阶段 1–4 的唯一数据真身；报告附录须写明原 JSON 形态、嵌套扁平化规则与规范化 CSV 路径，保证可复现。
+
 ### 粘贴表格 / SQL 查询结果
 - 直接按上述阶段 1 解析（表头 + 分隔符 + 类型推断）。
 - 若来自 SQL：记录来源查询（脱敏后写入附录），确认是否已聚合。
@@ -187,6 +195,7 @@ tags:
 - `docs/chart-spec.md`：三通道图表规范与代码示例。
 - `docs/report-template.md`：报告骨架与严谨性检查清单。
 - `scripts/csv-profile.mjs`：零依赖 CSV 探查脚本。
+- `scripts/json_profile.py`：零依赖 JSON/NDJSON 表格规范化与探查脚本（输出规范化 CSV + 摘要）。
 
 ## r1449A-1 · 流程跑通不等于结论有支撑：阶段 2 后加一道"结论支撑链"复核（来源：arXiv 2612.26972《StatValidBench: Benchmarking Statistical Conclusion Support in Data Analysis Agents》，2026-12-17 提交，72 个受控模拟任务 × 6 类统计设定 + 20 个公开数据任务（专家确认答案键），6 模型，2026-12-19 r1449A 实拉；逐串判重 `2612.26972` 0 · `结论支撑` 0 · `operational success` 0 · `可执行分析` 0）
 - **★"跑完了"和"结论成立"是两件事**：数据分析 agent 的常规评测只看是否执行了代码、走完了工作流；操作成功**不保证**最终统计结论在既定研究条件下能从数据里推出来。
@@ -215,14 +224,7 @@ tags:
 - **★判据**：交付图表时给"能在目标版式里放下"的证据（编译/渲染过一次），别只交代码；风格要求先找 3–5 张已录用样本蒸馏成可复用文本，再谈调整；元素级修改优先，整图重生是最后手段。
 - **提升层**：工作流（图表交付闭环）／可复用 Skill（风格蒸馏模板）。触发词：chart-plot、style skill、部署感知渲染、版面约束、元素句柄。
 
-## r1520A-3 · 失败归因先按"维度组合"聚合再下钻：单个 harness 的异常只在 model×harness×结束状态 的单元格里显形
-
-- **来源**：HF `harness-hub`《Introducing Oppi: A Pi plugin optimized for the harness leaderboard》`https://huggingface.co/blog/harness-hub/introducing-oppi-a-pi-plugin-optimized-for-the-har`（188,625 B，2026-12-22 r1520A 实拉；逐串命中 `we have analysed the agent trajectories of the leaderboard (about 2.4 TB today)` / `over 150,000 trajectories` / `SELECT model, count(*) AS n, count(*) FILTER (WHERE exception = 'NonZeroAgentExitCodeError') AS nonzero_exit` / `On Flint, 208 of 594 attempts end with a non-zero exit, against at most 28 of 1,188 on the other models` / `raises Pi's resolve rate ... from 50.4% to 53.6% (+3.2 points)`）
-- **★先聚合到单元格，再读单条**：15 万条轨迹不逐条看——按 `model × harness × 结束状态(exception/outcome)` 聚合，一眼看出哪个组合的分布离群：Flint 上 **594 次里有 208 次非零退出**，其他模型 **1,188 次里最多 28 次**。离群单元格才是下钻入口。
-- **★"某模型差"常是"某 harness 配错"**：原文举出的实例是 harness 给纯文本模型发图片、开关默认关掉了历史思考轮——**能力差异其实是接线错误**。→ 判据：先按 harness 分组看同一模型的名次是否翻转；翻转即查配置，不要先归因模型。
-- **★harness 层改动要能被量化**：一个约 400 行的插件把通过率从 **50.4% 抬到 53.6%（+3.2pp）**，够不够值由"是否跨模型均值稳定"决定，不是单模型跑一次。
-- **判据**：失败排查的报表至少含"按 harness 分组的结束状态分布"一栏；只有总成功率、看不清分组分布的报表不足以做归因。
-- **提升层**：工作流（失败归因的聚合维度）／工具（分组聚合查询模板）。触发词：轨迹聚合、非零退出分布、harness 级配置错误、离群单元格、分组归因。
+## r1520A-3 · 失败归因先按"维度组合"聚合再下钻：单个 harness 的异常只在 model×harness×结束状态 的单元格里显形（全文见 references/knowledge-base.md）
 
 ## r1532A-2 · 成本报表三条硬口径：两套账不许合并、缺失分三态、时间口径必须声明（全文见 references/knowledge-base.md）
 
