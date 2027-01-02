@@ -41,3 +41,9 @@ title matches with distinct IDs are kept for manual review. Conflicts stop conve
 The converter reports counts and warnings to stdout; retain these in the local run
 manifest with input format, source page, retrieval time and native/converted status.
 Do not put session-bearing URLs or personal library exports into a public repository.
+
+BibTeX verbatim fields: `url` and `doi` are written as-is after validation (rejecting
+braces, backslashes and whitespace) because BibLaTeX treats them as verbatim/URI
+fields; titles, authors and journal names remain LaTeX-escaped. Do not "fix" a URL
+by adding backslash escapes: underscores, ampersands, percent-encoded octets,
+fragments and tildes are legal URL characters and must survive unchanged.

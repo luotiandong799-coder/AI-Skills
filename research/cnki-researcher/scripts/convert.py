@@ -108,12 +108,16 @@ def normalize(rec):
         out["doi"] = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", out["doi"], flags=re.I).lower()
         if not re.fullmatch(r"10\.\d{4,9}/\S+", out["doi"]):
             raise ValueError("invalid DOI")
+        if re.search(r"[{}\\]", out["doi"]):
+            raise ValueError("DOI contains characters unsafe for a verbatim BibTeX field")
     if "url" in out:
         parsed = urlsplit(out["url"])
         if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username:
             raise ValueError("URL must be an ordinary http(s) source URL")
         if re.search(r"(?:token|ticket|session|password|cookie|authorization)=", parsed.query, re.I):
             raise ValueError("remove credential/session parameters from source URL")
+        if re.search(r"[\s{}\\]", out["url"]):
+            raise ValueError("URL contains characters unsafe for a verbatim BibTeX field")
     return out
 
 
@@ -149,7 +153,8 @@ def render(records):
                 value = rec[src]
                 if src == "pages":
                     value = re.sub(r"(?<=\d)\s*[-–—]+\s*(?=\d)", "--", value)
-                fields[dst] = escape(value)
+                # doi and url are BibLaTeX verbatim/URI fields: never LaTeX-escape them.
+                fields[dst] = value if src in ("doi", "url") else escape(value)
         entries.append("@article{" + key + ",\n" + ",\n".join(
             "  " + k + " = {" + v + "}" for k, v in fields.items()) + "\n}")
         if not rec.get("year"):

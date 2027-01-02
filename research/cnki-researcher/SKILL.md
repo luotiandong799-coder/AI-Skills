@@ -1,7 +1,7 @@
 ---
 name: cnki-researcher
 display_name: 中国知网 CNKI 全流程文献研究
-version: 2.0.0
+version: 2.0.1
 module: KI
 modules: KI,OI
 description: 执行中国知网（CNKI）检索、筛选、精读、下载、证据表、BibTeX 导出与断点续传全流程（已合并原 11 个 cnki-* 子技能）。适用：查知网/CNKI、高级检索、期刊浏览、翻页解析、PDF 下载、筛选与引用导出。不适用：单篇深度批判精读（转 paper-close-reading）或引用真伪核验（转 citation-fabrication-guard）。
@@ -115,3 +115,14 @@ Domestic full-text download and export controls remain unverified. Treat domesti
 and international platforms separately. Never report an attempted click as a
 successful search/export/download. Keep publication date, online-first date and
 indexing date distinct. Missing fields stay missing.
+
+## 2027-01-02 回归 · BibTeX 导出：url/doi 是 verbatim 字段，不得套正文 LaTeX 转义（convert.py）
+
+- **规则**：title、author、journal 等文本字段继续走 escape()；url 与 doi 属于 BibLaTeX §2.2.1 的 verbatim／URI 字段，必须原样写出，只在 normalize() 前置校验（拒绝花括号、反斜杠与空白）。否则 URL 里的下划线、查询串 &、百分号编码 %20、锚点 # 与波浪号 ~ 会被写成 \_、\&、\%20、\#、\textasciitilde{}，导致链接与 DOI 解析失败。
+- **验证**：在仓库根目录运行：
+
+```bash
+python3 research/cnki-researcher/scripts/test_convert_bibtex.py
+```
+
+- **来源**：GitHub papis/papis 的 papis/bibtex.py（commit 1b3bfa739b8b0b01ec150fb702448377c5ad56b1，blob 147f46c7881d5e7772b7716e45f80f5d14c57bc5）定义 bibtex_verbatim_fields = {"doi", "eprint", "file", "pdf", "url", "urlraw"}，注释写明 Verbatim fields and URI fields in Section 2.2.1；其 CHANGELOG 记有 Do not escape verbatim BibTeX fields like url (#739)。GitHub krmdel/organon 的 bibtex-format.md（commit 3e14a3d7644950ee4be69576968ebd984c46951b）也要求只对标题、作者等实际文本内容做 LaTeX 转义。

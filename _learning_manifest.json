@@ -1,0 +1,25 @@
+{
+  "run_id": "765cee69-6ebf-4d6c-ad97-33cb18c22599",
+  "insight_id": "ins-f654e8727de9",
+  "insight_count": 1,
+  "base_commit_sha": "28191af703ca1d416bb0ee383485d60884b293f3",
+  "change_kind": "bugfix",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "cnki-researcher BibTeX 导出：url/doi 是 verbatim 字段，禁止 LaTeX 转义破坏链接与 DOI",
+  "evidence_refs": [
+    "research/cnki-researcher/scripts/convert.py",
+    "research/cnki-researcher/SKILL.md",
+    "research/cnki-researcher/references/formats.md",
+    "https://github.com/papis/papis/blob/1b3bfa739b8b0b01ec150fb702448377c5ad56b1/papis/bibtex.py",
+    "https://github.com/krmdel/organon/blob/3e14a3d7644950ee4be69576968ebd984c46951b/.claude/skills/sci-literature-research/references/bibtex-format.md",
+    "https://github.com/datalogism/SciLEx/blob/752f02bf60f177425833944d9cac2f9905fdd8e1/scilex/export_to_bibtex.py"
+  ],
+  "evidence_text": "离线复现（research/cnki-researcher/scripts/convert.py 的 render()）：输入一条 journal article，title=\"A & B: 100% _test_\"、doi=\"10.1000/abc_def;v2\"、url=\"https://example.org/paper_a?x=1&y=2%20#frag~v1\"，旧脚本把 escape() 统一套到所有字段，实际输出 doi = {10.1000/abc\\_def;v2}、url = {https://example.org/paper\\_a?x=1\\&y=2\\%20\\#frag\\textasciitilde{}v1}，下划线、查询串 &、百分号编码 %20、锚点 # 与波浪号全被反斜杠污染，复制到 .bib 后链接和 DOI 不再是原标识符。根因：escape() 是 LaTeX 文本字段转义，而 BibLaTeX 手册 §2.2.1 把 doi/url 列为 verbatim/URI 字段，由排版引擎自行处理。GitHub papis/papis 的 papis/bibtex.py（commit 1b3bfa739b8b0b01ec150fb702448377c5ad56b1，blob 147f46c7881d5e7772b7716e45f80f5d14c57bc5）明确 bibtex_verbatim_fields = frozenset({\"doi\",\"eprint\",\"file\",\"pdf\",\"url\",\"urlraw\"}) 并注「Verbatim fields and URI fields in Section 2.2.1」，CHANGELOG 记「Do not escape verbatim BibTeX fields like url (#739)」；krmdel/organon 的 bibtex-format.md（commit 3e14a3d7644950ee4be69576968ebd984c46951b）要求只对标题、作者等实际文本内容做 LaTeX 转义；SciLEx 的 _escape_url 也注明下划线与波浪号是合法 URL 字符应保持不动。修复后 url/doi 原样输出，仅在 normalize() 拒绝花括号、反斜杠与空白以免破坏字段边界，title/author/journal 继续转义。",
+  "root_cause": "convert.py 的 render() 对所有 BibTeX 字段无条件调用 escape()，把仅适用于标题/作者/期刊等文本字段的 LaTeX 转义误用到 BibLaTeX verbatim/URI 字段 doi 与 url，导致 URL/DOI 中的 _、&、%20、#、~ 被反斜杠污染而失效。",
+  "proposed_solution": "在 convert.py 中让 doi/url 原样写入 BibTeX 字段，不经过 escape()；normalize() 增加 verbatim 安全性校验（拒绝花括号、反斜杠与空白）；新增 scripts/test_convert_bibtex.py 覆盖 URL/DOI 原文保留、文本字段仍转义、非法字符拒绝、RIS 端到端与 CLI 不覆盖输出；SKILL.md 升版 2.0.1 并补回归节，references/formats.md 补充 verbatim 字段口径。",
+  "test_command": [
+    "python3",
+    "research/cnki-researcher/scripts/test_convert_bibtex.py"
+  ]
+}
