@@ -1,0 +1,46 @@
+{
+  "schema_version": "wb.learning.manifest.v1",
+  "run_id": "2cedb91c-4b88-4d2e-a6b9-d64a00edfd3e",
+  "insight_id": "distilly-persona-skill-20270102",
+  "insight_count": 1,
+  "problem_id": "",
+  "provisional_round": "prov-2cedb91c",
+  "source_host": "doubao-cloud",
+  "base_commit_sha": "cf64fcab247510394230219f18e998c4b0c32b98",
+  "target_branch": "main",
+  "target_files": [
+    "engineering/distill-cat/SKILL.md",
+    "engineering/distill-cat/references/2027-01-02_人物蒸馏PersonaSkill_Distilly_双轨六层与纠错层.md"
+  ],
+  "change_kind": "doc_only",
+  "source_type": "external_research",
+  "title": "人物 → Persona Skill 蒸馏骨架（Distilly，原同事 Skill）：四家族 × 双轨（Work+Persona）、六层人格 Layer 0–5 + Correction 层、手填标签优先与只加不覆盖的增量纠错",
+  "summary": "按抖音「小马小马快跑」《10 个最离谱的 AI Skill》NO.10「炼化同事」（v.douyin.com/714GeTyZbLE → 作品 7724898181784036971，520s，ASR+14 帧）线索，GitHub 实拉 titanwings/distilly（原 colleague-skill / 同事 Skill，27,579★ / 2,339 forks / MIT / 默认分支 dot-skill；arXiv 2605.31264）并读 SKILL.md、create.md、evolve.md、persona_analyzer.md、persona_builder.md、merger.md、correction_handler.md。骨架：① 四家族路由——owner（自己：约 5 分钟访谈→profile，短摘要写进每次会话必读文件，全量存 ~/.distilly/owner/profile.md）；colleague（本人长文›决策性回复›日常群聊）；relationship（完整聊天记录›书信/社交动态›第三方描述）；celebrity（第一人称书/博客/长访谈›决策记录›经核实短帖›第三方 + 六维研究）。② 双轨分析：Track A Work Skill（体系/规范/工作流/输出偏好/经验）＋ Track B Persona。③ Persona 六层模板：Layer 0 核心人格（最高优先；标签逐条翻成「情景→动作」规则，禁写形容词）→ Layer 1 身份 → Layer 2 表达风格（五个场景给原话示例）→ Layer 3 决策判断 → Layer 4 人际行为 → Layer 5 边界雷区 → Correction Log；素材不足要标注，手填标签 > 文件分析（冲突双列）。④ 增生只加不覆盖，冲突报人裁；对话纠错写 {scene, wrong, correct} 纠错层（每文件 ≤50 条、语义合并、最近用词优先）；更新前 backup 可回滚；一切生成/更新只走 tools/skill_writer.py；凭据不过对话、安装只装自包含 SKILL.md 不整目录复制。落 engineering/distill-cat：新增 references/2027-01-02_人物蒸馏PersonaSkill_Distilly_双轨六层与纠错层.md，SKILL.md 2.2.1→2.2.2 末尾追加一行路由。",
+  "evidence_refs": [
+    "https://v.douyin.com/714GeTyZbLE/",
+    "https://www.douyin.com/video/7724898181784036971",
+    "https://github.com/titanwings/distilly",
+    "https://arxiv.org/abs/2605.31264"
+  ],
+  "evidence_text": "2027-01-02 抖音短链 v.douyin.com/714GeTyZbLE → douyin.com/video/7724898181784036971，extract_video 成功：520.312s，360x638，14 帧，完整 ASR。ASR 逐字要点：NO.10「Distilly·炼化同事（之前的同事 Skill），约 2.7 万星；可通过聊天记录、工作文档、邮件、项目资料提炼一个人的专业知识、工作流程、判断方式、甚至说话习惯，封装成可被 AI 反复调用的 Skill」。GitHub 工具实拉 2027-01-02：titanwings/distilly 27,579★ / 2,339 forks / MIT / Python 3.9+ / default_branch dot-skill / created 2026-03-30 / pushed 2026-10-13 / topics 含 deepseek-harness、dsh-plugin、hermes-agent、openclaw。README 逐串：`Distill a person's experience, judgment, voice, and ways of working into a reusable Person Profile`、`it does not claim to clone the person behind them`、三家族 colleague/relationship/celebrity + owner、`six-dimension research`（works·interviews·decisions·expression DNA·external evaluations·timeline）、素材优先级（colleague: own long-form writing › decision-making replies › casual group chat）、`source material quality = Person Profile quality`、`adds a short summary to the file your agent reads every session (CLAUDE.md / USER.md)`；SKILL.md 逐串：`create and update generated skills only through tools/skill_writer.py; never hand-build or hand-edit their files`、`App Secrets, access or refresh tokens, Bot Tokens and OAuth codes never enter the conversation`、8 宿主（Claude Code / Hermes / OpenClaw / Codex / DeepSeek Harness / Pi / Grok Build / OpenCode，Grok Bot 只是 preview）。persona_builder.md 逐串：`Layer 0: Core Personality (highest priority; never violate under any circumstances)`、`Every rule must be concrete and actionable, not an adjective`、`Insufficient source material`、`quote the original words`；persona_analyzer.md 逐串：`manual tags > file analysis. When they conflict, the manual tags win`；merger.md 逐串：`only append increments; never overwrite existing conclusions`；correction_handler.md 逐串：`{scene, wrong, correct}`、`Keep at most 50 corrections per file`、`prefer the most recent wording`。",
+  "root_cause": "库内只有「女娲」式名人思维模型蒸馏（wb-skill-authoring kb r1104C）、书籍/经验→技能包（本技能 §A/B）、cangjie-skill 等；全库检索 `六层人格` `Correction Log` `人物蒸馏` `同事 Skill` 0 命中，`colleague-skill` 仅 3 处一句话提及（wb-execute-discipline kb/036 等，无方法细节）——没有「以人为对象」的人格 Skill 生成骨架（四家族×双轨、Layer 0–5 六层人格＋Correction 层、家族化素材优先级）。",
+  "proposed_solution": "在 engineering/distill-cat 新增 references/2027-01-02_人物蒸馏PersonaSkill_Distilly_双轨六层与纠错层.md：§一四家族×双轨总骨架；§二 Layer 0–5 + Correction Log 六层模板与写法硬要求；§三三步门槛与采集口；§四增生与纠错；§五安全与安装；§六判重与在本库怎么用。SKILL.md version 2.2.1→2.2.2 并在末尾追加一行路由标题。",
+  "change_scope_note": "仅改 engineering/distill-cat/SKILL.md（版本号 + 末尾一行标题）并新增参考文件 1 个；不动 _tools/、module-memory/、根部 00_ 索引。",
+  "validation_method": "learning_loop validate 独立验收（L1 证据 / L2 4-gram 逐字重复检查 / L3 clean worktree 跑 skill_gap_audit、two_layer_audit --staged、audit_skill_budget、module_classify --check、verify_skill_index）；doc_only 声明 claims_gain=false，非跑分增益。",
+  "test_command": "",
+  "eval_suite": "",
+  "claims_gain": false,
+  "module_memory_entries": [
+    {
+      "module": "KI",
+      "source_skill": "distill-cat",
+      "conclusion": "人物→Persona Skill 蒸馏骨架（Distilly，原同事 Skill）：四家族（owner/colleague/relationship/celebrity）× 双轨（Work Skill + Persona）；Persona 六层=Layer 0 核心人格（最高优先，标签翻成「情景→动作」禁形容词）→ 身份 → 表达风格（五场景原话）→ 决策判断 → 人际行为 → 边界雷区 → Correction Log；手填标签>文件分析；素材不足要标注；增量只加不覆盖、冲突报人裁；对话纠错写 {scene,wrong,correct}（≤50 条、语义合并、最近优先）；只走 skill_writer.py；凭据不过对话。",
+      "evidence": "distill-cat references/2027-01-02_人物蒸馏PersonaSkill_Distilly_双轨六层与纠错层.md §一/§二/§四（抖音 7724898181784036971 520s ASR + GitHub titanwings/distilly prompts 实拉，2027-01-02）"
+    }
+  ],
+  "co_learn_body": "",
+  "gh_similar_checked": "2027-01-02 实查：GitHub search_repositories `distilly in:name` 13 仓，主仓 titanwings/distilly 27,579★ MIT（2,339 forks，topics 含 deepseek-harness / dsh-plugin / hermes-agent / openclaw），其余为 fork 或同名小仓（≤2★）；本地 119 技能 grep `人物蒸馏 / 六层人格 / Correction Log / 同事 Skill` 0 命中、`colleague-skill` 仅 3 处一句话提及 → 未覆盖的新骨架，非重复收录。",
+  "merge_decision": "并入现有 engineering/distill-cat（蒸馏总控，KI/RI 模块），不新建技能：与本技能「蒸馏≠笔记 / 经验→技能包」及 wb-skill-authoring 女娲条目重叠约 30–40%，独有增量（四家族×双轨、Layer 0–5 六层模板+Correction 层、标签优先、只加不覆盖）>60%。",
+  "test_status": "pending",
+  "merge_status": "unmerged"
+}

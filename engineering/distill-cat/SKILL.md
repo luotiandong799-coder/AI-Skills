@@ -1,7 +1,7 @@
 ---
 name: distill-cat
 description: 蒸馏材料为可调用资产：A 经典/书籍→决策与问题解决框架（毛选与十部经典交叉研判）；B 工作/经验/会议→可安装技能包。适用：拆书提炼方法论、重要决策研判或经验转 skill。不适用：把长视频/播客/课程拆成原子技能群（转 cangjie-skill）。
-version: 2.2.1
+version: 2.2.2
 display_name: 萃猫
 display_name_en: Distill Cat
 agent_created: true
@@ -135,3 +135,5 @@ modules: KI,RI
 - **★改技能要看执行轨迹，不只看终稿**：浪费时间/走弯路三因——指令太含糊（试几种才成）、指令不适用却照做、选项太多没有默认。轨迹能直接指认是哪一条。
 - **判重**：与 §r1488C-2「按脆弱度校准指令强度、多方案给默认 + 逃生口」重叠约 40%（那条管**写到多硬**，本条管**写什么、素材从哪来、放哪一层**），独有增量 >55%。**提升层**：工作流（取材五源）／可复用 Skill（删减问句与默认值写法）。
 - 触发词：domain-specific context、corrections you made、git fix history、review comments、would the agent get this wrong、defaults not menus、read references when、read traces。
+
+## 2027-01-02 · 人物 → Persona Skill 蒸馏骨架：四家族 × 双轨（Work + Persona）、六层人格（Layer 0 最高优先）+ Correction 层（全文见 references/2027-01-02_人物蒸馏PersonaSkill_Distilly_双轨六层与纠错层.md）
