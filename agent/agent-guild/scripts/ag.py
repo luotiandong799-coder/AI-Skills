@@ -946,7 +946,7 @@ def cmd_adopt(args: list) -> int:
     return 0 if failed == 0 else 1
 
 
-# -------------------------------------------------------------- bootstrap ---
+# --------------------------------------- bootstrap ---
 
 BOOTSTRAP_FILES = [
     ("identity/profile.md", "WHO THE USER IS"),
@@ -1488,8 +1488,12 @@ def _parse_iso(s: str):
 
 
 def load_retention() -> dict:
-    """RETENTION.md `key = value` lines override the defaults. Missing keys,
-    a missing file, or unparseable values fall back silently."""
+    """RETENTION.md `key = value` lines override the defaults.
+
+    Only positive integers are accepted: missing keys, a missing file,
+    unparseable values and non-positive numbers (0 or negative) all fall back
+    silently to the built-in defaults, so a malformed threshold can never make
+    groom archive fresh data or rotate the live audit trail."""
     out = dict(RETENTION_DEFAULTS)
     if not RETENTION.is_file():
         return out
@@ -1501,9 +1505,11 @@ def load_retention() -> dict:
         k, v = k.strip(), v.strip().split("#", 1)[0].strip()
         if k in out:
             try:
-                out[k] = int(v)
+                value = int(v)
             except ValueError:
-                pass
+                continue
+            if value > 0:
+                out[k] = value
     return out
 
 
