@@ -1,0 +1,57 @@
+kind: dsh-agent-roster/roster@2
+id: rsi-six-model
+version: 1.0.0
+title: RSI 六模型异源互斥协同编队
+description: 单一主控（NEON High）+ 五专业执行/架构/红队/研判/多模态岗位 + 本地硬门禁裁决；严格执行 Proposer 与 Auditor 异源互斥。
+tags: [rsi, multi-agent, heterogeneous, routing, red-team]
+
+defaults:
+  route:
+    provider: baidu
+    model: deepseek-v4.1-flash-1214
+    reasoningEffort: high
+targets: [agent-teams/members]
+
+members:
+  - as: architect-proposer
+    role: rsi-architect-proposer@1.0.0
+  - as: executor
+    role: rsi-executor@1.0.0
+  - as: redteam-auditor
+    role: rsi-redteam-auditor@1.0.0
+  - as: researcher
+    role: rsi-researcher@1.0.0
+  - as: multimodal-proposer
+    role: rsi-multimodal-proposer@1.0.0
+
+captain:
+  role: rsi-lead@1.0.0
+
+orchestration:
+  shape: gate-pipeline
+  stages:
+    - id: research-and-design
+      parallel: [architect-proposer, researcher]
+    - id: implement-and-race
+      parallel: [executor]
+    - id: redteam-audit
+      parallel: [redteam-auditor]
+  gates:
+    - id: local-rsi-hard-gate
+      after: [redteam-audit]
+      by: redteam-auditor
+      requires:
+        - Proposer 与 Auditor 必须来自不同模型家族（异源互斥锁）
+        - 代码与规则改动必须经过本地独立单测及聚类 McNemar 统计门禁（p<0.05 且 lost=0）
+        - HTTP 429 或零 token 截断必须归类为 pipeline_error，禁止计入模型优劣
+      verify:
+        - command: python -m unittest discover -s _tools/eval -p "test_*.py"
+          expectExit: 0
+      onFail: { to: implement-and-race, maxRounds: 2 }
+
+requires:
+  skills: [wb-subagent-delegation, multi-agent-duel-rotation, wb-preflight-gate]
+onMissing: degraded
+notes: |
+  按场景按需唤醒最小成员子集（日常 L0/L1 只派 executor；架构升级派 architect-proposer + redteam-auditor + executor；
+  视觉任务避开纯文本 architect-proposer，改派 multimodal-proposer 或 researcher；qwen-token-plan-cn 429 耗尽窗口停用 multimodal-proposer）。

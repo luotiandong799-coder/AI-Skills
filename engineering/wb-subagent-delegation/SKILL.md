@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: 规范多 Agent 委派准入、主控复杂度分诊（L0-L2）、执行拓扑、六要素任务书、团队档案（Roster）编译核对与群策公告板编队：主控定边界按三层验收并守 3 次运行预算，子代理交结构化证据。适用：并行子任务委派、写任务书、建多 Agent 团队档案、公告板群策与验收重派。不适用：单线快速任务（主代理直接做）、8 岗领域角色路由（转 personal-ai-employees）或静态拆工单（转 to-tickets）。
-version: 3.0.0
+version: 3.1.0
 agent_created: true
 module: OI
 modules: OI
@@ -139,3 +139,8 @@ modules: OI
 ## 持久化团队档案编译与事后核对（合并自 agent/dsh-agent-roster v1.0.1）
 
 - 需长期复用多 Agent 团队人设、模型路由、工具边界与机器可执行验收门（`verify` 必带 `command` + `expectExit`）时，按 v2 空间格式（`shared-roles/<name>/AGENT.md` + `rosters/<id>/roster.yaml` → 编译 `dist/<id>-<version>.json`）落盘；事后核对**只读运行时真实存下的值**（读不到记「无法核对」禁冒充一致），细则与模板见 `references/dsh-agent-roster/guide-full.md` 及 `templates/`。
+
+## 六模型异源互斥路由（RSI 协同与日常编队）
+
+- **唯一主控与岗位分工**：`gemini-neon` High 唯一总控；`deepseek-v4-pro-0813` 首席架构/主提案 A（纯文本，禁视觉）；`deepseek-v4.1-flash-1214` 主执行者（不做协调者）；`glm-5.4` 独立红队审计/异源提案 B；`kimi-k3.2-flash`（日常）/ `kimi-k3.1-pro`（L2 破局）前沿调研；`qwen4-max` 多模态视觉/提案 C（取消“工作流工程师”虚职，429 耗尽期停用）；本地评估器独立终裁。
+- **两条硬锁**：① **Proposer↔Auditor 异源互斥**（DeepSeek 出案必交非 DeepSeek 审，`glm-5.4` 任 Proposer 时审计换 `V4-Pro` 或 `Kimi`）；② **最小子集扇出**（日常只派 1–3 模型禁 6 级串行；全员能力排座转 `multi-agent-duel-rotation`）。全表与场景路由见 `references/rsi-six-model-heterogeneous-routing.md`，标准 Roster v2 模板见 `templates/rsi-six-model-roster-v2/`。
