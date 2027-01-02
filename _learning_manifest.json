@@ -1,0 +1,23 @@
+{
+  "run_id": "b7c3e9d1-2a64-4f18-9d0e-6a5c1e7f42b3",
+  "insight_id": "ins-1fd50480ea11",
+  "insight_count": 1,
+  "base_commit_sha": "b4b26e5f4b707e526e57d2c5549c7a6ae4fb2c9e",
+  "change_kind": "bugfix",
+  "claims_gain": true,
+  "source_host": "doubao-cloud",
+  "title": "session-context-audit audit.mjs：zstd 多帧按帧头/块头结构定界，禁止按 magic 字节扫描切帧",
+  "evidence_refs": [
+    "system/session-context-audit/scripts/audit.mjs",
+    "system/session-context-audit/scripts/test_audit_frames.py",
+    "https://github.com/chenxiachan/thoughtdag/blob/5dd3f2f9c244d65e7f050b191c0c7fff4ec4976b/runtime/zstd-frames.cjs",
+    "https://github.com/raycast/extensions/blob/eeea0ae59cacab7a5fa28232e9ecac2f32efa4a2/extensions/codex-report/assets/lib/zstd-frames.js"
+  ],
+  "evidence_text": "旧 decodeSession 在 audit.mjs 中用 buf.indexOf(28 B5 2F FD) 扫描全部 magic 字节再按相邻位置切片。用 Node zstdCompressSync 压缩一条 1853 字节的合法 session.v4 tool/result JSONL 事件（其中结果文本 1736 字节），得到 1455 字节的合法 zstd 帧，其压缩负载在偏移 76 处碰巧出现同样 4 字节 magic；旧脚本在该处切断帧后两段解压均抛错并被 catch 吞掉，实测工具结果字节从 1736 变成 0（新增测试 4 条中该条失败）。Node 的 zstdDecompressSync 一次只解首帧，必须先定位每帧边界；GitHub 仓库 chenxiachan/thoughtdag 的 runtime/zstd-frames.cjs 已针对 DSH 会话日志实现 scanZstdFrames 按帧描述符与 3 字节块头长度定界，raycast/extensions 的 zstd-frames.js 采用同一结构解析思路。修复后按结构定界逐帧解压，4/4 测试通过（含跨帧 JSON 行重组与截断尾帧保留完整帧回归）。",
+  "root_cause": "decodeSession 把 4 字节 zstd magic 当作可靠帧边界并用 indexOf 扫描；zstd 压缩负载是任意字节，可能碰巧含同样 4 字节，切片落入合法帧内部导致 zstdDecompressSync 失败并被 catch 静默跳过，该帧事件整体丢失；同时 Node zstdDecompressSync 单次调用只解首帧，无法省去逐帧边界定位。",
+  "proposed_solution": "在 audit.mjs 新增 scanZstdFrames：按帧描述符（Content_Size_Flag/Single_Segment/Dictionary_ID_Flag/校验位）与每块 3 字节块头（Last_Block/Block_Type/Block_Size）计算帧尾，支持 skippable 帧，截断/损坏尾帧即停并保留已完整解析的帧；decodeSession 逐帧 zstdDecompressSync。新增 test_audit_frames.py 4 条 unittest（内嵌 magic 合法帧结果字节保留、跨帧 JSON 行重组、截断尾帧保留完整帧、夹具内嵌 magic 断言）。",
+  "test_command": [
+    "python3",
+    "system/session-context-audit/scripts/test_audit_frames.py"
+  ]
+}

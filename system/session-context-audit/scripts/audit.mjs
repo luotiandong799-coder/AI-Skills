@@ -14,7 +14,9 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import os from 'node:os';
 
-const MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
+const ZSTD_MAGIC = 0xfd2fb528;
+const SKIPPABLE_MIN = 0x184d2a50;
+const SKIPPABLE_MAX = 0x184d2a5f;
 
 function walk(dir) {
   const out = [];
@@ -26,18 +28,65 @@ function walk(dir) {
   return out;
 }
 
+// 按帧头/块头里的长度字段算帧边界，不能按 4 字节 magic 扫（压缩负载可能碰巧含 magic）。
+// 截断/损坏的尾帧直接停，前面已完整解析的帧照常保留。
+function scanZstdFrames(buf) {
+  const frames = [];
+  let offset = 0;
+  while (offset + 4 <= buf.length) {
+    const start = offset;
+    const magic = buf.readUInt32LE(offset);
+    if (magic >= SKIPPABLE_MIN && magic <= SKIPPABLE_MAX) {
+      if (offset + 8 > buf.length) break;
+      const end = offset + 8 + buf.readUInt32LE(offset + 4);
+      if (end > buf.length) break;
+      offset = end;
+      continue;
+    }
+    if (magic !== ZSTD_MAGIC) break;
+    offset += 4;
+    if (offset >= buf.length) break;
+    const descriptor = buf[offset++];
+    if (descriptor & 0x08) break; // reserved bit
+    const contentSizeFlag = descriptor >>> 6;
+    const singleSegment = (descriptor & 0x20) !== 0;
+    const hasChecksum = (descriptor & 0x04) !== 0;
+    const dictFlag = descriptor & 0x03;
+    const dictBytes = dictFlag === 3 ? 4 : dictFlag;
+    const contentSizeBytes = contentSizeFlag === 0 ? (singleSegment ? 1 : 0) : 1 << contentSizeFlag;
+    offset += (singleSegment ? 0 : 1) + dictBytes + contentSizeBytes;
+    if (offset > buf.length) break;
+    let last = false;
+    let complete = true;
+    while (!last) {
+      if (offset + 3 > buf.length) { complete = false; break; }
+      const header = buf.readUIntLE(offset, 3);
+      offset += 3;
+      last = (header & 1) !== 0;
+      const type = (header >>> 1) & 3;
+      if (type === 3) { complete = false; break; }
+      const payloadBytes = type === 1 ? 1 : header >>> 3;
+      if (offset + payloadBytes > buf.length) { complete = false; break; }
+      offset += payloadBytes;
+    }
+    if (!complete) break;
+    if (hasChecksum) {
+      if (offset + 4 > buf.length) break;
+      offset += 4;
+    }
+    frames.push([start, offset]);
+  }
+  return frames;
+}
+
 function decodeSession(file) {
   const buf = fs.readFileSync(file);
-  const marks = [];
-  let i = 0;
-  while ((i = buf.indexOf(MAGIC, i)) !== -1) { marks.push(i); i += 4; }
-  let text = '';
-  for (let k = 0; k < marks.length; k++) {
-    const end = k + 1 < marks.length ? marks[k + 1] : buf.length;
-    try { text += zlib.zstdDecompressSync(buf.subarray(marks[k], end)).toString('utf8'); }
-    catch (e) { /* 半帧/校验失败跳过，不影响整体 */ }
+  const parts = [];
+  for (const [start, end] of scanZstdFrames(buf)) {
+    try { parts.push(zlib.zstdDecompressSync(buf.subarray(start, end)).toString('utf8')); }
+    catch (e) { /* 单帧校验失败跳过，不影响其他完整帧 */ }
   }
-  return text.split('\n').filter(Boolean).map(l => {
+  return parts.join('').split('\n').filter(Boolean).map(l => {
     try { return JSON.parse(l); } catch { return null; }
   }).filter(Boolean);
 }
