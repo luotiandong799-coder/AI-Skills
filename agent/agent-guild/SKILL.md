@@ -3,7 +3,7 @@ name: agent-guild
 description: 管理本机多 AI 共享身份、规则、长期记忆与跨成员交接（纯本地 Markdown/JSON）。适用：用户问「我是谁/记得吗/上次聊到哪/帮我记住」，或执行跨 agent 交接、收件箱读写与归档。不适用：单技能写法体检（转 wb-skill-authoring）或记忆容量压缩治理（转 mi-memory）。
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.215.19
+version: 1.215.20
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -193,3 +193,13 @@ the CLI only adds atomicity and an audit trail.
 ## r1556B-3 · 岗位手册要写清"回流线"：专家之间不横向直连（全文见 references/knowledge-base.md）
 ## r1558A-3 · agent 描述是"跨 agent 可见"的公开元数据：发布前先脱敏（全文见 references/knowledge-base.md）
 ## §r1574B-3 · 电脑操作 agent 分三角色：规划者提步骤、执行者动手、评估者判达标（全文见 references/knowledge-base.md）
+
+## 2027-01-02 回归 · RETENTION.md 阈值只认正整数：0/负值必须回落默认，groom 不得据此归档新数据（ag.py）
+
+- **根因**：`load_retention()` 对 `key = value` 只做 `int(v)`，负数和 0 原样生效。`focus_days = -1` 把 cutoff 推到未来、`focus_blocks = -1` 把上限降到负值，下一次 `ag groom`（含 `ag bootstrap` 尾部的自动 groom）就会把刚写入的 current-focus 块全部归档；`daily_log_days = -1` 会把当天日志也转进 log/archive，`audit_max_lines = -1` / `audit_keep_lines = -5` 会照样触发审计轮转。这违反 SPEC §7.1「Conservative by default」与「非法值回落默认」的既有口径。
+- **硬规则**：`load_retention()` 只接受 `int(v) > 0` 的阈值；0、负数与不可解析字符串一律回落 `RETENTION_DEFAULTS`（缺失/非法键回落默认，不保留上一行或负数）。改 RETENTION.md 后先 `ag groom --dry-run` 看影响面，再决定是否实跑。
+- **回归测试**：新增同目录脚本 test_ag_retention.py，覆盖负/零 focus_days 与 focus_blocks、daily_log_days 与 audit 阈值、bootstrap 自动 groom、正整数阈值仍只归档过期块、load_retention 混合合法与垃圾值（修复前 6 处断言失败）。
+
+```bash
+python3 agent/agent-guild/scripts/test_ag_retention.py
+```
